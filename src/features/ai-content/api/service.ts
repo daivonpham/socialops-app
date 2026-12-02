@@ -112,6 +112,17 @@ export async function followUpAiGeneration({
   ).data.data
 }
 
+/** "Stop": ends a turn still queued or running; it is not charged. */
+export async function stopAiGeneration({
+  brandId,
+  generationId,
+}: {
+  brandId: string
+  generationId: string
+}) {
+  await apiClient.post(`${base(brandId)}/generations/${generationId}/stop`, {})
+}
+
 /** "Publish now" or "Send for approval" from a suggestion. */
 export async function postAiSuggestion({
   brandId,

@@ -11,11 +11,15 @@ import {
   Spin,
   Tooltip,
   useToast,
+  VideoThumbnail,
 } from '@/shared/ui'
 import { releaseAiAttachment, uploadAiAttachment, type AiAttachment } from '../api'
 
-export const ATTACHMENTS_MAX = 5
+/** Per request, clips included (product owner, 2026-11-30). */
+export const ATTACHMENTS_MAX = 10
 const FILE_MAX_BYTES = 10 * 1024 * 1024
+/** A clip for the AI to edit. */
+const VIDEO_MAX_BYTES = 200 * 1024 * 1024
 
 /** The types the API accepts, by extension: browsers often leave Office types empty. */
 const MIME_BY_EXTENSION: Record<string, string> = {
@@ -23,6 +27,8 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   jpeg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -46,6 +52,8 @@ export type Attachment = {
   previewUrl: string
   status: 'uploading' | 'ready' | 'failed'
   uploaded?: AiAttachment
+  /** Sent with a request that waits for its uploads: shown in the chat, no longer in the composer. */
+  held?: boolean
 }
 
 const EXTENSION_BY_MIME: Record<string, string> = {
@@ -132,7 +140,13 @@ export function useAttachments(brandId: string) {
     const current = itemsRef.current
     const fresh = files.filter((file) => !current.some((item) => sameFile(item.file, file)))
     const known = fresh.filter((file) => MIME_BY_EXTENSION[fileExtensionOf(file.name)])
-    const fitting = known.filter((file) => file.size <= FILE_MAX_BYTES)
+    const fitting = known.filter(
+      (file) =>
+        file.size <=
+        (MIME_BY_EXTENSION[fileExtensionOf(file.name)]!.startsWith('video/')
+          ? VIDEO_MAX_BYTES
+          : FILE_MAX_BYTES),
+    )
     const room = Math.max(ATTACHMENTS_MAX - current.length, 0)
     const taken = fitting.slice(0, room)
     const old = fresh.filter((file) => OLD_OFFICE.has(fileExtensionOf(file.name)))
@@ -164,27 +178,48 @@ export function useAttachments(brandId: string) {
     if (item?.status === 'failed') upload(item)
   }
 
+  const composer = items.filter((item) => !item.held)
+  const held = items.filter((item) => item.held)
+
   return {
-    items,
+    items: composer,
     add,
     remove,
     retry,
     /** The uploaded files, handed to a request that was sent; the composer starts empty again. */
     consume: (): string[] => {
-      const sent = itemsRef.current.flatMap((item) => (item.uploaded ? [item.uploaded.id] : []))
-      itemsRef.current.forEach((item) => {
+      const sent = itemsRef.current.filter((item) => !item.held)
+      sent.forEach((item) => {
         uploads.current.get(item.id)?.abort()
         URL.revokeObjectURL(item.previewUrl)
       })
-      itemsRef.current = []
-      setItems([])
-      return sent
+      itemsRef.current = itemsRef.current.filter((item) => item.held)
+      setItems((current) => current.filter((item) => item.held))
+      return sent.flatMap((item) => (item.uploaded ? [item.uploaded.id] : []))
     },
     /** The uploaded files, for the request about to be sent. */
-    readyIds: items.flatMap((item) => (item.uploaded ? [item.uploaded.id] : [])),
-    full: items.length >= ATTACHMENTS_MAX,
-    uploading: items.some((item) => item.status === 'uploading'),
-    failed: items.some((item) => item.status === 'failed'),
+    readyIds: composer.flatMap((item) => (item.uploaded ? [item.uploaded.id] : [])),
+    full: composer.length >= ATTACHMENTS_MAX,
+    uploading: composer.some((item) => item.status === 'uploading'),
+    failed: composer.some((item) => item.status === 'failed'),
+    /**
+     * A request sent before its files finished uploading: the files leave the composer and keep
+     * uploading under the message in the chat.
+     */
+    hold: () => setItems((current) => current.map((item) => ({ ...item, held: true }))),
+    /** The request could not go: its files come back to the composer as they are. */
+    restoreHeld: () => setItems((current) => current.map((item) => ({ ...item, held: false }))),
+    /** The waiting request was sent; its files belong to the chat from now on. */
+    consumeHeld: () => {
+      itemsRef.current
+        .filter((item) => item.held)
+        .forEach((item) => URL.revokeObjectURL(item.previewUrl))
+      setItems((current) => current.filter((item) => !item.held))
+    },
+    held,
+    heldIds: held.flatMap((item) => (item.uploaded ? [item.uploaded.id] : [])),
+    heldUploading: held.some((item) => item.status === 'uploading'),
+    heldFailed: held.some((item) => item.status === 'failed'),
   }
 }
 
@@ -322,7 +357,14 @@ export function AttachmentList({
           const url = item.uploaded?.url ?? item.previewUrl
           return (
             <li key={item.id} className="group relative w-[72px]">
-              {fileKindOf(item.file.name, item.mimeType) === 'image' ? (
+              {fileKindOf(item.file.name, item.mimeType) === 'video' ? (
+                // The local copy plays here, with no second download.
+                <VideoThumbnail
+                  src={item.previewUrl}
+                  name={item.file.name}
+                  className="size-[72px] rounded-lg border border-border-subtle"
+                />
+              ) : fileKindOf(item.file.name, item.mimeType) === 'image' ? (
                 <div className="size-[72px] overflow-hidden rounded-lg border border-border-subtle bg-bg-surface-subtle">
                   <Image
                     // The local copy stays on screen: same picture, no second download.

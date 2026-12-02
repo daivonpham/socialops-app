@@ -6,6 +6,15 @@ export const commonViVN = {
     play: 'Phát video',
     pause: 'Tạm dừng video',
     seek: 'Tua video',
+    open: 'Xem video {{name}}',
+  },
+  sortable: {
+    instructions:
+      'Nhấn Space để chọn mục, dùng phím mũi tên để di chuyển, nhấn Space lần nữa để thả hoặc Esc để huỷ.',
+    picked: 'Đã chọn {{name}}.',
+    moved: '{{name}} ở vị trí {{position}} trên {{total}}.',
+    dropped: 'Đã thả {{name}} ở vị trí {{position}} trên {{total}}.',
+    cancelled: 'Đã huỷ di chuyển {{name}}.',
   },
   dropdown: {
     noMatches: 'Không có kết quả.',

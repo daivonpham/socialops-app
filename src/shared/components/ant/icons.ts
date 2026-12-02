@@ -62,7 +62,7 @@ export {
   HiOutlineBell as IconBell,
   HiOutlineSparkles as IconSparkles,
 } from 'react-icons/hi'
-export { FaPlay as IconPlaySolid } from 'react-icons/fa'
+export { FaPlay as IconPlaySolid, FaStop as IconStopSolid } from 'react-icons/fa'
 export { AiOutlineEllipsis as IconEllipsis } from 'react-icons/ai'
 export { FaEarthAsia as IconPublic } from 'react-icons/fa6'
 export { BsDot as IconDot } from 'react-icons/bs'

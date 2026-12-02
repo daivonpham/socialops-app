@@ -15,6 +15,7 @@ import {
   skipAiOnboarding,
   suggestAiProfile,
   startAiGeneration,
+  stopAiGeneration,
   streamAiGeneration,
   updateBrandAiProfile,
 } from './service'
@@ -130,6 +131,16 @@ function useTurnMutation<A, R extends { conversationId: string }>(fn: (input: A)
 
 export const useStartAiGeneration = () => useTurnMutation(startAiGeneration)
 export const useFollowUpAiGeneration = () => useTurnMutation(followUpAiGeneration)
+
+/** The stopped turn shows as such once its chat is read again. */
+export function useStopAiGeneration() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: stopAiGeneration,
+    onSuccess: (_, { brandId }) =>
+      queryClient.invalidateQueries({ queryKey: AI_CONTENT_QUERY_KEYS.conversations(brandId) }),
+  })
+}
 
 export function usePostAiSuggestion() {
   const queryClient = useQueryClient()

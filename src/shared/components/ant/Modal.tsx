@@ -14,6 +14,7 @@ export function Modal({
   footer,
   width,
   floatingClose = false,
+  closable = true,
   padding = 'default',
   blurBackdrop = false,
   fullScreenOnPhone = false,
@@ -96,6 +97,7 @@ export function Modal({
           </span>
         ) : undefined
       }
+      closable={closable}
       onCancel={onClose}
       centered
       destroyOnHidden

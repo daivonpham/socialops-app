@@ -40,6 +40,13 @@ export const errorsEnUS = {
     AI_CONVERSATION_BUSY: 'The AI is still answering in this chat. Delete it once it is done.',
     AI_DISABLED: 'AI generation is turned off right now.',
     AI_INVALID_OUTPUT: 'The AI could not produce a usable result. Try again.',
+    AI_VIDEO_REJECTED:
+      'The video service refused this video because of its content. Change the description and try again.',
+    AI_VIDEO_TIMEOUT: 'The video took too long to make. Try again.',
+    AI_MONTAGE_MEDIA_UNREADABLE:
+      'A clip or photo you sent could not be read. Check the file and send it again.',
+    AI_MONTAGE_FAILED: 'The video could not be edited. Try again.',
+    AI_GENERATION_STOPPED: 'You stopped this turn.',
     AI_GENERATION_ABANDONED: 'This generation could not finish. Try again.',
     INVALID_DATE_RANGE: 'Choose a date range of 1 to 366 days.',
     IDEMPOTENCY_KEY_REUSED:

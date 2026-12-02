@@ -67,6 +67,8 @@ const turn = (overrides: Partial<AiGeneration> = {}): AiGeneration => ({
   partial: null,
   reply: null,
   missingImages: 0,
+  videoErrorCode: null,
+  missingVideos: 0,
   ...overrides,
 })
 
@@ -207,7 +209,7 @@ describe('AiCreateButton', () => {
       platform: 'facebook',
       socialAccountIds: ['page-a'],
       captions: { 'page-a': 'Cold brew is here', 'page-b': 'Cold brew for B' },
-      images: [{ id: 'img-1', name: 'ai-1', url: 'https://files.test/ai-1' }],
+      images: [{ id: 'img-1', name: 'ai-1', url: 'https://files.test/ai-1', type: 'image' }],
     })
   }, 10000)
 
@@ -344,9 +346,7 @@ describe('AiCreateButton', () => {
     const { user } = renderButton()
     let dialog = await openDialog(user)
     // With Pages already chosen, their row starts folded and names them.
-    await user.click(
-      await within(dialog).findByRole('button', { name: /Post to: Page B$/ }),
-    )
+    await user.click(await within(dialog).findByRole('button', { name: /Post to: Page B$/ }))
     expect(screen.getByRole('checkbox', { name: 'Page B' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Page A' })).not.toBeChecked()
 
@@ -649,7 +649,13 @@ describe('AiCreateButton', () => {
       status: 'running',
       phase: 'image',
       suggestion: null,
-      partial: { captions: { 'page-a': 'Words first' }, images: [], pendingImages: 2 },
+      partial: {
+        captions: { 'page-a': 'Words first' },
+        images: [],
+        pendingImages: 2,
+        pendingVideos: 0,
+        videoProgress: null,
+      },
     })
     mockApi({}, () => chat([current]))
     const { user } = renderButton()
@@ -677,6 +683,8 @@ describe('AiCreateButton', () => {
           },
         ],
         pendingImages: 1,
+        pendingVideos: 0,
+        videoProgress: null,
       },
     })
     mockApi({}, () => chat([current]))
@@ -684,6 +692,170 @@ describe('AiCreateButton', () => {
     const dialog = await openDialog(user)
     expect(await within(dialog).findByText('Writing the content')).toBeInTheDocument()
     expect(within(dialog).getByAltText('early')).toBeInTheDocument()
+  })
+
+  it('stops a running turn from the send button, and says it stopped without an error', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    let current = turn({ status: 'running', phase: 'writing', suggestion: null })
+    let stopped = ''
+    mockApi({}, () => chat([current]))
+    server.use(
+      http.post('*/brands/brand-1/ai/generations/:id/stop', ({ params }) => {
+        stopped = String(params.id)
+        current = turn({ status: 'failed', errorCode: 'AI_GENERATION_STOPPED', suggestion: null })
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    expect(within(dialog).queryByRole('button', { name: 'Create post' })).not.toBeInTheDocument()
+    await user.click(await within(dialog).findByRole('button', { name: 'Stop' }))
+    await waitFor(() => expect(stopped).toBe('gen-1'))
+    expect(await within(dialog).findByText('Stopped. No Credits were used.')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
+  })
+
+  it('says which step of the edit the editor is at', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    mockApi({}, () =>
+      chat([
+        turn({
+          status: 'running',
+          phase: 'montage',
+          suggestion: null,
+          partial: {
+            captions: { 'page-a': 'Words first' },
+            images: [],
+            pendingImages: 0,
+            pendingVideos: 0,
+            videoProgress: null,
+            pendingMontage: true,
+            montageProgress: null,
+            montageStage: 'checking',
+          },
+        }),
+      ]),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    expect(await within(dialog).findByText('Checking the draft of the video')).toBeInTheDocument()
+  })
+
+  it('shows how far the video is while it is made, then plays it', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    let current = turn({
+      status: 'running',
+      phase: 'video',
+      imageAction: 'none',
+      suggestion: null,
+      partial: {
+        captions: { 'page-a': 'Words first' },
+        images: [],
+        pendingImages: 0,
+        pendingVideos: 1,
+        videoProgress: 40,
+      },
+    })
+    mockApi({}, () => chat([current]))
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    expect(await within(dialog).findByText('Creating the video (40%)')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Use' })).not.toBeInTheDocument()
+
+    current = turn({
+      imageAction: 'none',
+      suggestion: {
+        captions: { 'page-a': 'Words first' },
+        images: [
+          {
+            id: 'vid-1',
+            type: 'video',
+            name: 'ai-video',
+            url: 'https://files.test/ai-video',
+            fromCustomer: false,
+          },
+        ],
+      },
+    })
+    await waitFor(() => expect(dialog.querySelector('video')).toBeInTheDocument(), {
+      timeout: 5000,
+    })
+    // The tile shows its first frame; clicking it opens the full player. The image group around
+    // it loads lazily and mounts its tiles again once loaded, so the click is repeated until then.
+    const open = i18n.t('common:videoPreview.open', { name: 'ai-video' })
+    const player = await waitFor(() => {
+      const found = document.querySelector('video[controls]')
+      if (!found) fireEvent.click(within(dialog).getByRole('button', { name: open }))
+      expect(found).toBeInTheDocument()
+      return found
+    })
+    expect(player).toHaveAttribute('src', 'https://files.test/ai-video')
+  })
+
+  it('says when the video provider refused the video', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    mockApi({}, () =>
+      chat([
+        turn({
+          imageAction: 'none',
+          suggestion: { captions: { 'page-a': 'Words' }, images: [] },
+          videoErrorCode: 'AI_VIDEO_REJECTED',
+        }),
+      ]),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    expect(
+      await within(dialog).findByText(
+        'The video service refused this video because of its content. Change the description and try again.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('asks for captions in a new turn when they could not be written, keeping the media', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    mockApi({}, () =>
+      chat([
+        turn({
+          imageAction: 'none',
+          suggestion: { captions: { 'page-a': '' }, images: [] },
+          captionErrorCode: 'AI_INVALID_OUTPUT',
+        }),
+      ]),
+    )
+    const bodies: unknown[] = []
+    server.use(
+      http.post('*/brands/brand-1/ai/generations', async ({ request }) => {
+        bodies.push(await request.json())
+        return HttpResponse.json(
+          { data: { id: 'gen-2', conversationId: 'conv-1' } },
+          { status: 201 },
+        )
+      }),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    expect(
+      await within(dialog).findByText(
+        'The captions could not be written. The media is kept, and you can ask the AI again.',
+      ),
+    ).toBeInTheDocument()
+    // Neither editing words that are not there nor another idea, which would drop the media.
+    expect(within(dialog).queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole('button', { name: 'Try another idea' }),
+    ).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Write captions' }))
+    await waitFor(() =>
+      expect(bodies).toEqual([
+        expect.objectContaining({
+          socialAccountIds: ['page-a'],
+          brief: { topic: 'Write captions for the media above' },
+          autoSubmit: false,
+          conversationId: 'conv-1',
+        }),
+      ]),
+    )
   })
 
   it('turns away old Word and Excel files with how to fix them', async () => {
@@ -826,8 +998,12 @@ describe('AiCreateButton', () => {
 
     it('goes to the only Page without asking', async () => {
       window.localStorage.setItem(CHAT_KEY, 'conv-1')
-      mockApi({ pages: [{ id: 'page-a', name: 'Page A', platform: 'facebook' }], canPublishDirect: false }, () =>
-        chat([general()]),
+      mockApi(
+        {
+          pages: [{ id: 'page-a', name: 'Page A', platform: 'facebook' }],
+          canPublishDirect: false,
+        },
+        () => chat([general()]),
       )
       let body: unknown
       server.use(
@@ -1165,9 +1341,21 @@ describe('AiCreateButton', () => {
     expect(revokeUrl).toHaveBeenCalledWith('blob:preview')
     expect(within(list).getAllByRole('listitem')).toHaveLength(1)
 
-    // Sending while a file is still uploading waits for it, then goes out with it.
+    // Sending while a file is still uploading shows the message in the chat at once and empties
+    // the composer; it goes to the AI once the file is up, with it.
     await user.click(within(dialog).getByRole('button', { name: /Create post/ }))
     expect(sent).toEqual([])
+    const chatList = within(dialog).getByRole('list', { name: 'Conversation' })
+    expect(within(chatList).getByText('Cold brew')).toBeInTheDocument()
+    expect(within(chatList).getByText(/^Uploading/)).toBeInTheDocument()
+    expect(
+      within(chatList).getByRole('status', { name: 'Uploading brief.pdf' }),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('What do you want to post about?')).toHaveValue('')
+    // The files went with the message: the only list of them left is the one in the chat.
+    expect(within(dialog).getAllByRole('list', { name: 'Attached files' })).toEqual([
+      within(chatList).getByRole('list', { name: 'Attached files' }),
+    ])
     finishPdf()
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ attachmentIds: ['att-brief.pdf'] })
@@ -1245,9 +1433,9 @@ describe('AiCreateButton', () => {
     const dataTransfer = { types: ['Files'], files, items: [], dropEffect: 'none' }
 
     fireEvent.dragEnter(area, { dataTransfer })
-    expect(within(dialog).getByText('Drop images or files here')).toBeInTheDocument()
+    expect(within(dialog).getByText('Drop images, videos or files here')).toBeInTheDocument()
     fireEvent.drop(area, { dataTransfer })
-    expect(within(dialog).queryByText('Drop images or files here')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('Drop images, videos or files here')).not.toBeInTheDocument()
 
     await waitFor(() => expect(created).toHaveLength(2))
     expect(created.map((file) => file.name)).toEqual(['photo.png', 'brief.pdf'])

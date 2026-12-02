@@ -57,7 +57,8 @@ export type ComposerAiSuggestion = {
   captions: Record<string, string>
   /** The caption of a suggestion made without Pages: the post screen picks them. */
   generalCaption?: string
-  images: Array<{ id: string; url: string; name: string }>
+  /** A missing type is an image, as suggestions were before videos. */
+  images: Array<{ id: string; url: string; name: string; type?: 'image' | 'video' }>
 }
 
 /**
@@ -78,7 +79,12 @@ export function createComposerDraftFromAiSuggestion(
   return {
     ...createComposerDraft(platform),
     ...(platform === 'tiktok'
-      ? { postType: suggestion.images.length ? 'tiktok_photo' : 'tiktok_video' }
+      ? {
+          postType:
+            suggestion.images.length && suggestion.images.every((item) => item.type !== 'video')
+              ? 'tiktok_photo'
+              : 'tiktok_video',
+        }
       : {}),
     targetIds,
     caption,
@@ -86,9 +92,9 @@ export function createComposerDraftFromAiSuggestion(
     captionOverrides: perAccount
       ? Object.fromEntries(targetIds.map((id, index) => [id, captions[index] ?? '']))
       : {},
-    media: suggestion.images.map(({ id, url, name }) => ({
+    media: suggestion.images.map(({ id, url, name, type }) => ({
       id,
-      type: 'image' as const,
+      type: type ?? 'image',
       url,
       name,
     })),

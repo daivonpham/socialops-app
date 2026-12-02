@@ -38,6 +38,13 @@ export const errorsViVN = {
     AI_CONVERSATION_BUSY: 'AI đang trả lời trong cuộc trò chuyện này. Hãy xóa sau khi xong.',
     AI_DISABLED: 'Tính năng tạo bài bằng AI hiện đang tắt.',
     AI_INVALID_OUTPUT: 'AI chưa tạo được kết quả dùng được. Vui lòng thử lại.',
+    AI_VIDEO_REJECTED:
+      'Dịch vụ tạo video từ chối video này vì nội dung. Hãy đổi mô tả rồi thử lại.',
+    AI_VIDEO_TIMEOUT: 'Video mất quá nhiều thời gian để tạo. Vui lòng thử lại.',
+    AI_MONTAGE_MEDIA_UNREADABLE:
+      'Không đọc được một clip hoặc ảnh bạn gửi. Hãy kiểm tra file rồi gửi lại.',
+    AI_MONTAGE_FAILED: 'Chưa dựng được video. Vui lòng thử lại.',
+    AI_GENERATION_STOPPED: 'Bạn đã dừng lượt này.',
     AI_GENERATION_ABANDONED: 'Lần tạo này không hoàn tất được. Vui lòng thử lại.',
     INVALID_DATE_RANGE: 'Chọn khoảng thời gian từ 1 đến 366 ngày.',
     IDEMPOTENCY_KEY_REUSED: 'Yêu cầu này đã được gửi với nội dung khác. Tải lại trang rồi thử lại.',

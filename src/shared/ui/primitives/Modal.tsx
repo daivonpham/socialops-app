@@ -17,6 +17,8 @@ export type ModalProps = {
   footer?: ReactNode
   width?: number | string
   floatingClose?: boolean
+  /** `false` shows no close button; the backdrop and Escape still close it. */
+  closable?: boolean
   /** `none` removes the body padding, for dialogs that lay out their own panels edge to edge. */
   padding?: 'default' | 'none'
   blurBackdrop?: boolean

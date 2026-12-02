@@ -12,6 +12,7 @@ import { SocialAccountLabel } from '@/features/social-accounts'
 import {
   Button,
   FileUploadCard,
+  SortableGrid,
   IconChevronDown,
   IconComment,
   IconImage,
@@ -442,10 +443,15 @@ export function PlanningPostEditor({
           <>
             <Divider />
             <div className="flex flex-col gap-4 sm:flex-row">
-              <div
+              {/* Dragged into the order they are posted in; the preview follows. */}
+              <SortableGrid
+                items={draft.media}
+                getId={(item) => item.id}
+                getLabel={(item) => item.name}
+                disabled={published || draft.media.length < 2}
                 className={`grid min-w-0 flex-1 gap-3 ${draft.media.length > 1 ? 'md:grid-cols-2' : ''}`}
-              >
-                {draft.media.map((item) => {
+                onReorder={(media) => setDraft((current) => ({ ...current, media }))}
+                renderItem={(item) => {
                   const upload = mediaUploads[item.id]
                   return (
                     <FileUploadCard
@@ -478,8 +484,8 @@ export function PlanningPostEditor({
                       }}
                     />
                   )
-                })}
-              </div>
+                }}
+              />
               {reelCover ? (
                 <div className="flex shrink-0">
                   <ReelCoverField

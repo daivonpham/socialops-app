@@ -1,4 +1,4 @@
-export type FileKind = 'image' | 'pdf' | 'word' | 'excel' | 'text' | 'other'
+export type FileKind = 'image' | 'video' | 'pdf' | 'word' | 'excel' | 'text' | 'other'
 
 const KIND_BY_EXTENSION: Record<string, FileKind> = {
   jpg: 'image',
@@ -6,6 +6,8 @@ const KIND_BY_EXTENSION: Record<string, FileKind> = {
   png: 'image',
   webp: 'image',
   gif: 'image',
+  mp4: 'video',
+  mov: 'video',
   pdf: 'pdf',
   doc: 'word',
   docx: 'word',
@@ -25,6 +27,7 @@ export function fileKindOf(name: string, mimeType = ''): FileKind {
   const byExtension = KIND_BY_EXTENSION[fileExtensionOf(name)]
   if (byExtension) return byExtension
   if (mimeType.startsWith('image/')) return 'image'
+  if (mimeType.startsWith('video/')) return 'video'
   if (mimeType === 'application/pdf') return 'pdf'
   if (mimeType.startsWith('text/')) return 'text'
   return 'other'

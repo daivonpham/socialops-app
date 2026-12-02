@@ -22,6 +22,7 @@ import {
   Tabs,
   Textarea,
   useToast,
+  VideoThumbnail,
 } from '@/shared/ui'
 import {
   AI_GENERAL_CAPTION_KEY,
@@ -32,6 +33,7 @@ import {
   type AiPostIntent,
   type AiLiveText,
   type AiTemplateOption,
+  type AiTurnFile,
   useAiLiveText,
 } from '../api'
 import { AiGenerationProgress, AiWorking } from './AiGenerationProgress'
@@ -45,6 +47,8 @@ export type AiTurnActions = {
   onPost: (turn: AiGeneration, intent: AiPostIntent, pageIds: string[]) => void
   onAnotherIdea: (turn: AiGeneration) => void
   onEdit: (turn: AiGeneration) => void
+  /** Asks the AI, in a new turn, for captions to go with the media of a turn that has none. */
+  onWriteCaptions: (turn: AiGeneration) => void
   /**
    * The request sent again as a new one, with new words and the same files. `key` stays the same
    * for a retry of the same edit. Resolves true once it is sent.
@@ -209,6 +213,12 @@ function UserMessage({
                     alt={file.name}
                     wrapperClassName="!block size-[56px] overflow-hidden rounded-lg border border-border-subtle [&_.ant-image-mask]:!hidden"
                     className="!size-full cursor-pointer object-cover"
+                  />
+                ) : file.type === 'video' ? (
+                  <VideoThumbnail
+                    src={file.url}
+                    name={file.name}
+                    className="h-[96px] w-[56px] rounded-lg border border-border-subtle"
                   />
                 ) : (
                   <button
@@ -494,12 +504,7 @@ function SuggestionCard({
             <ul className="flex flex-wrap gap-2" aria-label={t('chat.images')}>
               {suggestion.images.map((image) => (
                 <li key={image.id} className="relative">
-                  <Image
-                    src={image.url}
-                    alt={image.name}
-                    wrapperClassName="!block size-[120px] overflow-hidden rounded-lg border border-border-subtle"
-                    className="!size-full cursor-pointer object-cover"
-                  />
+                  <SuggestionMedia file={image} />
                   {/* The AI may post images the customer sent; marked, they are not taken for its own. */}
                   {image.fromCustomer ? (
                     <span className="pointer-events-none absolute start-2 bottom-2 rounded-full bg-bg-surface/90 px-2 py-0.5 text-label-sm text-text-secondary shadow-xs">
@@ -519,6 +524,10 @@ function SuggestionCard({
             {t('chat.imagesMissing', { count: turn.missingImages })}
           </p>
         ) : null}
+        <VideoNotes turn={turn} />
+        {turn.captionErrorCode ? (
+          <p className="text-body-sm text-warning-700">{t('chat.captionMissing')}</p>
+        ) : null}
         {turn.usedBestPosts ? (
           <p className="text-body-sm text-text-secondary">{t('chat.basedOnBestPosts')}</p>
         ) : null}
@@ -536,7 +545,10 @@ function SuggestionCard({
               <IconCheck aria-hidden />
               {t('chat.used')}
             </span>
-            <ActionButton icon={<IconOpen />} onClick={() => actions.onOpenContent(used, turn.platform)}>
+            <ActionButton
+              icon={<IconOpen />}
+              onClick={() => actions.onOpenContent(used, turn.platform)}
+            >
               {t('progress.open')}
             </ActionButton>
           </>
@@ -555,13 +567,24 @@ function SuggestionCard({
                 onPost={actions.onPost}
               />
             ) : null}
-            <ActionButton
-              icon={<IconEdit />}
-              disabled={busy || editing}
-              onClick={() => actions.onEdit(turn)}
-            >
-              {t('chat.edit')}
-            </ActionButton>
+            {/* No words to change yet: they are asked for, and the media stays. */}
+            {turn.captionErrorCode ? (
+              <ActionButton
+                icon={<IconEdit />}
+                disabled={busy || editing}
+                onClick={() => actions.onWriteCaptions(turn)}
+              >
+                {t('chat.writeCaptions')}
+              </ActionButton>
+            ) : (
+              <ActionButton
+                icon={<IconEdit />}
+                disabled={busy || editing}
+                onClick={() => actions.onEdit(turn)}
+              >
+                {t('chat.edit')}
+              </ActionButton>
+            )}
           </>
         )}
         <div className="ms-auto flex items-center gap-2">
@@ -571,7 +594,8 @@ function SuggestionCard({
           >
             {copied ? <IconCheckSolid /> : <IconCopy />}
           </IconAction>
-          {used ? null : (
+          {/* Another idea writes the post again from the request, which would drop the media. */}
+          {used || turn.captionErrorCode ? null : (
             <>
               <span aria-hidden className="h-3 w-px bg-border-subtle" />
               <IconAction
@@ -597,15 +621,55 @@ function PartialImages({ partial }: { partial: AiPartialSuggestion }) {
     <ul className="flex flex-wrap gap-2" aria-label={t('chat.images')}>
       {partial.images.map((image) => (
         <li key={image.id}>
-          <Image
-            src={image.url}
-            alt={image.name}
-            wrapperClassName="!block size-[120px] overflow-hidden rounded-lg border border-border-subtle"
-            className="!size-full cursor-pointer object-cover"
-          />
+          <SuggestionMedia file={image} />
         </li>
       ))}
     </ul>
+  )
+}
+
+/** An image opens in the preview, a video in the player; upright, as social videos mostly are. */
+function SuggestionMedia({ file }: { file: AiTurnFile }) {
+  if (file.type === 'video')
+    return (
+      <VideoThumbnail
+        src={file.url}
+        name={file.name}
+        className="h-[200px] w-[120px] rounded-lg border border-border-subtle"
+      />
+    )
+  return (
+    <Image
+      src={file.url}
+      alt={file.name}
+      wrapperClassName="!block size-[120px] overflow-hidden rounded-lg border border-border-subtle"
+      className="!size-full cursor-pointer object-cover"
+    />
+  )
+}
+
+/** Videos the AI chose to make and could not, all or some of them. */
+function VideoNotes({ turn }: { turn: AiGeneration }) {
+  const { t } = useTranslation('aiContent')
+  const errorMessage = useApiErrorMessage('aiContent')
+  return (
+    <>
+      {turn.videoErrorCode ? (
+        <p className="text-body-sm text-warning-700">
+          {errorMessage(new CodedError(turn.videoErrorCode), t('chat.videoMissing'))}
+        </p>
+      ) : null}
+      {turn.missingVideos ? (
+        <p className="text-body-sm text-warning-700">
+          {t('chat.videosMissing', { count: turn.missingVideos })}
+        </p>
+      ) : null}
+      {turn.montageErrorCode ? (
+        <p className="text-body-sm text-warning-700">
+          {errorMessage(new CodedError(turn.montageErrorCode), t('chat.montageMissing'))}
+        </p>
+      ) : null}
+    </>
   )
 }
 
@@ -640,8 +704,21 @@ function PartialSuggestion({
         </div>
       ))}
       <PartialImages partial={partial} />
+      {/* Videos first: they take the longest. */}
       <AiWorking
-        label={t(partial.pendingImages ? 'progress.running.image' : 'progress.running.finishing')}
+        label={
+          partial.pendingMontage
+            ? partial.montageProgress === null || partial.montageProgress === undefined
+              ? partial.montageStage
+                ? t(`progress.running.montageStage.${partial.montageStage}`)
+                : t('progress.running.montage')
+              : t('progress.running.montagePercent', { percent: partial.montageProgress })
+            : partial.pendingVideos
+              ? partial.videoProgress === null
+                ? t('progress.running.video')
+                : t('progress.running.videoPercent', { percent: partial.videoProgress })
+              : t(partial.pendingImages ? 'progress.running.image' : 'progress.running.finishing')
+        }
       />
     </div>
   )
@@ -691,6 +768,9 @@ function LiveText({
   )
 }
 
+/** A turn the customer stopped: not a failure, so no error is shown. */
+const STOPPED = 'AI_GENERATION_STOPPED'
+
 function AssistantMessage({
   brandId,
   turn,
@@ -736,6 +816,8 @@ function AssistantMessage({
         {turn.partial ? <PartialImages partial={turn.partial} /> : null}
       </div>
     )
+  else if (turn.errorCode === STOPPED)
+    body = <p className="text-body-sm text-text-tertiary">{t('chat.stopped')}</p>
   else if (turn.status === 'failed')
     body = (
       <div>
@@ -769,8 +851,12 @@ function AssistantMessage({
             {t('chat.imagesMissing', { count: turn.missingImages })}
           </p>
         ) : null}
+        <VideoNotes turn={turn} />
         <div>
-          <ActionButton icon={<IconOpen />} onClick={() => actions.onOpenContent(contentId, turn.platform)}>
+          <ActionButton
+            icon={<IconOpen />}
+            onClick={() => actions.onOpenContent(contentId, turn.platform)}
+          >
             {t('progress.open')}
           </ActionButton>
         </div>

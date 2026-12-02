@@ -3,6 +3,15 @@ export const commonEnUS = {
     play: 'Play video',
     pause: 'Pause video',
     seek: 'Seek video',
+    open: 'Watch video {{name}}',
+  },
+  sortable: {
+    instructions:
+      'Press Space to pick up an item, use the arrow keys to move it, then Space to drop it or Escape to cancel.',
+    picked: 'Picked up {{name}}.',
+    moved: '{{name}} is at position {{position}} of {{total}}.',
+    dropped: 'Dropped {{name}} at position {{position}} of {{total}}.',
+    cancelled: 'Stopped moving {{name}}.',
   },
   dropdown: {
     noMatches: 'No matches.',

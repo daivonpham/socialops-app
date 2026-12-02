@@ -147,6 +147,23 @@ describe('per-account captions', () => {
     ).toBe('tiktok_video')
   })
 
+  it('fills a video post from an AI suggestion with a video', () => {
+    const images = [
+      { id: 'vid-1', url: 'https://files.test/v', name: 'ai-video', type: 'video' as const },
+    ]
+    const tiktok = createComposerDraftFromAiSuggestion(
+      { platform: 'tiktok', socialAccountIds: ['tt-1'], captions: { 'tt-1': 'Hi' }, images },
+      ['tt-1'],
+    )
+    expect(tiktok).toMatchObject({ postType: 'tiktok_video', media: [{ type: 'video' }] })
+    expect(
+      createComposerDraftFromAiSuggestion(
+        { socialAccountIds: ['page-a'], captions: { 'page-a': 'Hi' }, images },
+        ['page-a'],
+      ),
+    ).toMatchObject({ postType: 'facebook_feed', media: [{ id: 'vid-1', type: 'video' }] })
+  })
+
   it('fills the caption of a suggestion made without Pages and leaves the Pages to pick', () => {
     expect(
       createComposerDraftFromAiSuggestion(

@@ -24,6 +24,7 @@ import {
   IconPanelLeftOpen,
   IconSendLine,
   IconSendSolid,
+  IconStopSolid,
   Input,
   Modal,
   SectionError,
@@ -39,6 +40,7 @@ import {
   useRefreshAiAvailability,
   usePostAiSuggestion,
   useStartAiGeneration,
+  useStopAiGeneration,
   type AiAvailability,
   type AiGeneration,
   type AiPlatform,
@@ -60,6 +62,7 @@ import assistantRobot from '@/assets/ai/assistant-robot.svg'
 import { AiCreditsEmpty } from './AiCreditsEmpty'
 import { AiOnboarding } from './AiOnboarding'
 import { BrandAiProfileModal } from './BrandAiProfileModal'
+import { PendingTurn } from './PendingTurn'
 import {
   AttachButton,
   AttachmentList,
@@ -75,6 +78,19 @@ type Values = {
   pageIds: string[]
   brief: Record<string, string>
   autoSubmit: boolean
+}
+
+type StartInput = Parameters<ReturnType<typeof useStartAiGeneration>['mutateAsync']>[0]
+/** A request sent before its files finished uploading. */
+type PendingRequest = {
+  input: StartInput
+  /** What shows in the chat until the real turn arrives. */
+  text: string
+  templateKey: string
+  templateName?: string
+  startedAt: number
+  /** Handed to the API; waiting for its answer. */
+  sent: boolean
 }
 
 const newKey = (): string => crypto.randomUUID()
@@ -137,8 +153,9 @@ export function AiCreateModal({
   const [phoneSidebarOpen, setPhoneSidebarOpen] = useState(false)
   const [conversationId, setConversationId] = useState(() => readOpenChat(user?.id, brandId))
   const [editing, setEditing] = useState<AiGeneration | null>(null)
-  // A request sent while a file is still uploading goes out as soon as the uploads finish.
-  const [queued, setQueued] = useState(false)
+  // A request sent while a file is still uploading: it shows in the chat at once and goes to the
+  // AI as soon as the uploads finish.
+  const [pending, setPending] = useState<PendingRequest | null>(null)
   const [publishing, setPublishing] = useState<{ turn: AiGeneration; pageIds: string[] } | null>(
     null,
   )
@@ -157,7 +174,14 @@ export function AiCreateModal({
     (platform === 'facebook' ? initialPageOf(pages, defaultPageId) : undefined) ??
     availability.pages.find((page) => page.platform === 'facebook')
   const turns = chat.data?.turns ?? []
-  const working = turns.some(unfinished)
+  // One request at a time, the one waiting for its files included.
+  const runningTurn = turns.find(unfinished)
+  const working = runningTurn !== undefined || pending !== null
+  const stop = useStopAiGeneration()
+  // The waiting request shows in the chat it was sent from.
+  const showPending = pending !== null && (pending.input.conversationId ?? null) === conversationId
+  const viewing = useRef(conversationId)
+  viewing.current = conversationId
   const template = templates.data?.find((item) => item.key === templateKey)
   const extraFields = (template?.briefFields ?? []).filter((field) => field.key !== TOPIC_KEY)
   // With a template's own fields to fill, the composer only adds detail.
@@ -184,12 +208,43 @@ export function AiCreateModal({
       ? 'workspace'
       : null
 
-  // A failed upload stops the queued request, so the customer sees it and can retry or remove it.
+  // The waiting request goes once its files are up. A failed upload, or a request the API turns
+  // down, puts it back in the composer with its files, so it can be fixed and sent again.
+  const flushPending = useRef<() => void>(() => undefined)
+  flushPending.current = () => {
+    if (!pending || pending.sent || attachments.heldUploading) return
+    const request = pending
+    const restore = () => {
+      attachments.restoreHeld()
+      setPending(null)
+      setEditing(null)
+      setConversationId(request.input.conversationId ?? null)
+      setTemplateKey(request.templateKey)
+      setRequestKey(request.input.idempotencyKey)
+      form.setFieldValue('brief', request.input.brief)
+    }
+    if (attachments.heldFailed) {
+      restore()
+      return
+    }
+    setPending({ ...request, sent: true })
+    const ids = attachments.heldIds
+    start
+      .mutateAsync({ ...request.input, ...(ids.length ? { attachmentIds: ids } : {}) })
+      .then((started) => {
+        attachments.consumeHeld()
+        setPending(null)
+        refreshCredits()
+        // Someone who moved to another chat meanwhile stays there.
+        if (viewing.current === (request.input.conversationId ?? null))
+          setConversationId(started.conversationId)
+      })
+      // The error shows above the composer; the same key keeps a retry from sending it twice.
+      .catch(restore)
+  }
   useEffect(() => {
-    if (!queued || attachments.uploading) return
-    setQueued(false)
-    if (!attachments.failed) form.submit()
-  }, [queued, attachments.uploading, attachments.failed, form])
+    flushPending.current()
+  }, [pending, attachments.heldUploading, attachments.heldFailed])
 
   // Sending for approval needs Pages, so taking the last one away turns it off.
   useEffect(() => {
@@ -232,7 +287,7 @@ export function AiCreateModal({
   useEffect(() => {
     const element = list.current
     if (element) element.scrollTop = element.scrollHeight
-  }, [turns.length, lastTurn?.status, conversationId])
+  }, [turns.length, lastTurn?.status, conversationId, showPending])
 
   // The answer being edited may have scrolled away; its start is what the edit is about.
   const showEditing = () => {
@@ -261,39 +316,67 @@ export function AiCreateModal({
 
   const submit = async (values: Values) => {
     if (!ready || sending || working) return
-    if (attachments.uploading) {
-      setQueued(true)
-      return
-    }
     const text = values.brief?.[TOPIC_KEY]?.trim() ?? ''
-    let started: { conversationId: string }
-    try {
-      if (editing) {
+    if (editing) {
+      let started: { conversationId: string }
+      try {
         started = await followUp.mutateAsync({
           brandId,
           generationId: editing.id,
           idempotencyKey: requestKey,
           instruction: text,
         })
-      } else {
-        started = await start.mutateAsync({
-          brandId,
-          idempotencyKey: requestKey,
-          socialAccountIds: values.pageIds,
-          platform,
-          ...(templateKey ? { templateKey } : {}),
-          brief: Object.fromEntries(
-            [TOPIC_KEY, ...extraFields.map((field) => field.key)].map((key) => [
-              key,
-              values.brief?.[key]?.trim() ?? '',
-            ]),
-          ),
-          autoSubmit: platform === 'facebook' && values.autoSubmit,
-          ...(conversationId ? { conversationId } : {}),
-          ...(attachments.readyIds.length ? { attachmentIds: attachments.readyIds } : {}),
-        })
-        attachments.consume()
+      } catch {
+        // A failed request may still have been received: keep the key, so a retry cannot start two.
+        return
       }
+      afterSend(started.conversationId)
+      return
+    }
+    // A file that did not upload would be left out without a word.
+    if (attachments.failed) {
+      toast.warning({ title: t('attach.failedPending') })
+      return
+    }
+    const input: StartInput = {
+      brandId,
+      idempotencyKey: requestKey,
+      socialAccountIds: values.pageIds,
+      platform,
+      ...(templateKey ? { templateKey } : {}),
+      brief: Object.fromEntries(
+        [TOPIC_KEY, ...extraFields.map((field) => field.key)].map((key) => [
+          key,
+          values.brief?.[key]?.trim() ?? '',
+        ]),
+      ),
+      autoSubmit: platform === 'facebook' && values.autoSubmit,
+      ...(conversationId ? { conversationId } : {}),
+    }
+    // Sent like any message, while the files finish uploading under it.
+    if (attachments.uploading) {
+      resetErrors()
+      attachments.hold()
+      setPending({
+        input,
+        text,
+        templateKey,
+        templateName: template?.name,
+        startedAt: Date.now(),
+        sent: false,
+      })
+      setRequestKey(newKey())
+      setTemplateKey(FREEFORM)
+      form.setFieldValue('brief', {})
+      return
+    }
+    let started: { conversationId: string }
+    try {
+      started = await start.mutateAsync({
+        ...input,
+        ...(attachments.readyIds.length ? { attachmentIds: attachments.readyIds } : {}),
+      })
+      attachments.consume()
     } catch {
       // A failed request may still have been received: keep the key, so a retry cannot start two.
       return
@@ -310,10 +393,13 @@ export function AiCreateModal({
     form.submit()
   }
 
+  // Not while editing a sent message, nor while a request waits for its own files.
+  const canAttach = editing === null && pending === null
+
   // A pasted file or screenshot is attached like a picked one; pasted text stays plain text.
   // While editing a sent message there is nothing to attach to, so the paste is left alone.
   const attachOnPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
-    if (editing !== null) return
+    if (!canAttach) return
     const files = filesFromClipboard(event.clipboardData)
     if (!files.length) return
     event.preventDefault()
@@ -339,7 +425,7 @@ export function AiCreateModal({
     onDragOver: (event: DragEvent<HTMLDivElement>) => {
       if (!carriesFiles(event)) return
       event.preventDefault()
-      event.dataTransfer.dropEffect = editing === null ? 'copy' : 'none'
+      event.dataTransfer.dropEffect = canAttach ? 'copy' : 'none'
     },
     onDragLeave: (event: DragEvent<HTMLDivElement>) => {
       if (!carriesFiles(event)) return
@@ -351,7 +437,7 @@ export function AiCreateModal({
       event.preventDefault()
       endDrag()
       // Nothing to attach to while a sent message is being edited.
-      if (editing === null) attachments.add(filesFromClipboard(event.dataTransfer))
+      if (canAttach) attachments.add(filesFromClipboard(event.dataTransfer))
     },
   }
   // A file dropped beside the composer would make the browser open it and leave the app.
@@ -381,7 +467,12 @@ export function AiCreateModal({
         captions:
           general === undefined ? captions : Object.fromEntries(ids.map((id) => [id, general])),
         ...(general === undefined ? {} : { generalCaption: general }),
-        images: (turn.suggestion?.images ?? []).map(({ id, url, name }) => ({ id, url, name })),
+        images: (turn.suggestion?.images ?? []).map(({ id, url, name, type }) => ({
+          id,
+          url,
+          name,
+          type: type === 'video' ? 'video' : 'image',
+        })),
       })
     },
     onPost: (turn, intent, pageIds) => {
@@ -399,6 +490,27 @@ export function AiCreateModal({
       setEditing(turn)
       setRequestKey(newKey())
       form.setFieldValue(['brief', TOPIC_KEY], '')
+    },
+    // A message of its own in the chat, for the Pages of that turn: the lead keeps its media.
+    onWriteCaptions: (turn) => {
+      if (sending || working) return
+      resetErrors()
+      void start
+        .mutateAsync({
+          brandId,
+          idempotencyKey: newKey(),
+          socialAccountIds: turn.socialAccountIds,
+          platform: turn.platform,
+          brief: { [TOPIC_KEY]: t('chat.writeCaptionsRequest') },
+          autoSubmit: false,
+          ...(conversationId ? { conversationId } : {}),
+        })
+        .then((started) => {
+          setConversationId(started.conversationId)
+          refreshCredits()
+        })
+        // The error shows above the composer.
+        .catch(() => undefined)
     },
     // Like a new request typed in the composer, with the Pages and options chosen now, but with
     // the request's own template, other fields and files.
@@ -494,7 +606,7 @@ export function AiCreateModal({
           onRetry={() => void chat.refetch()}
         />
       </div>
-    ) : turns.length ? (
+    ) : turns.length || showPending ? (
       // The top padding keeps the first message clear of the dialog's close button.
       <ul
         className="grid content-start gap-6 px-4 pt-4 pb-6 md:px-6 md:pt-12"
@@ -513,6 +625,14 @@ export function AiCreateModal({
             actions={actions}
           />
         ))}
+        {showPending && pending ? (
+          <PendingTurn
+            text={pending.text}
+            templateName={pending.templateName}
+            files={attachments.held}
+            startedAt={pending.startedAt}
+          />
+        ) : null}
       </ul>
     ) : (
       hero
@@ -666,7 +786,7 @@ export function AiCreateModal({
                     {...dropTarget}
                     className="relative rounded-xl border border-border-subtle bg-bg-surface px-4 pt-3 pb-2 shadow-xs transition-colors focus-within:border-ai-400"
                   >
-                    {dragging && editing === null ? (
+                    {dragging && canAttach ? (
                       <div
                         aria-hidden
                         className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ai-400 bg-ai-50/95 text-label-md text-ai-700"
@@ -724,14 +844,33 @@ export function AiCreateModal({
                     </Form.Item>
                     <div className="mt-2 flex items-center justify-between">
                       <AttachButton
-                        disabled={attachments.full || editing !== null}
+                        disabled={attachments.full || !canAttach}
                         onPick={attachments.add}
                       />
-                      <SendButton
-                        label={t('form.submit')}
-                        loading={sending || queued}
-                        disabled={!ready || working}
-                      />
+                      {runningTurn ? (
+                        // While a turn runs, sending gives way to stopping it, as in other AI chats.
+                        <StopButton
+                          label={t('chat.stop')}
+                          loading={stop.isPending}
+                          onStop={() => {
+                            stop.mutate(
+                              { brandId, generationId: runningTurn.id },
+                              {
+                                onError: (error) =>
+                                  toast.error({
+                                    title: errorMessage(error, t('chat.stopError')),
+                                  }),
+                              },
+                            )
+                          }}
+                        />
+                      ) : (
+                        <SendButton
+                          label={t('form.submit')}
+                          loading={sending}
+                          disabled={!ready || working}
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -786,6 +925,33 @@ function SendButton({
         <Spin size="sm" indicator="ring" className="text-text-inverse" />
       ) : (
         <IconSendSolid aria-hidden />
+      )}
+    </button>
+  )
+}
+
+function StopButton({
+  label,
+  loading,
+  onStop,
+}: {
+  label: string
+  loading: boolean
+  onStop: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={loading}
+      onClick={onStop}
+      className="flex size-[36px] shrink-0 items-center justify-center rounded-lg bg-error-600 text-icon-sm text-text-inverse transition-colors hover:bg-error-700 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-error-600"
+    >
+      {loading ? (
+        <Spin size="sm" indicator="ring" className="text-text-inverse" />
+      ) : (
+        <IconStopSolid aria-hidden />
       )}
     </button>
   )

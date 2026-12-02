@@ -88,7 +88,15 @@ export type AiGenerationStarted = { id: string; conversationId: string }
 export const AI_GENERAL_CAPTION_KEY = 'general'
 
 export type AiGenerationPhase =
-  'queued' | 'analyzing' | 'writing' | 'image' | 'checking' | 'finishing'
+  | 'queued'
+  | 'analyzing'
+  | 'writing'
+  | 'image'
+  | 'video'
+  /** Editing the customer's clips into one video. */
+  | 'montage'
+  | 'checking'
+  | 'finishing'
 /**
  * What the chat shows of a turn while the AI writes it: its answer, or the captions by Page id.
  * Each message carries everything so far. `clear` takes the text back (a check found a problem
@@ -107,7 +115,8 @@ export type AiLiveText =
 export type AiImageAction = 'none' | 'use_attachment' | 'generate'
 export type AiAttachment = {
   id: string
-  type: 'image' | 'document'
+  /** A video only ever comes from the AI: customers send images and documents. */
+  type: 'image' | 'video' | 'document'
   name: string
   /** Signed read address, valid for an hour. */
   url: string
@@ -131,7 +140,19 @@ export type AiPartialSuggestion = {
   images: AiTurnFile[]
   /** Images still being made. */
   pendingImages: number
+  /** Videos still being made, which take minutes. */
+  pendingVideos: number
+  /** How far those videos are, 0 to 100, when the provider says. */
+  videoProgress: number | null
+  /** An edit of the customer's clips is still being made. Absent from an older API. */
+  pendingMontage?: boolean
+  /** How far the edit has rendered, 0 to 100; null while it is still being planned. */
+  montageProgress?: number | null
+  /** What the editor is at while it plans the edit. Absent from an older API. */
+  montageStage?: AiMontageStage | null
 }
+
+export type AiMontageStage = 'reading' | 'choosing' | 'cutting' | 'checking'
 
 /** One turn of a chat: what was asked, and what came back. */
 export type AiGeneration = {
@@ -168,6 +189,14 @@ export type AiGeneration = {
   imageErrorCode: string | null
   /** New images that could not be made, when others could. */
   missingImages: number
+  /** The AI chose to make videos and none could be made. */
+  videoErrorCode: string | null
+  /** New videos that could not be made, when others could. */
+  missingVideos: number
+  /** The edit of the customer's clips was asked for and could not be made. */
+  montageErrorCode?: string | null
+  /** The captions could not be written; the images or video made beside them are kept. */
+  captionErrorCode?: string | null
 }
 
 export type AiConversationSummary = {
@@ -193,5 +222,6 @@ export type AiSuggestionHandoff = {
   captions: Record<string, string>
   /** One caption for whichever Pages are picked: the request was made without Pages. */
   generalCaption?: string
-  images: Array<{ id: string; url: string; name: string }>
+  /** Images or videos the AI made or the customer sent; a missing type is an image. */
+  images: Array<{ id: string; url: string; name: string; type?: 'image' | 'video' }>
 }
