@@ -44,6 +44,7 @@ const turn = (overrides: Partial<AiGeneration> = {}): AiGeneration => ({
   platform: 'facebook',
   autoSubmit: false,
   attachments: [],
+  frames: [],
   suggestion: {
     captions: { 'page-a': 'Cold brew is here', 'page-b': 'Cold brew for B' },
     images: [
@@ -739,6 +740,48 @@ describe('AiCreateButton', () => {
     const { user } = renderButton()
     const dialog = await openDialog(user)
     expect(await within(dialog).findByText('Checking the draft of the video')).toBeInTheDocument()
+  })
+
+  it('says it is watching the video while it picks frames', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    mockApi({}, () =>
+      chat([turn({ status: 'running', phase: 'frames', suggestion: null, finishedAt: null })]),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    expect(await within(dialog).findByText('Watching the video to pick frames')).toBeInTheDocument()
+  })
+
+  it('shows the frames taken from a video beside the answer, once each', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    const frame = (id: string) => ({
+      id,
+      type: 'image' as const,
+      name: `${id}.jpg`,
+      url: `https://files.test/${id}.jpg`,
+      fromCustomer: true,
+    })
+    mockApi({}, () =>
+      chat([
+        turn({
+          suggestion: null,
+          reply: 'Đây là 2 khung đẹp nhất trong video.',
+          frames: [frame('clip-3.2s'), frame('clip-7.8s')],
+        }),
+        turn({
+          id: 'gen-2',
+          frames: [frame('img-1')],
+        }),
+      ]),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    const lists = await within(dialog).findAllByRole('list', {
+      name: 'Frames taken from the video',
+    })
+    // The second turn's frame is already its suggestion image, so it is not shown twice.
+    expect(lists).toHaveLength(1)
+    expect(within(lists[0]!).getAllByRole('img')).toHaveLength(2)
   })
 
   it('says the edit waits for a turn while every editing machine is busy', async () => {

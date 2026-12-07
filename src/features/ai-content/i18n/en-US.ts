@@ -71,6 +71,7 @@ export const aiContentEnUS = {
   progress: {
     running: {
       analyzing: 'Thinking',
+      frames: 'Watching the video to pick frames',
       writing: 'Writing the content',
       editing: 'Making the requested changes',
       image: 'Creating the image',
@@ -128,6 +129,7 @@ export const aiContentEnUS = {
     stop: 'Stop',
     stopError: 'Could not stop. Try again.',
     stopped: 'Stopped. No Credits were used.',
+    frames: 'Frames taken from the video',
     basedOnBestPosts: 'Written in the style of your best-performing posts.',
     list: 'Conversation',
     pagesLabel: 'Caption by account',

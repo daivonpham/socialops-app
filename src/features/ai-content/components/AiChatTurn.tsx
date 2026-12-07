@@ -879,6 +879,30 @@ function AssistantMessage({
     <div data-turn-answer={turn.id} className="grid min-w-0 scroll-mt-12 gap-4">
       <WorkedFor turn={turn} />
       {body}
+      <TakenFrames turn={turn} />
+    </div>
+  )
+}
+
+/** Frames the AI took from a clip, unless the suggestion already shows them. */
+function TakenFrames({ turn }: { turn: AiGeneration }) {
+  const { t } = useTranslation('aiContent')
+  const shown = new Set([
+    ...(turn.suggestion?.images ?? []).map((image) => image.id),
+    ...(turn.partial?.images ?? []).map((image) => image.id),
+  ])
+  const frames = (turn.frames ?? []).filter((frame) => !shown.has(frame.id))
+  if (!frames.length) return null
+  return (
+    <div className="grid gap-2">
+      <p className="text-label-sm text-text-tertiary">{t('chat.frames')}</p>
+      <ul className="flex flex-wrap gap-2" aria-label={t('chat.frames')}>
+        {frames.map((frame) => (
+          <li key={frame.id}>
+            <SuggestionMedia file={frame} />
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

@@ -95,6 +95,8 @@ export type AiGenerationPhase =
   | 'video'
   /** Editing the customer's clips into one video. */
   | 'montage'
+  /** Looking at a clip of the customer's to take frames of it. */
+  | 'frames'
   | 'checking'
   | 'finishing'
 /**
@@ -170,6 +172,8 @@ export type AiGeneration = {
   platform: AiPlatform
   autoSubmit: boolean
   attachments: AiTurnFile[]
+  /** Frames the AI took from the customer's clips, images of the chat from then on. */
+  frames: AiTurnFile[]
   suggestion: AiSuggestion | null
   partial: AiPartialSuggestion | null
   /** The AI only answered in the chat, so this turn has no suggestion. */

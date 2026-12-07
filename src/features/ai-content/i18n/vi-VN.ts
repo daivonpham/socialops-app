@@ -75,6 +75,7 @@ export const aiContentViVN = {
   progress: {
     running: {
       analyzing: 'Đang suy nghĩ',
+      frames: 'Đang xem video để chọn khung hình',
       writing: 'Đang viết nội dung',
       editing: 'Đang sửa theo yêu cầu',
       image: 'Đang tạo hình ảnh',
@@ -131,6 +132,7 @@ export const aiContentViVN = {
     stop: 'Dừng',
     stopError: 'Không dừng được. Vui lòng thử lại.',
     stopped: 'Đã dừng. Không bị tính Credits.',
+    frames: 'Khung hình lấy từ video',
     basedOnBestPosts: 'Viết dựa trên phong cách các bài hiệu quả nhất của bạn.',
     list: 'Cuộc trò chuyện',
     pagesLabel: 'Caption theo tài khoản',
