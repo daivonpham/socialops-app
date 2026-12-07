@@ -741,6 +741,34 @@ describe('AiCreateButton', () => {
     expect(await within(dialog).findByText('Checking the draft of the video')).toBeInTheDocument()
   })
 
+  it('says the edit waits for a turn while every editing machine is busy', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    mockApi({}, () =>
+      chat([
+        turn({
+          status: 'running',
+          phase: 'montage',
+          suggestion: null,
+          partial: {
+            captions: { 'page-a': 'Words first' },
+            images: [],
+            pendingImages: 0,
+            pendingVideos: 0,
+            videoProgress: null,
+            pendingMontage: true,
+            montageProgress: null,
+            montageStage: 'queued',
+          },
+        }),
+      ]),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    expect(
+      await within(dialog).findByText('Waiting for a turn to edit the video'),
+    ).toBeInTheDocument()
+  })
+
   it('shows how far the video is while it is made, then plays it', async () => {
     window.localStorage.setItem(CHAT_KEY, 'conv-1')
     let current = turn({

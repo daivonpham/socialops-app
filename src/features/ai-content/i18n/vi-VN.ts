@@ -87,6 +87,7 @@ export const aiContentViVN = {
         choosing: 'Đang chọn những cảnh đẹp nhất',
         cutting: 'Đang cắt ghép và đặt chữ',
         checking: 'Đang xem lại bản nháp video',
+        queued: 'Đang chờ tới lượt dựng video',
       },
       checking: 'Đang kiểm tra hồ sơ',
       finishing: 'Đang hoàn thiện bài viết',

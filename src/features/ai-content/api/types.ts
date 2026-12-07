@@ -152,7 +152,7 @@ export type AiPartialSuggestion = {
   montageStage?: AiMontageStage | null
 }
 
-export type AiMontageStage = 'reading' | 'choosing' | 'cutting' | 'checking'
+export type AiMontageStage = 'reading' | 'choosing' | 'cutting' | 'checking' | 'queued'
 
 /** One turn of a chat: what was asked, and what came back. */
 export type AiGeneration = {

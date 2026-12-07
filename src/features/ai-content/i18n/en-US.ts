@@ -83,6 +83,7 @@ export const aiContentEnUS = {
         choosing: 'Picking the best scenes',
         cutting: 'Cutting the scenes and placing text',
         checking: 'Checking the draft of the video',
+        queued: 'Waiting for a turn to edit the video',
       },
       checking: 'Checking the profile',
       finishing: 'Finishing the post',
