@@ -52,6 +52,11 @@ export const aiContentViVN = {
     tooMany: 'Chỉ đính kèm được tối đa {{count}} file.',
     dropHere: 'Thả ảnh, video hoặc file vào đây',
     failedPending: 'Có file chưa tải lên được. Hãy tải lại hoặc bỏ file đó rồi gửi.',
+    pasted: 'Đã dán',
+    editPasted: 'Sửa nội dung đã dán',
+    pastedTitle: 'Nội dung đã dán',
+    pastedSave: 'Lưu',
+    pastedCancel: 'Huỷ',
   },
   form: {
     pages: 'Chọn tài khoản',

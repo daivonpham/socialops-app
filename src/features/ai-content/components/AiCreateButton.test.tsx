@@ -1475,6 +1475,78 @@ describe('AiCreateButton', () => {
     Reflect.deleteProperty(URL, 'revokeObjectURL')
   })
 
+  it('turns long pasted text into a card the customer can edit, and keeps short text in the box', async () => {
+    mockApi()
+    const created: Array<{ name: string; mimeType: string; sizeBytes: number }> = []
+    const released: string[] = []
+    const bodies: string[] = []
+    server.use(
+      http.post('*/brands/brand-1/ai/attachments', async ({ request }) => {
+        created.push(
+          (await request.json()) as { name: string; mimeType: string; sizeBytes: number },
+        )
+        const id = `att-${created.length}`
+        return HttpResponse.json(
+          { data: { id, uploadUrl: `https://upload.test/${id}` } },
+          { status: 201 },
+        )
+      }),
+      http.put('https://upload.test/:id', async ({ request }) => {
+        bodies.push(await request.text())
+        return new HttpResponse(null, { status: 200 })
+      }),
+      http.post('*/brands/brand-1/ai/attachments/:id/finalize', ({ params }) =>
+        HttpResponse.json({
+          data: {
+            id: String(params.id),
+            type: 'document',
+            name: 'pasted.txt',
+            url: 'https://files.test/pasted',
+          },
+        }),
+      ),
+      http.delete('*/brands/brand-1/ai/attachments/:id', ({ params }) => {
+        released.push(String(params.id))
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    Object.assign(URL, { createObjectURL: () => 'blob:preview', revokeObjectURL: vi.fn() })
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    const area = within(dialog).getByLabelText('What do you want to post about?')
+    const clipboard = (text: string) => ({
+      clipboardData: { files: [], items: [], getData: () => text },
+    })
+
+    // Short text goes in the box as usual.
+    expect(fireEvent.paste(area, clipboard('Cold brew'))).toBe(true)
+    expect(created).toHaveLength(0)
+
+    const long = `Menu mùa hè\n${'Cà phê muối, trà đào cam sả. '.repeat(50)}`
+    expect(fireEvent.paste(area, clipboard(long))).toBe(false)
+    await waitFor(() => expect(created).toHaveLength(1))
+    expect(created[0]).toMatchObject({ mimeType: 'text/plain' })
+    expect(created[0]!.name).toMatch(/^pasted-\d{14}\.txt$/)
+    await waitFor(() => expect(bodies).toEqual([long]))
+    const list = within(dialog).getByRole('list', { name: 'Attached files' })
+    expect(within(list).getByText('Pasted')).toBeInTheDocument()
+    expect(within(list).getByText(/^Menu mùa hè/)).toBeInTheDocument()
+
+    await user.click(within(list).getByRole('button', { name: 'Edit pasted text' }))
+    const editor = await screen.findByRole('dialog', { name: 'Pasted text' })
+    const field = within(editor).getByRole('textbox', { name: 'Pasted text' })
+    await user.clear(field)
+    await user.type(field, 'Menu mới')
+    await user.click(within(editor).getByRole('button', { name: 'Save' }))
+    // The changed text is a new file; the old one is let go.
+    await waitFor(() => expect(created).toHaveLength(2))
+    await waitFor(() => expect(released).toEqual(['att-1']))
+    await waitFor(() => expect(bodies.at(-1)).toBe('Menu mới'))
+    expect(within(list).getByText('Menu mới')).toBeInTheDocument()
+    Reflect.deleteProperty(URL, 'createObjectURL')
+    Reflect.deleteProperty(URL, 'revokeObjectURL')
+  })
+
   it('attaches files dropped on the composer, showing where to drop them on the way', async () => {
     mockApi()
     const created: Array<{ name: string; mimeType: string }> = []

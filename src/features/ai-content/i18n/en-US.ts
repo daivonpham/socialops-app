@@ -49,6 +49,11 @@ export const aiContentEnUS = {
     tooMany: 'You can attach up to {{count}} files.',
     dropHere: 'Drop images, videos or files here',
     failedPending: 'A file did not upload. Retry it or remove it, then send.',
+    pasted: 'Pasted',
+    editPasted: 'Edit pasted text',
+    pastedTitle: 'Pasted text',
+    pastedSave: 'Save',
+    pastedCancel: 'Cancel',
   },
   form: {
     pages: 'Choose accounts',

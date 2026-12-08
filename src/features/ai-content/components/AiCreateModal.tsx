@@ -67,6 +67,7 @@ import {
   AttachButton,
   AttachmentList,
   filesFromClipboard,
+  pastesAsFile,
   useAttachments,
 } from './ComposerAttachments'
 
@@ -401,9 +402,17 @@ export function AiCreateModal({
   const attachOnPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     if (!canAttach) return
     const files = filesFromClipboard(event.clipboardData)
-    if (!files.length) return
+    if (files.length) {
+      event.preventDefault()
+      attachments.add(files)
+      return
+    }
+    // Long text becomes a card, as in Claude or ChatGPT; short text goes in the box as typed.
+    const data = event.clipboardData
+    const text = data && typeof data.getData === 'function' ? data.getData('text/plain') : ''
+    if (!pastesAsFile(text, event.currentTarget.value.length)) return
     event.preventDefault()
-    attachments.add(files)
+    attachments.addPasted(text)
   }
 
   // Files dragged onto the composer are attached the same way. Children fire their own enter and
@@ -820,6 +829,7 @@ export function AiCreateModal({
                         items={attachments.items}
                         onRemove={attachments.remove}
                         onRetry={attachments.retry}
+                        onEditPasted={attachments.editPasted}
                       />
                     )}
                     <Form.Item

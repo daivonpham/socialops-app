@@ -4,11 +4,15 @@ import { useApiErrorMessage } from '@/shared/hooks'
 import { fileExtensionOf, fileKindOf, openFile } from '@/shared/lib/openFile'
 import {
   IconAttach,
+  Button,
   IconClose,
+  IconEdit,
   IconRefresh,
   Image,
   ImagePreviewGroup,
+  Modal,
   Spin,
+  Textarea,
   Tooltip,
   useToast,
   VideoThumbnail,
@@ -40,6 +44,31 @@ const MIME_BY_EXTENSION: Record<string, string> = {
  * picker still offers them, or they would just look greyed out with no reason given.
  */
 const OLD_OFFICE = new Set(['doc', 'xls'])
+/**
+ * Pasted text this long goes in as a text file shown as a card, as Claude and ChatGPT do: the
+ * request box stays readable, and the AI reads it as a document (up to 20,000 characters a turn).
+ */
+export const PASTE_AS_FILE_MIN_CHARS = 1000
+export const PASTE_AS_FILE_MIN_LINES = 15
+/** What one field of the request takes (the API's `brief` limit). */
+export const REQUEST_TEXT_MAX = 2000
+
+/** Whether pasted text becomes a card: long, many lines, or more than the box can still take. */
+export function pastesAsFile(text: string, alreadyTyped: number): boolean {
+  if (!text.trim()) return false
+  return (
+    text.length >= PASTE_AS_FILE_MIN_CHARS ||
+    text.split('\n').length >= PASTE_AS_FILE_MIN_LINES ||
+    alreadyTyped + text.length > REQUEST_TEXT_MAX
+  )
+}
+
+/** A text file of pasted text, named like a pasted screenshot. */
+function pastedFile(text: string): File {
+  const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+  return new File([text], `pasted-${stamp}.txt`, { type: 'text/plain', lastModified: Date.now() })
+}
+
 const ACCEPT = [...Object.keys(MIME_BY_EXTENSION), ...OLD_OFFICE]
   .map((extension) => `.${extension}`)
   .join(',')
@@ -54,6 +83,8 @@ export type Attachment = {
   uploaded?: AiAttachment
   /** Sent with a request that waits for its uploads: shown in the chat, no longer in the composer. */
   held?: boolean
+  /** Text the customer pasted, sent as this text file and shown as a card they can edit. */
+  pasted?: string
 }
 
 const EXTENSION_BY_MIME: Record<string, string> = {
@@ -167,6 +198,50 @@ export function useAttachments(brandId: string) {
     added.forEach(upload)
   }
 
+  /** Pasted text, as a text file that uploads like any other. */
+  const addPasted = (text: string) => {
+    const current = itemsRef.current
+    if (current.length >= ATTACHMENTS_MAX) {
+      toast.warning({ title: t('attach.tooMany', { count: ATTACHMENTS_MAX }) })
+      return
+    }
+    const file = pastedFile(text)
+    if (file.size > FILE_MAX_BYTES) {
+      toast.warning({ title: t('attach.tooLarge') })
+      return
+    }
+    const item: Attachment = {
+      id: crypto.randomUUID(),
+      file,
+      mimeType: 'text/plain',
+      previewUrl: URL.createObjectURL(file),
+      status: 'uploading',
+      pasted: text,
+    }
+    setItems([...current, item])
+    upload(item)
+  }
+
+  /** Pasted text the customer changed: the old file goes, the new one takes its place. */
+  const editPasted = (id: string, text: string) => {
+    const old = itemsRef.current.find((entry) => entry.id === id)
+    if (!old || old.pasted === text) return
+    discard(old)
+    const file = pastedFile(text)
+    const item: Attachment = {
+      id: crypto.randomUUID(),
+      file,
+      mimeType: 'text/plain',
+      previewUrl: URL.createObjectURL(file),
+      status: 'uploading',
+      pasted: text,
+    }
+    const next = itemsRef.current.map((entry) => (entry.id === id ? item : entry))
+    itemsRef.current = next
+    setItems(next)
+    upload(item)
+  }
+
   const remove = (id: string) => {
     const item = itemsRef.current.find((entry) => entry.id === id)
     if (item) discard(item)
@@ -184,6 +259,8 @@ export function useAttachments(brandId: string) {
   return {
     items: composer,
     add,
+    addPasted,
+    editPasted,
     remove,
     retry,
     /** The uploaded files, handed to a request that was sent; the composer starts empty again. */
@@ -342,12 +419,16 @@ export function AttachmentList({
   items,
   onRemove,
   onRetry,
+  onEditPasted,
 }: {
   items: Attachment[]
   onRemove: (id: string) => void
   onRetry: (id: string) => void
+  /** Lets the customer change pasted text; without it, a card only shows it. */
+  onEditPasted?: (id: string, text: string) => void
 }) {
   const { t } = useTranslation('aiContent')
+  const [editing, setEditing] = useState<Attachment | null>(null)
   if (!items.length) return null
   return (
     <ImagePreviewGroup>
@@ -356,8 +437,16 @@ export function AttachmentList({
           const ready = item.status === 'ready'
           const url = item.uploaded?.url ?? item.previewUrl
           return (
-            <li key={item.id} className="group relative w-[72px]">
-              {fileKindOf(item.file.name, item.mimeType) === 'video' ? (
+            <li
+              key={item.id}
+              className={`group relative ${item.pasted !== undefined ? 'w-[160px]' : 'w-[72px]'}`}
+            >
+              {item.pasted !== undefined ? (
+                <PastedCard
+                  text={item.pasted}
+                  onEdit={onEditPasted ? () => setEditing(item) : undefined}
+                />
+              ) : fileKindOf(item.file.name, item.mimeType) === 'video' ? (
                 // The local copy plays here, with no second download.
                 <VideoThumbnail
                   src={item.previewUrl}
@@ -404,6 +493,82 @@ export function AttachmentList({
           )
         })}
       </ul>
+      {editing && onEditPasted ? (
+        <PastedTextModal
+          text={editing.pasted ?? ''}
+          onClose={() => setEditing(null)}
+          onSave={(text) => {
+            onEditPasted(editing.id, text)
+            setEditing(null)
+          }}
+        />
+      ) : null}
     </ImagePreviewGroup>
+  )
+}
+
+/** Pasted text as a card: its first lines, a "Pasted" tag and a way to edit it. */
+function PastedCard({ text, onEdit }: { text: string; onEdit?: () => void }) {
+  const { t } = useTranslation('aiContent')
+  return (
+    <div className="flex h-[72px] w-[160px] flex-col justify-between rounded-lg border border-border-subtle bg-bg-surface-subtle p-2">
+      <p className="line-clamp-2 text-[11px] leading-[15px] break-words text-text-secondary">
+        {text}
+      </p>
+      <div className="flex items-center justify-between">
+        <span className="rounded-sm border border-border-subtle px-1 text-[9px] leading-[14px] font-bold text-text-tertiary uppercase">
+          {t('attach.pasted')}
+        </span>
+        {onEdit ? (
+          <button
+            type="button"
+            aria-label={t('attach.editPasted')}
+            title={t('attach.editPasted')}
+            onClick={onEdit}
+            className="flex size-[22px] items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-bg-surface hover:text-ai-600 focus-visible:focus-ring"
+          >
+            <IconEdit aria-hidden />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+/** The whole pasted text, to read or change before sending. */
+function PastedTextModal({
+  text,
+  onClose,
+  onSave,
+}: {
+  text: string
+  onClose: () => void
+  onSave: (text: string) => void
+}) {
+  const { t } = useTranslation('aiContent')
+  const [value, setValue] = useState(text)
+  return (
+    <Modal
+      open
+      title={t('attach.pastedTitle')}
+      width={720}
+      onClose={onClose}
+      footer={
+        <div className="flex justify-end gap-3">
+          <Button onClick={onClose}>{t('attach.pastedCancel')}</Button>
+          <Button variant="primary" disabled={!value.trim()} onClick={() => onSave(value)}>
+            {t('attach.pastedSave')}
+          </Button>
+        </div>
+      }
+    >
+      <Textarea
+        aria-label={t('attach.pastedTitle')}
+        className="app-scrollbar"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        autoSize={{ minRows: 10, maxRows: 20 }}
+      />
+    </Modal>
   )
 }
