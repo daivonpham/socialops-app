@@ -88,6 +88,8 @@ export {
   FiTrash2 as IconTrash,
   FiTrendingUp as IconTrendingUp,
   FiThumbsUp as IconThumbsUp,
+  FiThumbsDown as IconThumbsDown,
+  FiDownload as IconDownloadLine,
   FiSlash as IconBlocked,
   FiCheckCircle as IconCheckCircle,
   FiXCircle as IconXCircle,

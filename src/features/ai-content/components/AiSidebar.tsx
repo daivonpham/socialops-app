@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Avatar,
@@ -23,7 +23,6 @@ import {
   IconSliders,
   IconTrash,
   Input,
-  Spin,
   Switch,
   Tooltip,
   useToast,
@@ -544,7 +543,7 @@ function ChatRow({
   onRename,
   onDelete,
 }: {
-  item: AiConversationSummary
+  item: ChatItem
   current: boolean
   renaming: boolean
   menuOpen: boolean
@@ -591,7 +590,7 @@ function ChatRow({
       <span className="absolute inset-y-0 end-2 flex items-center">
         {item.pending ? (
           <PendingDots />
-        ) : (
+        ) : item.unsent ? null : (
           <Dropdown
             placement="bottomRight"
             caret={false}
@@ -668,20 +667,63 @@ function RenameField({ title, onDone }: { title: string; onDone: (title: string)
   )
 }
 
+/** Widths of the placeholder rows, so they read as titles of different lengths. */
+const SKELETON_ROWS = ['w-[72%]', 'w-[88%]', 'w-[56%]', 'w-[80%]', 'w-[64%]']
+
+/**
+ * The chat history while it loads: its heading and rows in place, as in other AI chats, so the
+ * column does not jump when the chats arrive (product owner, 2026-12-08).
+ */
+function ChatListSkeleton() {
+  const { t } = useTranslation('aiContent')
+  return (
+    <div
+      role="status"
+      aria-label={t('history.loading')}
+      className="flex min-h-[200px] flex-1 flex-col gap-2"
+    >
+      <div className="flex h-[24px] items-center ps-2">
+        <span className="h-3 w-[64px] animate-pulse rounded-full bg-bg-surface-muted" />
+      </div>
+      {SKELETON_ROWS.map((width, index) => (
+        <div key={index} className="flex h-[40px] items-center px-3">
+          <span className={`h-3 ${width} animate-pulse rounded-full bg-bg-surface-muted`} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** A chat whose last message is still on its way to the API, e.g. while its files upload. */
+export type WaitingChat = {
+  id: string
+  title: string
+  /** Not in the history yet. */
+  isNew: boolean
+  /** It could not be sent; opening the chat puts it back in the composer. */
+  failed: boolean
+}
+
+/** A row of the history; `unsent` is a new chat the API does not know yet. */
+type ChatItem = AiConversationSummary & { unsent?: boolean }
+
 /** Chats split into "Recent" and "Earlier", filtered by the search. */
 function ChatList({
   brandId,
   conversations,
   currentId,
   historyDays,
+  searchRequest = 0,
   onPick,
   onNew,
   onDeleted,
 }: {
   brandId: string
-  conversations: AiConversationSummary[]
+  conversations: ChatItem[]
   currentId: string | null
   historyDays: number
+  /** Goes up each time Ctrl/Cmd+K asks for the search box. */
+  searchRequest?: number
   onPick: (id: string) => void
   onNew: () => void
   onDeleted: (id: string) => void
@@ -722,6 +764,13 @@ function ChatList({
   const [query, setQuery] = useState('')
   // The search box shows only once its icon is clicked, and folds away again when left empty.
   const [searching, setSearching] = useState(false)
+  const searchBox = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!searchRequest) return
+    setSearching(true)
+    // Already open, it only needs the focus; a new box takes it by itself.
+    searchBox.current?.querySelector('input')?.focus()
+  }, [searchRequest])
   const toggleSearch = () => {
     if (searching) setQuery('')
     setSearching(!searching)
@@ -765,25 +814,27 @@ function ChatList({
         {tools}
       </div>
       {searching ? (
-        <Input
-          autoFocus
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return
-            // Escape closes the search here, not the dialog around it.
-            event.stopPropagation()
-            setQuery('')
-            setSearching(false)
-          }}
-          onBlur={() => {
-            if (!query.trim()) setSearching(false)
-          }}
-          prefix={<IconSearch aria-hidden className="text-text-tertiary" />}
-          placeholder={t('history.search')}
-          aria-label={t('history.search')}
-          allowClear
-        />
+        <div ref={searchBox}>
+          <Input
+            autoFocus
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return
+              // Escape closes the search here, not the dialog around it.
+              event.stopPropagation()
+              setQuery('')
+              setSearching(false)
+            }}
+            onBlur={() => {
+              if (!query.trim()) setSearching(false)
+            }}
+            prefix={<IconSearch aria-hidden className="text-text-tertiary" />}
+            placeholder={t('history.search')}
+            aria-label={t('history.search')}
+            allowClear
+          />
+        </div>
       ) : null}
       <div className="app-scrollbar -me-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto pe-2">
         {groups.length === 0 ? (
@@ -867,6 +918,8 @@ export function AiSidebar({
   onOpenProfile,
   onStartTyping,
   phoneOpen = false,
+  searchRequest = 0,
+  waiting,
 }: {
   brandId: string
   platform: AiPlatform
@@ -887,9 +940,33 @@ export function AiSidebar({
   onOpenProfile: () => void
   /** Puts the cursor in the composer. */
   onStartTyping: () => void
+  /** Goes up each time Ctrl/Cmd+K asks for the chat search. */
+  searchRequest?: number
+  waiting: WaitingChat[]
 }) {
   const { t } = useTranslation('aiContent')
   const conversations = useAiConversations(brandId)
+  // New chats still being sent come first; a known chat only shows as busy.
+  const chats = useMemo<ChatItem[]>(() => {
+    const now = new Date().toISOString()
+    return [
+      ...waiting
+        .filter((item) => item.isNew)
+        .map(({ id, title, failed }) => ({
+          id,
+          title,
+          lastActivityAt: now,
+          pending: !failed,
+          unsent: true,
+        }))
+        .reverse(),
+      ...(conversations.data ?? []).map((item) =>
+        waiting.some((entry) => entry.id === item.id && !entry.failed)
+          ? { ...item, pending: true }
+          : item,
+      ),
+    ]
+  }, [waiting, conversations.data])
   // One row open at a time, so the chat history keeps its room. Both start closed.
   const [openRow, setOpenRow] = useState<'pages' | 'options' | null>(null)
   // On the collapsed rail a row's icon opens the column with that row open.
@@ -997,9 +1074,7 @@ export function AiSidebar({
       </div>
 
       {conversations.isPending ? (
-        <div className="flex min-h-[200px] flex-1 items-center justify-center">
-          <Spin />
-        </div>
+        <ChatListSkeleton />
       ) : conversations.isError ? (
         // Small on purpose: the column still has to show the Pages and options below.
         <div className="flex min-h-[200px] flex-1 flex-col items-center justify-center gap-3 text-center">
@@ -1008,7 +1083,7 @@ export function AiSidebar({
             {t('progress.tryAgain')}
           </Button>
         </div>
-      ) : conversations.data.length === 0 ? (
+      ) : chats.length === 0 ? (
         <GettingStarted
           hasProfile={hasProfile}
           singlePage={pages.length === 1}
@@ -1020,9 +1095,10 @@ export function AiSidebar({
       ) : (
         <ChatList
           brandId={brandId}
-          conversations={conversations.data}
+          conversations={chats}
           currentId={currentId}
           historyDays={historyDays}
+          searchRequest={searchRequest}
           onPick={onPick}
           onNew={onNew}
           onDeleted={onDeleted}

@@ -16,6 +16,7 @@ import type {
   BrandAiProfile,
   StartAiGenerationInput,
   UpdateBrandAiProfileInput,
+  AiFeedback,
 } from './types'
 
 const base = (brandId: string) => `/brands/${brandId}/ai`
@@ -121,6 +122,19 @@ export async function stopAiGeneration({
   generationId: string
 }) {
   await apiClient.post(`${base(brandId)}/generations/${generationId}/stop`, {})
+}
+
+/** 👍 or 👎 on a suggestion, or null to take it back. */
+export async function setAiFeedback({
+  brandId,
+  generationId,
+  rating,
+}: {
+  brandId: string
+  generationId: string
+  rating: AiFeedback | null
+}) {
+  await apiClient.put(`${base(brandId)}/generations/${generationId}/feedback`, { rating })
 }
 
 /** "Publish now" or "Send for approval" from a suggestion. */

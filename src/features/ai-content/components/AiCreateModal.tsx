@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -17,6 +18,7 @@ import {
   Alert,
   ConfirmDialog,
   Form,
+  IconArrowDown,
   IconAttach,
   IconClose,
   IconCompose,
@@ -39,8 +41,10 @@ import {
   useFollowUpAiGeneration,
   useRefreshAiAvailability,
   usePostAiSuggestion,
+  useSendAiMessage,
   useStartAiGeneration,
   useStopAiGeneration,
+  useAiFeedback,
   type AiAvailability,
   type AiGeneration,
   type AiPlatform,
@@ -49,9 +53,12 @@ import {
   type AiTemplateOption,
 } from '../api'
 import {
+  moveDraft,
   readChosenPages,
+  readDraft,
   readOpenChat,
   rememberChosenPages,
+  rememberDraft,
   rememberOpenChat,
 } from '../model/chatMemory'
 import { AiSidebar } from './AiSidebar'
@@ -74,6 +81,10 @@ import {
 const FREEFORM = ''
 /** The request typed in the composer; templates add their own fields beside it. */
 const TOPIC_KEY = 'topic'
+/** Requests a new chat offers to start from, as other AI chats do. */
+const STARTERS = ['product', 'promotion', 'montage', 'frames'] as const
+/** Scrolled up further than this, the chat offers a way back to its end. */
+const SCROLL_AWAY_PX = 200
 
 type Values = {
   pageIds: string[]
@@ -82,8 +93,10 @@ type Values = {
 }
 
 type StartInput = Parameters<ReturnType<typeof useStartAiGeneration>['mutateAsync']>[0]
-/** A request sent before its files finished uploading. */
+/** A message on its way: shown in its chat at once, sent when its files are up. One per chat. */
 type PendingRequest = {
+  /** The chat it was sent from: its id, or the local key of a new one. */
+  chat: string
   input: StartInput
   /** What shows in the chat until the real turn arrives. */
   text: string
@@ -92,6 +105,13 @@ type PendingRequest = {
   startedAt: number
   /** Handed to the API; waiting for its answer. */
   sent: boolean
+  /**
+   * The turn the API started, and its chat: the message stays in that chat until the turn shows
+   * there, so a new chat never flashes a spinner in between.
+   */
+  landed?: { id: string; conversationId: string }
+  /** It could not be sent, and why unless a file failed; back in the composer when its chat shows. */
+  failed?: { error?: unknown }
 }
 
 const newKey = (): string => crypto.randomUUID()
@@ -139,6 +159,7 @@ export function AiCreateModal({
   const { user } = useAuth()
   const refreshCredits = useRefreshAiAvailability(brandId)
   const templates = useAiTemplates(brandId)
+  const message = useSendAiMessage()
   const start = useStartAiGeneration()
   const followUp = useFollowUpAiGeneration()
   const post = usePostAiSuggestion()
@@ -153,10 +174,15 @@ export function AiCreateModal({
   const phone = useMediaQuery(PHONE_QUERY)
   const [phoneSidebarOpen, setPhoneSidebarOpen] = useState(false)
   const [conversationId, setConversationId] = useState(() => readOpenChat(user?.id, brandId))
+  // A new chat has no id until its first message is sent; this key stands in for it, so several
+  // can be on their way at once.
+  const [newChat, setNewChat] = useState(newKey)
+  const viewed = conversationId ?? newChat
   const [editing, setEditing] = useState<AiGeneration | null>(null)
-  // A request sent while a file is still uploading: it shows in the chat at once and goes to the
-  // AI as soon as the uploads finish.
-  const [pending, setPending] = useState<PendingRequest | null>(null)
+  // Chats work side by side: each has its own message on its way, request and error.
+  const [pendings, setPendings] = useState<PendingRequest[]>([])
+  const [sendingIn, setSendingIn] = useState<string[]>([])
+  const [errors, setErrors] = useState<Record<string, unknown>>({})
   const [publishing, setPublishing] = useState<{ turn: AiGeneration; pageIds: string[] } | null>(
     null,
   )
@@ -175,14 +201,35 @@ export function AiCreateModal({
     (platform === 'facebook' ? initialPageOf(pages, defaultPageId) : undefined) ??
     availability.pages.find((page) => page.platform === 'facebook')
   const turns = chat.data?.turns ?? []
-  // One request at a time, the one waiting for its files included.
+  const pending =
+    pendings.find((item) => (item.landed?.conversationId ?? item.chat) === viewed) ?? null
+  // One request at a time in a chat, the one waiting for its files included.
   const runningTurn = turns.find(unfinished)
-  const working = runningTurn !== undefined || pending !== null
+  const working = runningTurn !== undefined || (pending !== null && !pending.failed)
   const stop = useStopAiGeneration()
-  // The waiting request shows in the chat it was sent from.
-  const showPending = pending !== null && (pending.input.conversationId ?? null) === conversationId
-  const viewing = useRef(conversationId)
-  viewing.current = conversationId
+  const feedback = useAiFeedback()
+  // ↑ in an empty composer opens the last message for editing; Ctrl/Cmd+K the chat search.
+  const [editRequestOf, setEditRequestOf] = useState<string | null>(null)
+  const [searchRequest, setSearchRequest] = useState(0)
+  // Scrolled up to read, the chat shows a way back down instead of jumping there.
+  const [awayFromEnd, setAwayFromEnd] = useState(false)
+  const showPending =
+    pending !== null && !pending.failed && !turns.some((turn) => turn.id === pending.landed?.id)
+  const chatFailed = chat.isError
+  const viewing = useRef(viewed)
+  viewing.current = viewed
+  const waiting = useMemo(
+    () =>
+      pendings
+        .filter((item) => !item.landed)
+        .map((item) => ({
+          id: item.chat,
+          title: item.text || item.templateName || '',
+          isNew: !item.input.conversationId,
+          failed: item.failed !== undefined,
+        })),
+    [pendings],
+  )
   const template = templates.data?.find((item) => item.key === templateKey)
   const extraFields = (template?.briefFields ?? []).filter((field) => field.key !== TOPIC_KEY)
   // With a template's own fields to fill, the composer only adds detail.
@@ -201,51 +248,92 @@ export function AiCreateModal({
     ? filled(TOPIC_KEY)
     : (!topicRequired || filled(TOPIC_KEY)) &&
       extraFields.every((field) => !field.required || filled(field.key))
-  const sending = start.isPending || followUp.isPending
-  const sendError = start.error ?? followUp.error
+  const sending = sendingIn.includes(viewed)
+  const sendError = errors[viewed]
   const creditsGone = isApiErrorCode(sendError, 'AI_MEMBER_QUOTA_EXCEEDED')
     ? 'member'
     : isApiErrorCode(sendError, 'AI_QUOTA_EXCEEDED')
       ? 'workspace'
       : null
 
-  // The waiting request goes once its files are up. A failed upload, or a request the API turns
-  // down, puts it back in the composer with its files, so it can be fixed and sent again.
-  const flushPending = useRef<() => void>(() => undefined)
-  flushPending.current = () => {
-    if (!pending || pending.sent || attachments.heldUploading) return
-    const request = pending
-    const restore = () => {
-      attachments.restoreHeld()
-      setPending(null)
-      setEditing(null)
-      setConversationId(request.input.conversationId ?? null)
-      setTemplateKey(request.templateKey)
-      setRequestKey(request.input.idempotencyKey)
-      form.setFieldValue('brief', request.input.brief)
+  const setErrorOf = (chat: string, error: unknown) =>
+    setErrors((current) => ({ ...current, [chat]: error }))
+  const updatePending = (chat: string, change: Partial<PendingRequest>) =>
+    setPendings((current) =>
+      current.map((item) => (item.chat === chat ? { ...item, ...change } : item)),
+    )
+  const dropPending = (chat: string) =>
+    setPendings((current) => current.filter((item) => item.chat !== chat))
+
+  // A request of the open chat without a stand-in message, such as "Edit again". Someone who moved
+  // to another chat meanwhile stays there. False when it failed: the error shows in its chat.
+  const sendHere = async (request: () => Promise<{ conversationId: string }>): Promise<boolean> => {
+    const chat = viewed
+    setErrorOf(chat, undefined)
+    setSendingIn((current) => [...current, chat])
+    try {
+      const started = await request()
+      refreshCredits()
+      if (viewing.current === chat) setConversationId(started.conversationId)
+      return true
+    } catch (error) {
+      setErrorOf(chat, error)
+      return false
+    } finally {
+      setSendingIn((current) => current.filter((item) => item !== chat))
     }
-    if (attachments.heldFailed) {
-      restore()
-      return
+  }
+
+  // Each waiting message goes once its own files are up, whichever chat is open.
+  const flushPendings = useRef<() => void>(() => undefined)
+  flushPendings.current = () => {
+    for (const request of pendings) {
+      const { chat } = request
+      const files = attachments.heldBy(chat)
+      if (request.sent || request.failed || files.some((file) => file.status === 'uploading'))
+        continue
+      // The failed upload has said so itself.
+      if (files.some((file) => file.status === 'failed')) {
+        updatePending(chat, { failed: {} })
+        continue
+      }
+      updatePending(chat, { sent: true })
+      const ids = files.flatMap((file) => (file.uploaded ? [file.uploaded.id] : []))
+      message
+        .mutateAsync({ ...request.input, ...(ids.length ? { attachmentIds: ids } : {}) })
+        .then((started) => {
+          if (!request.input.conversationId)
+            moveDraft(user?.id, brandId, chat, started.conversationId)
+          // The message stays on screen, in the chat it went to, until the turn itself shows.
+          updatePending(chat, { landed: started })
+          refreshCredits()
+          // Someone who moved to another chat meanwhile stays there.
+          if (viewing.current === chat) setConversationId(started.conversationId)
+        })
+        .catch((error: unknown) => {
+          updatePending(chat, { failed: { error } })
+          if (viewing.current !== chat)
+            toast.error({
+              title: errorMessage(error, t('form.startError')),
+              description: request.text || request.templateName,
+            })
+        })
     }
-    setPending({ ...request, sent: true })
-    const ids = attachments.heldIds
-    start
-      .mutateAsync({ ...request.input, ...(ids.length ? { attachmentIds: ids } : {}) })
-      .then((started) => {
-        attachments.consumeHeld()
-        setPending(null)
-        refreshCredits()
-        // Someone who moved to another chat meanwhile stays there.
-        if (viewing.current === (request.input.conversationId ?? null))
-          setConversationId(started.conversationId)
-      })
-      // The error shows above the composer; the same key keeps a retry from sending it twice.
-      .catch(restore)
   }
   useEffect(() => {
-    flushPending.current()
-  }, [pending, attachments.heldUploading, attachments.heldFailed])
+    flushPendings.current()
+  }, [pendings, attachments.all])
+
+  // A sent message and its files give way to the turn once it shows, or once nobody looks.
+  useEffect(() => {
+    for (const { chat, landed } of pendings) {
+      if (!landed) continue
+      const open = landed.conversationId === conversationId
+      if (open && !chatFailed && !turns.some((turn) => turn.id === landed.id)) continue
+      attachments.consumeHeld(chat)
+      dropPending(chat)
+    }
+  }, [pendings, conversationId, turns, chatFailed])
 
   // Sending for approval needs Pages, so taking the last one away turns it off.
   useEffect(() => {
@@ -262,6 +350,64 @@ export function AiCreateModal({
     () => rememberOpenChat(user?.id, brandId, conversationId),
     [user?.id, brandId, conversationId],
   )
+
+  // What was typed and not sent stays with its chat: back when the chat is opened again, gone
+  // once sent. Not while an answer is being edited, which has its own words.
+  // A new chat being sent keeps its own draft, which follows it once it has an id.
+  const draftChat = conversationId ?? (pending ? newChat : null)
+  const restoringDraft = useRef(false)
+  useEffect(() => {
+    if (editing) return
+    const saved = readDraft(user?.id, brandId, draftChat)
+    // Unchanged, the box fires no change, so there is nothing to skip.
+    if ((form.getFieldValue(['brief', TOPIC_KEY]) ?? '') === saved) return
+    restoringDraft.current = true
+    form.setFieldValue(['brief', TOPIC_KEY], saved)
+    // Only on another chat: the typing itself is saved below.
+  }, [user?.id, brandId, draftChat])
+  const typed: string = watchedBrief?.[TOPIC_KEY] ?? ''
+  useEffect(() => {
+    // The text just put back is the chat's own; what was in the box before belongs to the last one.
+    if (restoringDraft.current) {
+      restoringDraft.current = false
+      return
+    }
+    if (editing) return
+    rememberDraft(user?.id, brandId, draftChat, typed)
+  }, [typed])
+
+  // A message that could not be sent goes back in the composer of its chat, with its files, so it
+  // can be fixed and sent again; what was typed since stays below it.
+  const failedHere = pending?.failed ? pending : null
+  useEffect(() => {
+    if (!failedHere) return
+    const { chat, input, failed } = failedHere
+    const since = editing ? '' : (form.getFieldValue(['brief', TOPIC_KEY]) ?? '').trim()
+    const text = [input.brief[TOPIC_KEY], since].filter(Boolean).join('\n')
+    if (!input.conversationId) rememberDraft(user?.id, brandId, chat, '')
+    rememberDraft(user?.id, brandId, input.conversationId ?? null, text)
+    attachments.restoreHeld(chat)
+    dropPending(chat)
+    setErrorOf(chat, failed?.error)
+    setEditing(null)
+    setTemplateKey(failedHere.templateKey)
+    // The same key keeps a retry from sending it twice.
+    setRequestKey(input.idempotencyKey)
+    form.setFieldValue('brief', { ...input.brief, [TOPIC_KEY]: text })
+  }, [failedHere])
+
+  // Ctrl/Cmd+K opens the chat search, as in other AI chats.
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return
+      event.preventDefault()
+      if (phone) setPhoneSidebarOpen(true)
+      else setCollapsed(false)
+      setSearchRequest((count) => count + 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [phone])
 
   // A remembered chat that has since expired opens as a new one.
   useEffect(() => {
@@ -288,7 +434,27 @@ export function AiCreateModal({
   useEffect(() => {
     const element = list.current
     if (element) element.scrollTop = element.scrollHeight
+    setAwayFromEnd(false)
   }, [turns.length, lastTurn?.status, conversationId, showPending])
+  const onListScroll = () => {
+    const element = list.current
+    if (!element) return
+    setAwayFromEnd(element.scrollHeight - element.scrollTop - element.clientHeight > SCROLL_AWAY_PX)
+  }
+  const toEnd = () => {
+    const element = list.current
+    if (!element) return
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    element.scrollTo({ top: element.scrollHeight, behavior: calm ? 'auto' : 'smooth' })
+  }
+
+  const stopRunning = () => {
+    if (!runningTurn || stop.isPending) return
+    stop.mutate(
+      { brandId, generationId: runningTurn.id },
+      { onError: (error) => toast.error({ title: errorMessage(error, t('chat.stopError')) }) },
+    )
+  }
 
   // The answer being edited may have scrolled away; its start is what the edit is about.
   const showEditing = () => {
@@ -306,32 +472,41 @@ export function AiCreateModal({
     flashTimer.current = window.setTimeout(() => card.classList.remove(FLASH_CLASS), FLASH_MS)
   }
 
-  const afterSend = (nextConversationId: string) => {
-    setConversationId(nextConversationId)
-    refreshCredits()
-    setRequestKey(newKey())
+  const clearEditRequest = useCallback(() => setEditRequestOf(null), [])
+
+  /** Opens a chat, a new one that is still being sent, or a blank one. */
+  const openChat = (id: string | null) => {
+    const unsent = pendings.some((item) => item.chat === id && !item.input.conversationId)
     setEditing(null)
-    setTemplateKey(FREEFORM)
-    form.setFieldValue('brief', {})
+    // A key kept for a retry belongs to the chat being left.
+    setRequestKey(newKey())
+    setConversationId(unsent ? null : id)
+    if (unsent && id) setNewChat(id)
+    else if (id === null) setNewChat(newKey())
+    setPhoneSidebarOpen(false)
   }
 
   const submit = async (values: Values) => {
     if (!ready || sending || working) return
     const text = values.brief?.[TOPIC_KEY]?.trim() ?? ''
     if (editing) {
-      let started: { conversationId: string }
-      try {
-        started = await followUp.mutateAsync({
+      const source = editing
+      const chat = viewed
+      const sent = await sendHere(() =>
+        followUp.mutateAsync({
           brandId,
-          generationId: editing.id,
+          generationId: source.id,
           idempotencyKey: requestKey,
           instruction: text,
-        })
-      } catch {
-        // A failed request may still have been received: keep the key, so a retry cannot start two.
-        return
-      }
-      afterSend(started.conversationId)
+        }),
+      )
+      // A failed request may still have been received: keep the key, so a retry cannot start two.
+      // In another chat by now, the composer holds that chat's words.
+      if (!sent || viewing.current !== chat) return
+      setRequestKey(newKey())
+      setEditing(null)
+      setTemplateKey(FREEFORM)
+      form.setFieldValue('brief', {})
       return
     }
     // A file that did not upload would be left out without a word.
@@ -354,40 +529,45 @@ export function AiCreateModal({
       autoSubmit: platform === 'facebook' && values.autoSubmit,
       ...(conversationId ? { conversationId } : {}),
     }
-    // Sent like any message, while the files finish uploading under it.
-    if (attachments.uploading) {
-      resetErrors()
-      attachments.hold()
-      setPending({
-        input,
-        text,
-        templateKey,
-        templateName: template?.name,
-        startedAt: Date.now(),
-        sent: false,
-      })
-      setRequestKey(newKey())
-      setTemplateKey(FREEFORM)
-      form.setFieldValue('brief', {})
-      return
+    // Shown in the chat at once, as in other AI chats, and sent as soon as its files are up (at
+    // once without any): no spinner in place of the chat while the API answers.
+    resetErrors()
+    attachments.hold(viewed)
+    rememberDraft(user?.id, brandId, conversationId, '')
+    const request: PendingRequest = {
+      chat: viewed,
+      input,
+      text,
+      templateKey,
+      templateName: template?.name,
+      startedAt: Date.now(),
+      sent: false,
     }
-    let started: { conversationId: string }
-    try {
-      started = await start.mutateAsync({
-        ...input,
-        ...(attachments.readyIds.length ? { attachmentIds: attachments.readyIds } : {}),
-      })
-      attachments.consume()
-    } catch {
-      // A failed request may still have been received: keep the key, so a retry cannot start two.
-      return
-    }
-    afterSend(started.conversationId)
+    setPendings((current) => [...current, request])
+    setRequestKey(newKey())
+    setTemplateKey(FREEFORM)
+    form.setFieldValue('brief', {})
   }
 
   // Enter sends and Shift+Enter starts a new line. An Enter that confirms what an input method
   // is composing belongs to it (keyCode 229 is how Safari reports the last one).
   const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Escape stops the answer being written, rather than closing the dialog.
+    if (event.key === 'Escape' && runningTurn) {
+      event.preventDefault()
+      event.stopPropagation()
+      stopRunning()
+      return
+    }
+    // ↑ in an empty box edits the last message, as in other AI chats.
+    if (event.key === 'ArrowUp' && !event.currentTarget.value && !editing && !working) {
+      const last = [...turns].reverse().find((turn) => turn.kind === 'new')
+      if (last) {
+        event.preventDefault()
+        setEditRequestOf(last.id)
+      }
+      return
+    }
     if (event.key !== 'Enter' || event.shiftKey) return
     if (event.nativeEvent.isComposing || event.keyCode === 229) return
     event.preventDefault()
@@ -455,8 +635,7 @@ export function AiCreateModal({
   }
 
   const resetErrors = () => {
-    if (start.isError) start.reset()
-    if (followUp.isError) followUp.reset()
+    if (sendError) setErrorOf(viewed, undefined)
   }
 
   const actions: AiTurnActions = {
@@ -489,23 +668,29 @@ export function AiCreateModal({
       else void send(turn, intent, pageIds)
     },
     onAnotherIdea: (turn) => {
-      resetErrors()
-      void followUp
-        .mutateAsync({ brandId, generationId: turn.id, idempotencyKey: newKey() })
-        .then((started) => setConversationId(started.conversationId))
-        .catch(() => undefined)
+      if (sending || working) return
+      void sendHere(() =>
+        followUp.mutateAsync({ brandId, generationId: turn.id, idempotencyKey: newKey() }),
+      )
     },
     onEdit: (turn) => {
       setEditing(turn)
       setRequestKey(newKey())
       form.setFieldValue(['brief', TOPIC_KEY], '')
     },
+    onFeedback: (turn, rating) => {
+      feedback.mutate(
+        { brandId, generationId: turn.id, rating },
+        {
+          onError: (error) => toast.error({ title: errorMessage(error, t('chat.feedbackError')) }),
+        },
+      )
+    },
     // A message of its own in the chat, for the Pages of that turn: the lead keeps its media.
     onWriteCaptions: (turn) => {
       if (sending || working) return
-      resetErrors()
-      void start
-        .mutateAsync({
+      void sendHere(() =>
+        start.mutateAsync({
           brandId,
           idempotencyKey: newKey(),
           socialAccountIds: turn.socialAccountIds,
@@ -513,22 +698,17 @@ export function AiCreateModal({
           brief: { [TOPIC_KEY]: t('chat.writeCaptionsRequest') },
           autoSubmit: false,
           ...(conversationId ? { conversationId } : {}),
-        })
-        .then((started) => {
-          setConversationId(started.conversationId)
-          refreshCredits()
-        })
-        // The error shows above the composer.
-        .catch(() => undefined)
+        }),
+      )
     },
     // Like a new request typed in the composer, with the Pages and options chosen now, but with
     // the request's own template, other fields and files.
     onResend: async (turn, text, key) => {
       if (sending || working) return false
-      resetErrors()
       const values = form.getFieldsValue(true) as Values
-      try {
-        const started = await start.mutateAsync({
+      // The same key keeps a retry from sending it twice.
+      return sendHere(() =>
+        start.mutateAsync({
           brandId,
           idempotencyKey: key,
           socialAccountIds: values.pageIds,
@@ -540,14 +720,8 @@ export function AiCreateModal({
           ...(turn.attachments.length
             ? { attachmentIds: turn.attachments.map((file) => file.id) }
             : {}),
-        })
-        setConversationId(started.conversationId)
-        refreshCredits()
-        return true
-      } catch {
-        // The error shows above the composer; the same key keeps a retry from sending it twice.
-        return false
-      }
+        }),
+      )
     },
     onOpenContent,
   }
@@ -586,6 +760,27 @@ export function AiCreateModal({
       {template?.description ? (
         <p className="mt-3 text-body-sm text-text-tertiary">{template.description}</p>
       ) : null}
+      {templateKey === FREEFORM ? (
+        <div
+          className="mt-6 grid w-full max-w-xl gap-2 sm:grid-cols-2"
+          role="group"
+          aria-label={t('hero.startersLabel')}
+        >
+          {STARTERS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                form.setFieldValue(['brief', TOPIC_KEY], t(`hero.starters.${key}`))
+                composer.current?.querySelector('textarea')?.focus()
+              }}
+              className="rounded-xl border border-ai-100 bg-bg-surface px-4 py-3 text-start text-body-sm text-text-secondary shadow-xs transition-colors hover:border-ai-300 hover:text-text-primary focus-visible:focus-ring"
+            >
+              {t(`hero.starters.${key}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {extraFields.length ? (
         <div className="mt-6 grid w-full max-w-xl gap-x-4 text-start sm:grid-cols-2">
           {extraFields.map((field) => (
@@ -603,7 +798,8 @@ export function AiCreateModal({
   )
 
   const body =
-    conversationId && chat.isPending ? (
+    // A new chat that the message just went to loads behind it, without a spinner.
+    conversationId && chat.isPending && !showPending ? (
       <div className="flex flex-1 items-center justify-center">
         <Spin size="lg" />
       </div>
@@ -632,13 +828,15 @@ export function AiCreateModal({
             busy={sending || working || post.isPending}
             editing={editing?.id === turn.id}
             actions={actions}
+            openEditor={editRequestOf === turn.id}
+            onEditorOpened={clearEditRequest}
           />
         ))}
         {showPending && pending ? (
           <PendingTurn
             text={pending.text}
             templateName={pending.templateName}
-            files={attachments.held}
+            files={attachments.heldBy(pending.chat)}
             startedAt={pending.startedAt}
           />
         ) : null}
@@ -708,30 +906,25 @@ export function AiCreateModal({
                 hasProfile={availability.hasProfile}
                 historyDays={availability.historyDays}
                 credits={availability}
-                currentId={conversationId}
+                currentId={conversationId ?? (pending ? newChat : null)}
+                waiting={waiting}
                 collapsed={phone ? false : collapsed}
                 phoneOpen={phoneSidebarOpen}
                 background={assistantBackground}
                 onToggle={() =>
                   phone ? setPhoneSidebarOpen(false) : setCollapsed((value) => !value)
                 }
-                onPick={(id) => {
-                  setEditing(null)
-                  setConversationId(id)
-                  setPhoneSidebarOpen(false)
-                }}
-                onNew={() => {
-                  setEditing(null)
-                  setConversationId(null)
-                  setPhoneSidebarOpen(false)
-                }}
+                onPick={openChat}
+                onNew={() => openChat(null)}
                 onDeleted={(id) => {
-                  if (id !== conversationId) return
-                  setEditing(null)
-                  setConversationId(null)
+                  // A message that never got there goes with its chat, files included.
+                  attachments.heldBy(id).forEach((file) => attachments.remove(file.id))
+                  dropPending(id)
+                  if (id === conversationId) openChat(null)
                 }}
                 onOpenProfile={() => setProfileOpen(true)}
                 onStartTyping={() => composer.current?.querySelector('textarea')?.focus()}
+                searchRequest={searchRequest}
               />
               <section
                 className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg-surface-subtle"
@@ -757,21 +950,32 @@ export function AiCreateModal({
                     <button
                       type="button"
                       aria-label={t('history.new')}
-                      onClick={() => {
-                        setEditing(null)
-                        setConversationId(null)
-                      }}
+                      onClick={() => openChat(null)}
                       className="flex size-10 items-center justify-center rounded-lg text-icon-md text-text-secondary hover:bg-bg-surface focus-visible:focus-ring"
                     >
                       <IconCompose aria-hidden />
                     </button>
                   </div>
                 ) : null}
-                <div
-                  ref={list}
-                  className="app-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto"
-                >
-                  {body}
+                <div className="relative flex min-h-0 flex-1 flex-col">
+                  <div
+                    ref={list}
+                    onScroll={onListScroll}
+                    className="app-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto"
+                  >
+                    {body}
+                  </div>
+                  {awayFromEnd ? (
+                    <button
+                      type="button"
+                      aria-label={t('chat.toEnd')}
+                      title={t('chat.toEnd')}
+                      onClick={toEnd}
+                      className="absolute bottom-3 left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-icon-md text-text-secondary shadow-md transition-colors hover:text-ai-700 focus-visible:focus-ring"
+                    >
+                      <IconArrowDown aria-hidden />
+                    </button>
+                  ) : null}
                 </div>
 
                 <div ref={composer} className="px-3 pt-2 pb-3 md:px-6 md:pb-5">
@@ -862,17 +1066,7 @@ export function AiCreateModal({
                         <StopButton
                           label={t('chat.stop')}
                           loading={stop.isPending}
-                          onStop={() => {
-                            stop.mutate(
-                              { brandId, generationId: runningTurn.id },
-                              {
-                                onError: (error) =>
-                                  toast.error({
-                                    title: errorMessage(error, t('chat.stopError')),
-                                  }),
-                              },
-                            )
-                          }}
+                          onStop={stopRunning}
                         />
                       ) : (
                         <SendButton

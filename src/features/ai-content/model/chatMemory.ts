@@ -58,3 +58,49 @@ export function rememberChosenPages(
     // Storage may be off; the dialog then opens with no Page chosen.
   }
 }
+
+/** What was typed and not sent, per chat; a new chat keeps its own under `new`. */
+const draftKeyOf = (userId: string, brandId: string, conversationId: string | null): string =>
+  `socialops.ai-draft.${userId}.${brandId}.${conversationId ?? 'new'}`
+
+export function readDraft(
+  userId: string | undefined,
+  brandId: string,
+  conversationId: string | null,
+): string {
+  if (!userId) return ''
+  try {
+    return window.localStorage.getItem(draftKeyOf(userId, brandId, conversationId)) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+/** Kept while there is text; an empty box, or one that was sent, leaves nothing behind. */
+export function rememberDraft(
+  userId: string | undefined,
+  brandId: string,
+  conversationId: string | null,
+  text: string,
+): void {
+  if (!userId) return
+  try {
+    const key = draftKeyOf(userId, brandId, conversationId)
+    if (text.trim()) window.localStorage.setItem(key, text)
+    else window.localStorage.removeItem(key)
+  } catch {
+    // Storage may be off; the text then only lives while the dialog is open.
+  }
+}
+
+/** A new chat got its id: what was typed there meanwhile goes with it. */
+export function moveDraft(
+  userId: string | undefined,
+  brandId: string,
+  from: string,
+  to: string,
+): void {
+  const text = readDraft(userId, brandId, from)
+  rememberDraft(userId, brandId, from, '')
+  if (text) rememberDraft(userId, brandId, to, text)
+}

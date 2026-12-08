@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { useTranslation } from 'react-i18next'
 import { CodedError } from '@/shared/api/errors'
 import { useApiErrorMessage } from '@/shared/hooks'
-import { openFile } from '@/shared/lib/openFile'
+import { openFile, saveFile } from '@/shared/lib/openFile'
 import {
   Alert,
   Avatar,
@@ -10,11 +10,14 @@ import {
   IconCheck,
   IconCheckSolid,
   IconCopy,
+  IconDownloadLine,
   IconEdit,
   IconFileText,
   IconOpen,
   IconRefresh,
   IconSendLine,
+  IconThumbsDown,
+  IconThumbsUp,
   Popover,
   Image,
   ImagePreviewGroup,
@@ -27,6 +30,7 @@ import {
 import {
   AI_GENERAL_CAPTION_KEY,
   type AiAvailability,
+  type AiFeedback,
   type AiGeneration,
   type AiPartialSuggestion,
   type AiPlatform,
@@ -39,6 +43,7 @@ import {
 import { AiGenerationProgress, AiWorking } from './AiGenerationProgress'
 import { turnDuration } from '../model/turnTime'
 import { PageCheckList } from './PageCheckList'
+import { isPastedFile, PastedCard } from './ComposerAttachments'
 
 export type AiTurnActions = {
   /** "Use": opens the post screen filled with the suggestion. */
@@ -47,6 +52,8 @@ export type AiTurnActions = {
   onPost: (turn: AiGeneration, intent: AiPostIntent, pageIds: string[]) => void
   onAnotherIdea: (turn: AiGeneration) => void
   onEdit: (turn: AiGeneration) => void
+  /** 👍 or 👎 on a suggestion; the same again clears it. */
+  onFeedback: (turn: AiGeneration, rating: AiFeedback | null) => void
   /** Asks the AI, in a new turn, for captions to go with the media of a turn that has none. */
   onWriteCaptions: (turn: AiGeneration) => void
   /**
@@ -185,11 +192,16 @@ function UserMessage({
   templates,
   busy,
   onResend,
+  openEditor,
+  onEditorOpened,
 }: {
   turn: AiGeneration
   templates: AiTemplateOption[] | undefined
   busy: boolean
   onResend: AiTurnActions['onResend']
+  /** Set to open the editor of this message, as ↑ in an empty composer does. */
+  openEditor?: boolean
+  onEditorOpened?: () => void
 }) {
   const { t } = useTranslation('aiContent')
   const template = templates?.find((item) => item.key === turn.templateKey)
@@ -199,6 +211,11 @@ function UserMessage({
   const [editKey, setEditKey] = useState<string | null>(null)
   // "Try another idea" and "Edit again" ask about an answer, so only a fresh request is asked again.
   const editable = turn.kind === 'new'
+  useEffect(() => {
+    if (!openEditor) return
+    if (editable && !busy) setEditKey(crypto.randomUUID())
+    onEditorOpened?.()
+  }, [openEditor, editable, busy, onEditorOpened])
 
   return (
     <div className="group flex flex-col items-end gap-2">
@@ -207,7 +224,9 @@ function UserMessage({
           <ul className="flex flex-wrap justify-end gap-2" aria-label={t('attach.list')}>
             {turn.attachments.map((file) => (
               <li key={file.id}>
-                {file.type === 'image' ? (
+                {isPastedFile(file.name) ? (
+                  <PastedHistoryCard url={file.url} name={file.name} />
+                ) : file.type === 'image' ? (
                   <Image
                     src={file.url}
                     alt={file.name}
@@ -278,6 +297,33 @@ function UserMessage({
   )
 }
 
+/** Text the customer pasted, as the card it was in the composer; it opens as the file it is. */
+function PastedHistoryCard({ url, name }: { url: string; name: string }) {
+  const { t } = useTranslation('aiContent')
+  const [text, setText] = useState('')
+  useEffect(() => {
+    let current = true
+    fetch(url)
+      .then((response) => (response.ok ? response.text() : ''))
+      .then((body) => current && setText(body.slice(0, 400)))
+      // The card still shows, and opens the file; only its first lines are missing.
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [url])
+  return (
+    <button
+      type="button"
+      aria-label={t('attach.open', { name })}
+      onClick={() => openFile({ url, name })}
+      className="block rounded-lg text-start focus-visible:focus-ring"
+    >
+      <PastedCard text={text || t('attach.pasted')} />
+    </button>
+  )
+}
+
 function ActionButton({
   icon,
   children,
@@ -316,11 +362,14 @@ function ActionButton({
 function IconAction({
   label,
   disabled = false,
+  pressed,
   onClick,
   children,
 }: {
   label: string
   disabled?: boolean
+  /** For a toggle, such as 👍: whether it is on. */
+  pressed?: boolean
   onClick: () => void
   children: ReactNode
 }) {
@@ -328,9 +377,13 @@ function IconAction({
     <button
       type="button"
       aria-label={label}
+      aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-6 items-center justify-center rounded-md text-icon-sm text-text-tertiary transition-colors hover:bg-bg-surface-muted hover:text-text-secondary focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50"
+      className={
+        'flex size-6 items-center justify-center rounded-md text-icon-sm transition-colors hover:bg-bg-surface-muted focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 ' +
+        (pressed ? 'text-ai-600' : 'text-text-tertiary hover:text-text-secondary')
+      }
     >
       {children}
     </button>
@@ -589,6 +642,21 @@ function SuggestionCard({
         )}
         <div className="ms-auto flex items-center gap-2">
           <IconAction
+            label={t('chat.feedbackUp')}
+            pressed={turn.feedback === 'up'}
+            onClick={() => actions.onFeedback(turn, turn.feedback === 'up' ? null : 'up')}
+          >
+            <IconThumbsUp />
+          </IconAction>
+          <IconAction
+            label={t('chat.feedbackDown')}
+            pressed={turn.feedback === 'down'}
+            onClick={() => actions.onFeedback(turn, turn.feedback === 'down' ? null : 'down')}
+          >
+            <IconThumbsDown />
+          </IconAction>
+          <span aria-hidden className="h-3 w-px bg-border-subtle" />
+          <IconAction
             label={t(copied ? 'chat.copied' : 'chat.copy')}
             onClick={() => void copy(caption)}
           >
@@ -628,23 +696,47 @@ function PartialImages({ partial }: { partial: AiPartialSuggestion }) {
   )
 }
 
-/** An image opens in the preview, a video in the player; upright, as social videos mostly are. */
+/**
+ * An image opens in the preview, a video in the player; upright, as social videos mostly are. A
+ * button in the corner saves it, as in other AI chats.
+ */
 function SuggestionMedia({ file }: { file: AiTurnFile }) {
-  if (file.type === 'video')
-    return (
+  const { t } = useTranslation('aiContent')
+  const [saving, setSaving] = useState(false)
+  const media =
+    file.type === 'video' ? (
       <VideoThumbnail
         src={file.url}
         name={file.name}
         className="h-[200px] w-[120px] rounded-lg border border-border-subtle"
       />
+    ) : (
+      <Image
+        src={file.url}
+        alt={file.name}
+        wrapperClassName="!block size-[120px] overflow-hidden rounded-lg border border-border-subtle"
+        className="!size-full cursor-pointer object-cover"
+      />
     )
   return (
-    <Image
-      src={file.url}
-      alt={file.name}
-      wrapperClassName="!block size-[120px] overflow-hidden rounded-lg border border-border-subtle"
-      className="!size-full cursor-pointer object-cover"
-    />
+    <div className="group/media relative">
+      {media}
+      <button
+        type="button"
+        aria-label={t('chat.download', { name: file.name })}
+        title={t('chat.download', { name: file.name })}
+        disabled={saving}
+        onClick={() => {
+          setSaving(true)
+          void saveFile(file.url, file.name).finally(() => setSaving(false))
+        }}
+        // A bare white icon; its shadow keeps it readable on a light picture.
+        // Shown on hover or keyboard focus; always shown where there is no hover (touch).
+        className="absolute end-1 top-1 flex size-8 items-center justify-center rounded-md text-icon-md text-text-inverse opacity-0 drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)] transition duration-150 group-hover/media:opacity-100 hover:scale-110 focus-visible:opacity-100 focus-visible:focus-ring disabled:cursor-wait [@media(hover:none)]:opacity-100"
+      >
+        <IconDownloadLine aria-hidden />
+      </button>
+    </div>
   )
 }
 
@@ -917,6 +1009,8 @@ export function AiChatTurn({
   busy,
   editing,
   actions,
+  openEditor,
+  onEditorOpened,
 }: {
   brandId: string
   turn: AiGeneration
@@ -928,10 +1022,20 @@ export function AiChatTurn({
   /** The composer is editing this turn. */
   editing: boolean
   actions: AiTurnActions
+  /** Opens the editor of this turn's message (↑ in an empty composer). */
+  openEditor?: boolean
+  onEditorOpened?: () => void
 }) {
   return (
     <li className="grid gap-8">
-      <UserMessage turn={turn} templates={templates} busy={busy} onResend={actions.onResend} />
+      <UserMessage
+        turn={turn}
+        templates={templates}
+        busy={busy}
+        onResend={actions.onResend}
+        openEditor={openEditor}
+        onEditorOpened={onEditorOpened}
+      />
       <AssistantMessage
         brandId={brandId}
         turn={turn}

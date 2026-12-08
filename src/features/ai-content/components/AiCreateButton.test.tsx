@@ -45,6 +45,7 @@ const turn = (overrides: Partial<AiGeneration> = {}): AiGeneration => ({
   autoSubmit: false,
   attachments: [],
   frames: [],
+  feedback: null,
   suggestion: {
     captions: { 'page-a': 'Cold brew is here', 'page-b': 'Cold brew for B' },
     images: [
@@ -1606,5 +1607,298 @@ describe('AiCreateButton', () => {
     expect(onUseSuggestion).toHaveBeenCalledWith(
       expect.objectContaining({ platform: 'tiktok', socialAccountIds: ['tt-1'] }),
     )
+  })
+
+  describe('chat conveniences', () => {
+    it('keeps a 👍 or 👎', async () => {
+      window.localStorage.setItem(CHAT_KEY, 'conv-1')
+      let current = turn()
+      mockApi({}, () => chat([current]))
+      const ratings: unknown[] = []
+      server.use(
+        http.put('*/brands/brand-1/ai/generations/gen-1/feedback', async ({ request }) => {
+          const body = (await request.json()) as { rating: 'up' | 'down' | null }
+          ratings.push(body)
+          current = turn({ feedback: body.rating })
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      await user.click(await within(dialog).findByRole('button', { name: 'Good suggestion' }))
+      await waitFor(() => expect(ratings).toEqual([{ rating: 'up' }]))
+      await waitFor(() =>
+        expect(within(dialog).getByRole('button', { name: 'Good suggestion' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        ),
+      )
+      // The same again takes it back.
+      await user.click(within(dialog).getByRole('button', { name: 'Good suggestion' }))
+      await waitFor(() => expect(ratings.at(-1)).toEqual({ rating: null }))
+    })
+
+    it('saves a picture of the suggestion under its name', async () => {
+      window.localStorage.setItem(CHAT_KEY, 'conv-1')
+      mockApi({}, () => chat([turn()]))
+      server.use(http.get('https://files.test/ai-1', () => HttpResponse.text('png-bytes')))
+      Object.assign(URL, { createObjectURL: () => 'blob:saved', revokeObjectURL: vi.fn() })
+      const clicked: string[] = []
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        clicked.push(`${this.href}|${this.download}`)
+      })
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      await user.click(await within(dialog).findByRole('button', { name: 'Download ai-1' }))
+      await waitFor(() => expect(clicked).toEqual(['blob:saved|ai-1']))
+      click.mockRestore()
+      Reflect.deleteProperty(URL, 'createObjectURL')
+      Reflect.deleteProperty(URL, 'revokeObjectURL')
+    })
+
+    it('offers ideas to start a new chat with, and keeps what was typed and not sent', async () => {
+      window.localStorage.setItem('socialops.ai-draft.user-1.brand-1.new', 'Bài về cà phê muối')
+      mockApi()
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      const box = within(dialog).getByLabelText('What do you want to post about?')
+      // Back where it was left.
+      await waitFor(() => expect(box).toHaveValue('Bài về cà phê muối'))
+      const ideas = within(dialog).getByRole('group', { name: 'Ideas to start with' })
+      await user.click(
+        within(ideas).getByRole('button', { name: 'Edit a short video from the clips I send' }),
+      )
+      expect(box).toHaveValue('Edit a short video from the clips I send')
+      await waitFor(() =>
+        expect(window.localStorage.getItem('socialops.ai-draft.user-1.brand-1.new')).toBe(
+          'Edit a short video from the clips I send',
+        ),
+      )
+      await user.clear(box)
+      await waitFor(() =>
+        expect(window.localStorage.getItem('socialops.ai-draft.user-1.brand-1.new')).toBeNull(),
+      )
+    })
+
+    it('stops the answer with Escape, and searches the chats with Ctrl+K', async () => {
+      window.localStorage.setItem(CHAT_KEY, 'conv-1')
+      mockApi({}, () =>
+        chat([turn({ status: 'running', phase: 'writing', suggestion: null, finishedAt: null })]),
+      )
+      const stopped: string[] = []
+      server.use(
+        http.post('*/brands/brand-1/ai/generations/:id/stop', ({ params }) => {
+          stopped.push(String(params.id))
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      const box = within(dialog).getByLabelText('What do you want to post about?')
+      await within(dialog).findByRole('button', { name: 'Stop' })
+      box.focus()
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(stopped).toEqual(['gen-1']))
+      // The dialog is still open: Escape stopped the answer instead.
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+      await user.keyboard('{Control>}k{/Control}')
+      expect(await within(dialog).findByRole('textbox', { name: 'Search chats' })).toHaveFocus()
+    })
+
+    it('opens the last message for editing with ↑ in an empty box', async () => {
+      window.localStorage.setItem(CHAT_KEY, 'conv-1')
+      mockApi({}, () => chat([turn()]))
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      await within(dialog).findByText('Cold brew is here')
+      within(dialog).getByLabelText('What do you want to post about?').focus()
+      await user.keyboard('{ArrowUp}')
+      expect(await within(dialog).findByRole('textbox', { name: 'Edit message' })).toHaveValue(
+        'New cold brew',
+      )
+    })
+
+    it('shows text pasted in an earlier message as its card', async () => {
+      window.localStorage.setItem(CHAT_KEY, 'conv-1')
+      mockApi({}, () =>
+        chat([
+          turn({
+            attachments: [
+              {
+                id: 'att-p',
+                type: 'document',
+                name: 'pasted-20261207101500.txt',
+                url: 'https://files.test/pasted',
+                fromCustomer: true,
+              },
+            ],
+          }),
+        ]),
+      )
+      server.use(http.get('https://files.test/pasted', () => HttpResponse.text('Menu mùa hè mới')))
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      expect(await within(dialog).findByText('Menu mùa hè mới')).toBeInTheDocument()
+      expect(within(dialog).getByText('Pasted')).toBeInTheDocument()
+    })
+
+    it('offers a way back to the latest message when scrolled up', async () => {
+      window.localStorage.setItem(CHAT_KEY, 'conv-1')
+      mockApi({}, () => chat([turn()]))
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      const list = await within(dialog).findByRole('list', { name: 'Conversation' })
+      const scroller = list.parentElement!
+      Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 2000 })
+      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 500 })
+      scroller.scrollTop = 0
+      fireEvent.scroll(scroller)
+      const back = await within(dialog).findByRole('button', { name: 'Jump to the latest message' })
+      scroller.scrollTo = vi.fn()
+      await user.click(back)
+      expect(scroller.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 2000 }))
+    })
+  })
+
+  describe('several chats at once', () => {
+    const BOX = 'What do you want to post about?'
+    /** Holds every sent message until the test answers it; chats get conv-new-1, conv-new-2... */
+    function holdMessages() {
+      const sent: Array<{
+        topic: string
+        conversationId?: string
+        answer: (ok?: boolean) => void
+      }> = []
+      const known = new Map<string, string>()
+      server.use(
+        http.get('*/brands/brand-1/ai/conversations', () =>
+          HttpResponse.json({
+            data: [['conv-1', 'New cold brew'], ...known].map(([id, title]) => ({
+              id,
+              title,
+              lastActivityAt: new Date().toISOString(),
+              pending: false,
+            })),
+          }),
+        ),
+        http.get('*/brands/brand-1/ai/conversations/:id', ({ params }) => {
+          const id = String(params.id)
+          if (id === 'conv-1') return HttpResponse.json({ data: chat([turn()]) })
+          return HttpResponse.json({
+            data: {
+              ...chat([turn({ id: `gen-${id}`, brief: { topic: known.get(id)! } })]),
+              id,
+            },
+          })
+        }),
+        http.post('*/brands/brand-1/ai/generations', async ({ request }) => {
+          const body = (await request.json()) as {
+            brief: { topic: string }
+            conversationId?: string
+          }
+          const id = `conv-new-${sent.length + 1}`
+          const ok = await new Promise<boolean>((resolve) => {
+            sent.push({
+              topic: body.brief.topic,
+              conversationId: body.conversationId,
+              answer: (value = true) => resolve(value),
+            })
+          })
+          if (!ok) return HttpResponse.json({ code: 'INTERNAL_ERROR' }, { status: 500 })
+          known.set(id, body.brief.topic)
+          return HttpResponse.json(
+            { data: { id: `gen-${id}`, conversationId: id } },
+            { status: 201 },
+          )
+        }),
+      )
+      return sent
+    }
+
+    it('keeps what is typed while the first message of a new chat is being sent', async () => {
+      mockApi()
+      const sent = holdMessages()
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      const box = within(dialog).getByLabelText(BOX)
+      await user.type(box, 'Hello{Enter}')
+      await waitFor(() => expect(sent).toHaveLength(1))
+      await user.type(box, 'And a caption')
+      sent[0]!.answer()
+      expect(await within(dialog).findByText('Cold brew is here')).toBeInTheDocument()
+      expect(box).toHaveValue('And a caption')
+      // The message shows once: its stand-in gave way to the turn.
+      const list = within(dialog).getByRole('list', { name: 'Conversation' })
+      expect(within(list).getAllByText('Hello')).toHaveLength(1)
+
+      // It belongs to that chat, not to the next new one.
+      await user.click(within(dialog).getByRole('button', { name: 'New chat' }))
+      await waitFor(() => expect(box).toHaveValue(''))
+      await user.click(within(dialog).getByRole('button', { name: 'Hello' }))
+      await waitFor(() => expect(box).toHaveValue('And a caption'))
+    })
+
+    it('sends in other chats while one is still being sent', async () => {
+      mockApi()
+      const sent = holdMessages()
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      const box = within(dialog).getByLabelText(BOX)
+      await within(dialog).findByRole('button', { name: 'New cold brew' })
+      await user.type(box, 'First{Enter}')
+      await user.click(within(dialog).getByRole('button', { name: 'New chat' }))
+      expect(within(dialog).getByText('Hello! 👋')).toBeInTheDocument()
+      await user.type(box, 'Second{Enter}')
+      await user.click(within(dialog).getByRole('button', { name: 'New cold brew' }))
+      await within(dialog).findByText('Cold brew is here')
+      await user.type(box, 'Third{Enter}')
+      await waitFor(() =>
+        expect(sent.map(({ topic, conversationId }) => [topic, conversationId])).toEqual([
+          ['First', undefined],
+          ['Second', undefined],
+          ['Third', 'conv-1'],
+        ]),
+      )
+      // A new chat still being sent can be opened from the list.
+      await user.click(within(dialog).getByRole('button', { name: 'First' }))
+      const list = within(dialog).getByRole('list', { name: 'Conversation' })
+      expect(within(list).getByText('First')).toBeInTheDocument()
+      expect(within(list).queryByText('Second')).not.toBeInTheDocument()
+
+      // The answer to another chat does not move the customer there.
+      sent[1]!.answer()
+      await waitFor(() =>
+        expect(window.localStorage.getItem('socialops.ai-draft.user-1.brand-1.new')).toBeNull(),
+      )
+      expect(within(list).getByText('First')).toBeInTheDocument()
+      sent[0]!.answer()
+      expect(await within(dialog).findByText('Cold brew is here')).toBeInTheDocument()
+      await waitFor(() => expect(window.localStorage.getItem(CHAT_KEY)).toBe('conv-new-1'))
+    })
+
+    it('gives a message that failed back when its chat is opened, not in the open one', async () => {
+      mockApi()
+      const sent = holdMessages()
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      const box = within(dialog).getByLabelText(BOX)
+      await within(dialog).findByRole('button', { name: 'New cold brew' })
+      await user.type(box, 'First{Enter}')
+      await waitFor(() => expect(sent).toHaveLength(1))
+      await user.click(within(dialog).getByRole('button', { name: 'New cold brew' }))
+      await within(dialog).findByText('Cold brew is here')
+      await user.type(box, 'Mine')
+      sent[0]!.answer(false)
+      await waitFor(() => expect(screen.getAllByText('First').length).toBeGreaterThan(1))
+      expect(box).toHaveValue('Mine')
+      await user.click(within(dialog).getByRole('button', { name: 'First' }))
+      await waitFor(() => expect(box).toHaveValue('First'))
+      expect(within(dialog).getByRole('button', { name: /Create post/ })).toBeEnabled()
+      await user.click(within(dialog).getByRole('button', { name: 'New cold brew' }))
+      await waitFor(() => expect(box).toHaveValue('Mine'))
+    })
   })
 })

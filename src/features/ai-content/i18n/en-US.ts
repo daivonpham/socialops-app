@@ -30,6 +30,13 @@ export const aiContentEnUS = {
   hero: {
     title: 'Hello! 👋',
     subtitle: 'What would you like to post today?',
+    startersLabel: 'Ideas to start with',
+    starters: {
+      product: 'Write a post introducing a new product, with one picture',
+      promotion: 'Plan a weekend promotion post for the Page',
+      montage: 'Edit a short video from the clips I send',
+      frames: 'Take the 3 best frames of my video and make a poster',
+    },
   },
   attach: {
     uploading: 'Uploading {{name}}',
@@ -135,6 +142,11 @@ export const aiContentEnUS = {
     stopError: 'Could not stop. Try again.',
     stopped: 'Stopped. No Credits were used.',
     frames: 'Frames taken from the video',
+    feedbackUp: 'Good suggestion',
+    feedbackDown: 'Bad suggestion',
+    feedbackError: 'Could not save your rating.',
+    download: 'Download {{name}}',
+    toEnd: 'Jump to the latest message',
     basedOnBestPosts: 'Written in the style of your best-performing posts.',
     list: 'Conversation',
     pagesLabel: 'Caption by account',
@@ -210,6 +222,7 @@ export const aiContentEnUS = {
     empty: 'No chats yet.',
     untitled: 'Untitled',
     loadError: 'The history could not be loaded.',
+    loading: 'Loading the chat history',
     chatLoadError: 'The chat could not be loaded.',
     pending: 'The AI is answering',
     more: 'Options for {{title}}',

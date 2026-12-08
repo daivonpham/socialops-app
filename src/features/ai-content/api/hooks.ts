@@ -15,6 +15,7 @@ import {
   skipAiOnboarding,
   suggestAiProfile,
   startAiGeneration,
+  setAiFeedback,
   stopAiGeneration,
   streamAiGeneration,
   updateBrandAiProfile,
@@ -130,6 +131,34 @@ function useTurnMutation<A, R extends { conversationId: string }>(fn: (input: A)
 }
 
 export const useStartAiGeneration = () => useTurnMutation(startAiGeneration)
+
+/**
+ * A message from the composer. Its stand-in shows until the turn does, so this ends with the API's
+ * answer instead of waiting for the chat to be read again. A new chat is in the list at once.
+ */
+export function useSendAiMessage() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: startAiGeneration,
+    onSuccess: ({ conversationId }, { brandId, brief }) => {
+      const queryKey = AI_CONTENT_QUERY_KEYS.conversations(brandId)
+      queryClient.setQueryData<AiConversationSummary[]>(queryKey, (list) =>
+        !list || list.some((item) => item.id === conversationId)
+          ? list
+          : [
+              {
+                id: conversationId,
+                title: Object.values(brief).find((value) => value.trim()) ?? '',
+                lastActivityAt: new Date().toISOString(),
+                pending: true,
+              },
+              ...list,
+            ],
+      )
+      void queryClient.invalidateQueries({ queryKey })
+    },
+  })
+}
 export const useFollowUpAiGeneration = () => useTurnMutation(followUpAiGeneration)
 
 /** The stopped turn shows as such once its chat is read again. */
@@ -137,6 +166,15 @@ export function useStopAiGeneration() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: stopAiGeneration,
+    onSuccess: (_, { brandId }) =>
+      queryClient.invalidateQueries({ queryKey: AI_CONTENT_QUERY_KEYS.conversations(brandId) }),
+  })
+}
+
+export function useAiFeedback() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: setAiFeedback,
     onSuccess: (_, { brandId }) =>
       queryClient.invalidateQueries({ queryKey: AI_CONTENT_QUERY_KEYS.conversations(brandId) }),
   })

@@ -75,3 +75,25 @@ export function openFile({
     )
   download(url, name)
 }
+
+/**
+ * Saves a file under its name. A signed storage link is on another origin, where the browser
+ * ignores `download`, so the bytes are fetched first (the bucket allows GET from the app); if that
+ * fails, the file opens in a new tab, where it can still be saved.
+ */
+export async function saveFile(url: string, name: string): Promise<void> {
+  try {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`Download failed: ${response.status}`)
+    const blob = await response.blob()
+    const local = URL.createObjectURL(blob)
+    try {
+      download(local, name)
+    } finally {
+      // After the click has started the save.
+      window.setTimeout(() => URL.revokeObjectURL(local), 1000)
+    }
+  } catch {
+    openInNewTab(url)
+  }
+}

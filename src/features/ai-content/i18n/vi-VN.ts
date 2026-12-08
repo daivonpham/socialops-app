@@ -33,6 +33,13 @@ export const aiContentViVN = {
   hero: {
     title: 'Xin chào! 👋',
     subtitle: 'Hôm nay bạn muốn đăng gì?',
+    startersLabel: 'Gợi ý để bắt đầu',
+    starters: {
+      product: 'Viết bài giới thiệu sản phẩm mới, kèm 1 ảnh minh hoạ',
+      promotion: 'Lên một bài khuyến mãi cuối tuần cho fanpage',
+      montage: 'Dựng một video ngắn từ các clip mình gửi',
+      frames: 'Cắt 3 khung hình đẹp nhất trong video và làm poster',
+    },
   },
   attach: {
     uploading: 'Đang tải lên {{name}}',
@@ -138,6 +145,11 @@ export const aiContentViVN = {
     stopError: 'Không dừng được. Vui lòng thử lại.',
     stopped: 'Đã dừng. Không bị tính Credits.',
     frames: 'Khung hình lấy từ video',
+    feedbackUp: 'Gợi ý tốt',
+    feedbackDown: 'Gợi ý chưa tốt',
+    feedbackError: 'Không lưu được đánh giá.',
+    download: 'Tải {{name}} về',
+    toEnd: 'Xuống tin mới nhất',
     basedOnBestPosts: 'Viết dựa trên phong cách các bài hiệu quả nhất của bạn.',
     list: 'Cuộc trò chuyện',
     pagesLabel: 'Caption theo tài khoản',
@@ -213,6 +225,7 @@ export const aiContentViVN = {
     empty: 'Chưa có cuộc trò chuyện nào.',
     untitled: 'Không có tiêu đề',
     loadError: 'Không tải được lịch sử.',
+    loading: 'Đang tải lịch sử trò chuyện',
     chatLoadError: 'Không tải được cuộc trò chuyện.',
     pending: 'AI đang trả lời',
     more: 'Tùy chọn cho {{title}}',

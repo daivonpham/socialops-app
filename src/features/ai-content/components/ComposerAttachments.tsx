@@ -63,6 +63,9 @@ export function pastesAsFile(text: string, alreadyTyped: number): boolean {
   )
 }
 
+/** Whether a file of the chat is text the customer pasted, by the name it was given here. */
+export const isPastedFile = (name: string): boolean => /^pasted-\d{14}\.txt$/u.test(name)
+
 /** A text file of pasted text, named like a pasted screenshot. */
 function pastedFile(text: string): File {
   const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
@@ -81,8 +84,8 @@ export type Attachment = {
   previewUrl: string
   status: 'uploading' | 'ready' | 'failed'
   uploaded?: AiAttachment
-  /** Sent with a request that waits for its uploads: shown in the chat, no longer in the composer. */
-  held?: boolean
+  /** The chat whose waiting request it was sent with: shown there, no longer in the composer. */
+  heldBy?: string
   /** Text the customer pasted, sent as this text file and shown as a card they can edit. */
   pasted?: string
 }
@@ -168,7 +171,8 @@ export function useAttachments(brandId: string) {
   )
 
   const add = (files: File[]) => {
-    const current = itemsRef.current
+    // Files of requests still on their way do not count: the composer has its own.
+    const current = itemsRef.current.filter((item) => !item.heldBy)
     const fresh = files.filter((file) => !current.some((item) => sameFile(item.file, file)))
     const known = fresh.filter((file) => MIME_BY_EXTENSION[fileExtensionOf(file.name)])
     const fitting = known.filter(
@@ -194,14 +198,14 @@ export function useAttachments(brandId: string) {
       previewUrl: URL.createObjectURL(file),
       status: 'uploading',
     }))
-    setItems([...current, ...added])
+    setItems([...itemsRef.current, ...added])
     added.forEach(upload)
   }
 
   /** Pasted text, as a text file that uploads like any other. */
   const addPasted = (text: string) => {
     const current = itemsRef.current
-    if (current.length >= ATTACHMENTS_MAX) {
+    if (current.filter((item) => !item.heldBy).length >= ATTACHMENTS_MAX) {
       toast.warning({ title: t('attach.tooMany', { count: ATTACHMENTS_MAX }) })
       return
     }
@@ -253,50 +257,37 @@ export function useAttachments(brandId: string) {
     if (item?.status === 'failed') upload(item)
   }
 
-  const composer = items.filter((item) => !item.held)
-  const held = items.filter((item) => item.held)
+  const composer = items.filter((item) => !item.heldBy)
 
   return {
+    /** Every file, held ones included; changes whenever one does. */
+    all: items,
     items: composer,
     add,
     addPasted,
     editPasted,
     remove,
     retry,
-    /** The uploaded files, handed to a request that was sent; the composer starts empty again. */
-    consume: (): string[] => {
-      const sent = itemsRef.current.filter((item) => !item.held)
-      sent.forEach((item) => {
-        uploads.current.get(item.id)?.abort()
-        URL.revokeObjectURL(item.previewUrl)
-      })
-      itemsRef.current = itemsRef.current.filter((item) => item.held)
-      setItems((current) => current.filter((item) => item.held))
-      return sent.flatMap((item) => (item.uploaded ? [item.uploaded.id] : []))
-    },
-    /** The uploaded files, for the request about to be sent. */
-    readyIds: composer.flatMap((item) => (item.uploaded ? [item.uploaded.id] : [])),
     full: composer.length >= ATTACHMENTS_MAX,
-    uploading: composer.some((item) => item.status === 'uploading'),
     failed: composer.some((item) => item.status === 'failed'),
-    /**
-     * A request sent before its files finished uploading: the files leave the composer and keep
-     * uploading under the message in the chat.
-     */
-    hold: () => setItems((current) => current.map((item) => ({ ...item, held: true }))),
+    /** Sent: the files leave the composer and finish uploading under the message in that chat. */
+    hold: (chat: string) =>
+      setItems((current) =>
+        current.map((item) => (item.heldBy ? item : { ...item, heldBy: chat })),
+      ),
     /** The request could not go: its files come back to the composer as they are. */
-    restoreHeld: () => setItems((current) => current.map((item) => ({ ...item, held: false }))),
-    /** The waiting request was sent; its files belong to the chat from now on. */
-    consumeHeld: () => {
+    restoreHeld: (chat: string) =>
+      setItems((current) =>
+        current.map((item) => (item.heldBy === chat ? { ...item, heldBy: undefined } : item)),
+      ),
+    /** The request was sent; its files belong to the chat from now on. */
+    consumeHeld: (chat: string) => {
       itemsRef.current
-        .filter((item) => item.held)
+        .filter((item) => item.heldBy === chat)
         .forEach((item) => URL.revokeObjectURL(item.previewUrl))
-      setItems((current) => current.filter((item) => !item.held))
+      setItems((current) => current.filter((item) => item.heldBy !== chat))
     },
-    held,
-    heldIds: held.flatMap((item) => (item.uploaded ? [item.uploaded.id] : [])),
-    heldUploading: held.some((item) => item.status === 'uploading'),
-    heldFailed: held.some((item) => item.status === 'failed'),
+    heldBy: (chat: string) => items.filter((item) => item.heldBy === chat),
   }
 }
 
@@ -508,7 +499,7 @@ export function AttachmentList({
 }
 
 /** Pasted text as a card: its first lines, a "Pasted" tag and a way to edit it. */
-function PastedCard({ text, onEdit }: { text: string; onEdit?: () => void }) {
+export function PastedCard({ text, onEdit }: { text: string; onEdit?: () => void }) {
   const { t } = useTranslation('aiContent')
   return (
     <div className="flex h-[72px] w-[160px] flex-col justify-between rounded-lg border border-border-subtle bg-bg-surface-subtle p-2">

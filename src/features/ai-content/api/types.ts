@@ -87,6 +87,8 @@ export type AiGenerationStarted = { id: string; conversationId: string }
 /** Where the caption of a request made without Pages is, in a suggestion's `captions`. */
 export const AI_GENERAL_CAPTION_KEY = 'general'
 
+export type AiFeedback = 'up' | 'down'
+
 export type AiGenerationPhase =
   | 'queued'
   | 'analyzing'
@@ -174,6 +176,8 @@ export type AiGeneration = {
   attachments: AiTurnFile[]
   /** Frames the AI took from the customer's clips, images of the chat from then on. */
   frames: AiTurnFile[]
+  /** What the person thought of the suggestion: 👍, 👎 or nothing yet. */
+  feedback: AiFeedback | null
   suggestion: AiSuggestion | null
   partial: AiPartialSuggestion | null
   /** The AI only answered in the chat, so this turn has no suggestion. */
