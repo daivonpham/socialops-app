@@ -140,7 +140,8 @@ export const aiContentEnUS = {
   chat: {
     stop: 'Stop',
     stopError: 'Could not stop. Try again.',
-    stopped: 'Stopped. No Credits were used.',
+    stopped: 'Stopped. Only what was made above used Credits.',
+    stoppedEmpty: 'Stopped. No Credits were used.',
     frames: 'Frames taken from the video',
     feedbackUp: 'Good suggestion',
     feedbackDown: 'Bad suggestion',

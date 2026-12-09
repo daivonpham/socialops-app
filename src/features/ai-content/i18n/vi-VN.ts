@@ -143,7 +143,8 @@ export const aiContentViVN = {
   chat: {
     stop: 'Dừng',
     stopError: 'Không dừng được. Vui lòng thử lại.',
-    stopped: 'Đã dừng. Không bị tính Credits.',
+    stopped: 'Đã dừng. Chỉ phần đã tạo xong ở trên được tính Credits.',
+    stoppedEmpty: 'Đã dừng. Không bị tính Credits.',
     frames: 'Khung hình lấy từ video',
     feedbackUp: 'Gợi ý tốt',
     feedbackDown: 'Gợi ý chưa tốt',

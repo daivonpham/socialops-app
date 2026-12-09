@@ -49,6 +49,11 @@ export function useAiAvailability(brandId: string | null) {
     queryKey: AI_CONTENT_QUERY_KEYS.availability(brandId),
     queryFn: () => getAiAvailability(brandId!),
     enabled: brandId !== null,
+    // Credits are spent in other tabs and by teammates too, so opening the AI or coming back to
+    // the tab asks again.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   })
 }
 

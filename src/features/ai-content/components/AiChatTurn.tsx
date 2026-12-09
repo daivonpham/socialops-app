@@ -863,6 +863,34 @@ function LiveText({
 /** A turn the customer stopped: not a failure, so no error is shown. */
 const STOPPED = 'AI_GENERATION_STOPPED'
 
+/** What a stopped turn had made by then stays, since it was charged for. */
+function StoppedTurn({ turn, pages }: { turn: AiGeneration; pages: AiAvailability['pages'] }) {
+  const { t } = useTranslation('aiContent')
+  const partial = turn.partial
+  if (!partial?.captions && !partial?.images.length)
+    return <p className="text-body-sm text-text-tertiary">{t('chat.stoppedEmpty')}</p>
+  const ids = turn.socialAccountIds.length ? turn.socialAccountIds : [AI_GENERAL_CAPTION_KEY]
+  const nameOf = (id: string) => pages.find((page) => page.id === id)?.name ?? t('chat.unknownPage')
+  return (
+    <div className="grid gap-3">
+      {partial.captions
+        ? ids.map((id) => (
+            <div key={id} className="grid gap-1">
+              {ids.length > 1 ? (
+                <span className="text-label-sm text-text-tertiary">{nameOf(id)}</span>
+              ) : null}
+              <MarkdownText className="text-body-sm text-text-primary">
+                {partial.captions?.[id] ?? ''}
+              </MarkdownText>
+            </div>
+          ))
+        : null}
+      <PartialImages partial={partial} />
+      <p className="text-body-sm text-text-tertiary">{t('chat.stopped')}</p>
+    </div>
+  )
+}
+
 function AssistantMessage({
   brandId,
   turn,
@@ -908,8 +936,7 @@ function AssistantMessage({
         {turn.partial ? <PartialImages partial={turn.partial} /> : null}
       </div>
     )
-  else if (turn.errorCode === STOPPED)
-    body = <p className="text-body-sm text-text-tertiary">{t('chat.stopped')}</p>
+  else if (turn.errorCode === STOPPED) body = <StoppedTurn turn={turn} pages={pages} />
   else if (turn.status === 'failed')
     body = (
       <div>
