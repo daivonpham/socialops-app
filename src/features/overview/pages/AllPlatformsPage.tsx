@@ -1,77 +1,94 @@
 import { useMemo, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import {
-  FacebookFilters,
-  FacebookSyncBanner,
-  MetricCards,
-  TrendChart,
-  useFacebookDetails,
-  useFacebookOverviewSummary,
-  type DateRange,
-  type FacebookPostDto,
-  type FacebookQuery,
-} from '@/features/facebook'
+import { FacebookFilters, type DateRange } from '@/features/facebook'
 import { usePlanningSummary } from '@/features/planning'
-import { useTikTokDashboard } from '@/features/tiktok'
 import { useSocialAccountCounts } from '@/features/social-accounts'
-import { useUrlFilters } from '@/shared/hooks'
-import { formatDateTime, formatNumber, type AppLocale } from '@/shared/i18n'
+import { useApiErrorMessage, useUrlFilters } from '@/shared/hooks'
+import { formatDate, type AppLocale } from '@/shared/i18n'
 import { hasPermission, PERMISSIONS, usePermissions } from '@/shared/permissions'
 import { useActiveBrand } from '@/shared/scope'
 import {
   Alert,
   Button,
-  Card,
+  DashboardCard,
   EmptyState,
   IconFacebook,
   IconTikTok,
   SectionError,
   SectionSkeleton,
+  Spin,
 } from '@/shared/ui'
+import {
+  OVERVIEW_PLATFORMS,
+  useOverviewDetails,
+  useOverviewSummary,
+  type OverviewQuery,
+  type OverviewSummaryDto,
+} from '../api'
+import { AccountsCard } from '../components/AccountsCard'
+import { ConnectionsCard, connectionNeedsAttention } from '../components/ConnectionsCard'
+import { FormatsCard } from '../components/FormatsCard'
+import { HighlightsCard } from '../components/HighlightsCard'
+import { OverviewKpiCards } from '../components/OverviewKpiCards'
+import { PlatformMixCard } from '../components/PlatformMixCard'
+import { PlatformTrendCard } from '../components/PlatformTrendCard'
+import { PostingTimesCard } from '../components/PostingTimesCard'
+import { PublishingCard } from '../components/PublishingCard'
+import { TopContentCard } from '../components/TopContentCard'
+import { buildHighlights } from '../model/highlights'
 
-const DEFAULT_FILTERS = { range: '30d', since: '', until: '', compare: 'previous' }
-const FACEBOOK_PATH = '/platforms/facebook/overview'
-const TIKTOK_PATH = '/platforms/tiktok/overview'
-const PLANNING_PATH = '/platforms/facebook/planning'
+const DEFAULT_FILTERS = { range: '28d', since: '', until: '', compare: 'previous' }
+const RANGES: DateRange[] = ['7d', '28d', '30d', '90d']
 
 /**
- * Brand-level summary. Every figure comes from locally synced data or Planning records,
- * so the page stays fast regardless of how many Pages the Brand has.
+ * The Brand across every platform, counted the same way. Loads in two steps: the summary (daily
+ * totals: KPIs, trend, platforms, accounts, connections) first, then the content details (top
+ * content, posting times, formats) once the summary is in, so the top of the screen is never
+ * held up by the posts. Publishing comes from Planning, alongside the summary.
  */
 export default function AllPlatformsPage() {
   const { t } = useTranslation('overview')
+  const errorMessage = useApiErrorMessage('overview')
   const { brandId } = useActiveBrand()
   const { granted, isLoading: permissionsLoading } = usePermissions()
   const [filters, setFilters] = useUrlFilters(DEFAULT_FILTERS)
   const canViewAnalytics = hasPermission(granted, PERMISSIONS.ANALYTICS_VIEW.key)
   const counts = useSocialAccountCounts(brandId)
-  const facebookConnected = (counts.data?.facebook ?? 0) > 0
-  const analyticsBrandId = canViewAnalytics && facebookConnected ? brandId : null
+  const connectedTotal = (counts.data?.facebook ?? 0) + (counts.data?.tiktok ?? 0)
 
-  const range = (['7d', '30d', '90d'].includes(filters.range) ? filters.range : '30d') as DateRange
-  const query: FacebookQuery = {
-    pageId: 'all',
-    range,
-    since: filters.since || undefined,
-    until: filters.until || undefined,
-    compare: filters.compare,
-  }
+  const range = (RANGES.includes(filters.range as DateRange) ? filters.range : '28d') as DateRange
+  const query: OverviewQuery = useMemo(
+    () => ({
+      range,
+      since: filters.since || undefined,
+      until: filters.until || undefined,
+      compare: filters.compare,
+    }),
+    [filters.compare, filters.since, filters.until, range],
+  )
   const period = useMemo(
     () => resolvePeriod(range, filters.since, filters.until),
     [filters.since, filters.until, range],
   )
-  const summary = useFacebookOverviewSummary(analyticsBrandId, query)
-  const details = useFacebookDetails(analyticsBrandId, query)
+  const analyticsBrandId = canViewAnalytics && connectedTotal > 0 ? brandId : null
+  const summary = useOverviewSummary(analyticsBrandId, query)
+  const details = useOverviewDetails(
+    analyticsBrandId,
+    query,
+    summary.isSuccess && !summary.isPlaceholderData,
+  )
   const publishing = usePlanningSummary(brandId, period)
-  const tiktokConnected = (counts.data?.tiktok ?? 0) > 0
-  const tiktok = useTikTokDashboard(canViewAnalytics && tiktokConnected ? brandId : null, {
-    accountId: 'all',
-    range,
-    since: filters.since || undefined,
-    until: filters.until || undefined,
-    compare: filters.compare,
-  })
+  // The platform screens open on the same period.
+  const periodParams = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries({ ...filters, range }).filter(
+          ([key, value]) => ['range', 'since', 'until', 'compare'].includes(key) && value,
+        ),
+      ) as Record<string, string>,
+    [filters, range],
+  )
 
   if (!brandId)
     return (
@@ -88,9 +105,9 @@ export default function AllPlatformsPage() {
         onRetry={() => void counts.refetch()}
       />
     )
-
-  const connectedTotal = (counts.data?.facebook ?? 0) + (counts.data?.tiktok ?? 0)
   if (connectedTotal === 0) return <NoAccountsState />
+
+  const compare = query.compare === 'previous'
 
   return (
     <div className="grid gap-6">
@@ -110,67 +127,186 @@ export default function AllPlatformsPage() {
         </div>
       </header>
 
-      {analyticsBrandId ? <FacebookSyncBanner brandId={analyticsBrandId} /> : null}
-      {!canViewAnalytics ? <Alert variant="soft" tone="info" title={t('analyticsDenied')} /> : null}
+      {!canViewAnalytics ? (
+        <>
+          <Alert variant="soft" tone="info" title={t('analyticsDenied')} />
+          <PublishingCard query={publishing} />
+        </>
+      ) : summary.isPending ? (
+        <div role="status" aria-label={t('loading')} className="flex justify-center py-16">
+          <Spin size="lg" />
+        </div>
+      ) : summary.isError || !summary.data ? (
+        <SectionError
+          title={errorMessage(summary.error, t('loadError'))}
+          retryLabel={t('retry')}
+          onRetry={() => void summary.refetch()}
+        />
+      ) : (
+        <div
+          className={`grid gap-6 transition-opacity duration-fast ${summary.isPlaceholderData ? 'opacity-60' : ''}`}
+          aria-busy={summary.isPlaceholderData}
+        >
+          <Overview
+            summary={summary.data}
+            details={details}
+            publishing={publishing}
+            compare={compare}
+            periodParams={periodParams}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
 
-      {analyticsBrandId ? (
-        summary.isPending ? (
-          <SectionSkeleton rows={3} />
-        ) : summary.isError ? (
-          <SectionError
-            title={t('loadError')}
-            retryLabel={t('retry')}
-            onRetry={() => void summary.refetch()}
-          />
-        ) : summary.data ? (
-          <MetricCards
-            metrics={
-              details.data
-                ? [...summary.data.metrics, details.data.publishedMetric]
-                : summary.data.metrics
-            }
-          />
-        ) : null
+function Overview({
+  summary,
+  details,
+  publishing,
+  compare,
+  periodParams,
+}: {
+  summary: OverviewSummaryDto
+  details: ReturnType<typeof useOverviewDetails>
+  publishing: ReturnType<typeof usePlanningSummary>
+  compare: boolean
+  periodParams: Record<string, string>
+}) {
+  const { t, i18n } = useTranslation('overview')
+  const locale = i18n.resolvedLanguage as AppLocale
+  const platforms = OVERVIEW_PLATFORMS.filter((platform) =>
+    summary.platforms.some((row) => row.platform === platform && row.accounts > 0),
+  )
+  const issues = summary.connections.filter(connectionNeedsAttention)
+  // Figures exist only from the day SocialOps began syncing a platform.
+  const lateData = platforms.filter((platform) => {
+    const since = summary.dataSince[platform]
+    return since !== null && since > summary.period.since
+  })
+  // One failed request: one error with one retry, in the first content card.
+  const detailsFailed = details.isError && !details.data
+  const highlights = useMemo(() => buildHighlights(summary, details.data), [details.data, summary])
+
+  return (
+    <>
+      {issues.length ? (
+        <Alert
+          variant="soft"
+          tone="warning"
+          title={t('issues.title', { count: issues.length })}
+          description={t('issues.description', {
+            names: issues.map((item) => item.name).join(', '),
+          })}
+        />
       ) : null}
+      {lateData.map((platform) => (
+        <Alert
+          key={platform}
+          variant="soft"
+          tone="info"
+          title={t('dataSince', {
+            platform: t(`platformNames.${platform}`),
+            date: formatDate(summary.dataSince[platform]!, locale),
+          })}
+        />
+      ))}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(24rem,1fr)]">
-        {analyticsBrandId && summary.data ? (
-          <Card title={t('trendTitle')}>
-            <div className="p-5">
-              <TrendChart
-                ariaLabel={t('trendTitle')}
-                points={summary.data.contentInteractionsTrend}
-                currentLabel={t('current')}
-                comparisonLabel={query.compare === 'previous' ? t('comparison') : undefined}
-              />
-            </div>
-          </Card>
-        ) : null}
-        <PublishingHealth query={publishing} />
+      <OverviewKpiCards summary={summary} platforms={platforms} compare={compare} />
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <PlatformTrendCard
+          className="xl:col-span-2"
+          trend={summary.trend}
+          platforms={platforms}
+          compare={compare}
+        />
+        <HighlightsCard highlights={highlights} loadingMore={details.isPending} />
       </div>
 
-      <PlatformComparison
-        facebookCount={counts.data?.facebook ?? 0}
-        tiktokCount={counts.data?.tiktok ?? 0}
-        summary={analyticsBrandId ? summary.data : undefined}
-        publishedPosts={details.data?.publishedMetric.value}
-        tiktok={canViewAnalytics ? tiktok.data?.kpis : undefined}
+      <div className="grid gap-4 xl:grid-cols-3">
+        <PlatformMixCard
+          className="xl:col-span-2"
+          platforms={summary.platforms}
+          compare={compare}
+          period={periodParams}
+        />
+        <PublishingCard query={publishing} />
+      </div>
+
+      {summary.accounts.length > 1 ? (
+        <AccountsCard accounts={summary.accounts} compare={compare} period={periodParams} />
+      ) : null}
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <DetailsCard
+          primary
+          className={detailsFailed ? 'xl:col-span-3' : 'xl:col-span-2'}
+          details={details}
+          title={t('topContent.title')}
+          render={(data) => <TopContentCard topContent={data.topContent} />}
+        />
+        <DetailsCard
+          details={details}
+          title={t('formats.title')}
+          render={(data) => <FormatsCard formats={data.formats} />}
+        />
+      </div>
+
+      <DetailsCard
+        details={details}
+        title={t('postingTimes.title')}
+        render={(data) => (
+          <PostingTimesCard postingTimes={data.postingTimes} platforms={platforms} />
+        )}
       />
 
-      {analyticsBrandId ? (
-        details.isPending ? (
-          <SectionSkeleton rows={4} />
-        ) : details.isError ? (
-          <SectionError
-            title={t('loadError')}
-            retryLabel={t('retry')}
-            onRetry={() => void details.refetch()}
-          />
-        ) : (
-          <TopContent posts={details.data?.topPosts ?? []} />
-        )
-      ) : null}
-    </div>
+      <ConnectionsCard connections={summary.connections} />
+    </>
+  )
+}
+
+/** A content card: a spinner in its place while the details load, an error with retry if they fail. */
+function DetailsCard({
+  details,
+  title,
+  render,
+  primary = false,
+  className = '',
+}: {
+  details: ReturnType<typeof useOverviewDetails>
+  /** Shows the error of the shared request; the other cards step aside. */
+  primary?: boolean
+  title: string
+  render: (data: NonNullable<ReturnType<typeof useOverviewDetails>['data']>) => ReactNode
+  className?: string
+}) {
+  const { t } = useTranslation('overview')
+  const errorMessage = useApiErrorMessage('overview')
+  if (details.data)
+    return (
+      <div
+        className={`grid transition-opacity duration-fast ${details.isPlaceholderData ? 'opacity-60' : ''} ${className}`}
+        aria-busy={details.isPlaceholderData}
+      >
+        {render(details.data)}
+      </div>
+    )
+  if (details.isError && !primary) return null
+  return (
+    <DashboardCard className={className} title={title} description={t('detailsLoading')}>
+      {details.isError ? (
+        <SectionError
+          title={errorMessage(details.error, t('loadError'))}
+          retryLabel={t('retry')}
+          onRetry={() => void details.refetch()}
+        />
+      ) : (
+        <div role="status" aria-label={t('loading')} className="flex justify-center py-12">
+          <Spin />
+        </div>
+      )}
+    </DashboardCard>
   )
 }
 
@@ -187,11 +323,14 @@ function NoAccountsState() {
             <Button
               variant="primary"
               icon={<IconFacebook aria-hidden />}
-              onClick={() => navigate(FACEBOOK_PATH)}
+              onClick={() => navigate('/platforms/facebook/overview')}
             >
               {t('connectFacebook')}
             </Button>
-            <Button icon={<IconTikTok aria-hidden />} onClick={() => navigate(TIKTOK_PATH)}>
+            <Button
+              icon={<IconTikTok aria-hidden />}
+              onClick={() => navigate('/platforms/tiktok/overview')}
+            >
               {t('connectTikTok')}
             </Button>
           </div>
@@ -201,293 +340,7 @@ function NoAccountsState() {
   )
 }
 
-function PublishingHealth({ query }: { query: ReturnType<typeof usePlanningSummary> }) {
-  const { t, i18n } = useTranslation('overview')
-  const locale = i18n.resolvedLanguage as AppLocale
-  const data = query.data
-
-  return (
-    <Card
-      title={t('publishing.title')}
-      extra={
-        <Link
-          to={PLANNING_PATH}
-          className="ms-3 whitespace-nowrap rounded-sm text-label-md text-link outline-none hover:text-link-hover focus-visible:focus-ring"
-        >
-          {t('publishing.openPlanning')}
-        </Link>
-      }
-    >
-      {query.isPending ? (
-        <div className="p-5">
-          <SectionSkeleton rows={4} />
-        </div>
-      ) : query.isError || !data ? (
-        <div className="p-5">
-          <SectionError
-            title={t('loadError')}
-            retryLabel={t('retry')}
-            onRetry={() => void query.refetch()}
-          />
-        </div>
-      ) : (
-        <dl className="divide-y divide-border-subtle">
-          <HealthRow label={t('publishing.publishedInRange')} value={data.publishedInRange} />
-          <HealthRow
-            label={t('publishing.scheduledNext7Days')}
-            value={data.scheduledNext7Days}
-            hint={
-              data.nextScheduledAt
-                ? t('publishing.nextScheduledAt', {
-                    time: formatDateTime(data.nextScheduledAt, locale),
-                  })
-                : t('publishing.nextScheduledNone')
-            }
-          />
-          <HealthRow
-            label={t('publishing.needsAction')}
-            value={data.needsAction}
-            tone={data.needsAction ? 'error' : undefined}
-            action={
-              data.needsAction ? (
-                <Link
-                  to={`${PLANNING_PATH}?view=list&statusGroup=needs_action`}
-                  className="text-label-sm text-link hover:text-link-hover"
-                >
-                  {t('publishing.review')}
-                </Link>
-              ) : undefined
-            }
-          />
-          <HealthRow label={t('publishing.inProgress')} value={data.inProgress} />
-          <HealthRow label={t('publishing.drafts')} value={data.drafts} />
-          <HealthRow
-            label={t('publishing.pendingApproval')}
-            value={data.pendingApproval}
-            tone={data.pendingApproval ? 'warning' : undefined}
-            action={
-              data.pendingApproval ? (
-                <Link
-                  to={`${PLANNING_PATH}?view=list&approvalStatus=pending`}
-                  className="text-label-sm text-link hover:text-link-hover"
-                >
-                  {t('publishing.review')}
-                </Link>
-              ) : undefined
-            }
-          />
-        </dl>
-      )}
-    </Card>
-  )
-}
-
-function HealthRow({
-  label,
-  value,
-  hint,
-  tone,
-  action,
-}: {
-  label: string
-  value: number
-  hint?: string
-  tone?: 'error' | 'warning'
-  action?: ReactNode
-}) {
-  const { i18n } = useTranslation('overview')
-  const valueClass =
-    tone === 'error'
-      ? 'text-error-700'
-      : tone === 'warning'
-        ? 'text-warning-700'
-        : 'text-text-primary'
-  return (
-    <div className="flex items-center justify-between gap-3 px-5 py-3">
-      <div className="min-w-0">
-        <dt className="text-body-sm text-text-secondary">{label}</dt>
-        {hint ? <p className="mt-0.5 text-caption text-text-tertiary">{hint}</p> : null}
-      </div>
-      <dd className="flex shrink-0 items-center gap-3">
-        {action}
-        <span className={`text-heading-4 tabular-nums ${valueClass}`}>
-          {formatNumber(value, i18n.resolvedLanguage as AppLocale)}
-        </span>
-      </dd>
-    </div>
-  )
-}
-
-function PlatformComparison({
-  facebookCount,
-  tiktokCount,
-  summary,
-  publishedPosts,
-  tiktok,
-}: {
-  facebookCount: number
-  tiktokCount: number
-  summary?: { metrics: Array<{ key: string; value: number }> }
-  publishedPosts?: number
-  /** TikTok figures of the period, from SocialOps' daily snapshots. */
-  tiktok?: Record<'views' | 'engagements' | 'followers' | 'videos', { value: number }>
-}) {
-  const { t, i18n } = useTranslation('overview')
-  const locale = i18n.resolvedLanguage as AppLocale
-  const metric = (key: string) => summary?.metrics.find((item) => item.key === key)?.value
-  const format = (value?: number) => (value === undefined ? '—' : formatNumber(value, locale))
-
-  return (
-    <Card title={t('platforms.title')} background="white">
-      <div className="divide-y divide-border-subtle">
-        <PlatformRow
-          icon={<IconFacebook className="text-icon-lg text-platform-facebook" />}
-          name={t('platforms.facebook')}
-          count={facebookCount}
-          path={FACEBOOK_PATH}
-        >
-          {facebookCount > 0 ? (
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
-              <PlatformStat label={t('platforms.views')} value={format(metric('mediaViews'))} />
-              <PlatformStat
-                label={t('platforms.interactions')}
-                value={format(metric('contentInteractions'))}
-              />
-              <PlatformStat label={t('platforms.followers')} value={format(metric('followers'))} />
-              <PlatformStat label={t('platforms.posts')} value={format(publishedPosts)} />
-            </dl>
-          ) : null}
-        </PlatformRow>
-        <PlatformRow
-          icon={<IconTikTok className="text-icon-lg text-platform-tiktok" />}
-          name={t('platforms.tiktok')}
-          count={tiktokCount}
-          path={TIKTOK_PATH}
-        >
-          {tiktokCount > 0 ? (
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
-              <PlatformStat label={t('platforms.views')} value={format(tiktok?.views.value)} />
-              <PlatformStat
-                label={t('platforms.interactions')}
-                value={format(tiktok?.engagements.value)}
-              />
-              <PlatformStat
-                label={t('platforms.followers')}
-                value={format(tiktok?.followers.value)}
-              />
-              <PlatformStat label={t('platforms.posts')} value={format(tiktok?.videos.value)} />
-            </dl>
-          ) : null}
-        </PlatformRow>
-      </div>
-    </Card>
-  )
-}
-
-function PlatformRow({
-  icon,
-  name,
-  count,
-  path,
-  children,
-}: {
-  icon: ReactNode
-  name: string
-  count: number
-  path: string
-  children?: ReactNode
-}) {
-  const { t } = useTranslation('overview')
-  return (
-    <div className="grid gap-4 p-5 lg:grid-cols-[16rem_minmax(0,1fr)_auto] lg:items-center">
-      <div className="flex min-w-0 items-center gap-3">
-        {icon}
-        <div className="min-w-0">
-          <p className="text-label-md text-text-primary">{name}</p>
-          <p className="text-caption text-text-tertiary">
-            {count > 0 ? t('platforms.connected', { count }) : t('platforms.notConnected')}
-          </p>
-        </div>
-      </div>
-      <div className="min-w-0">{children}</div>
-      <Link
-        to={path}
-        className="justify-self-start rounded-sm text-label-md text-link outline-none hover:text-link-hover focus-visible:focus-ring lg:justify-self-end"
-      >
-        {count > 0 ? t('platforms.viewDetails') : t('platforms.connect')}
-      </Link>
-    </div>
-  )
-}
-
-function PlatformStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-caption text-text-tertiary">{label}</dt>
-      <dd className="text-label-md tabular-nums text-text-primary">{value}</dd>
-    </div>
-  )
-}
-
-function TopContent({ posts }: { posts: FacebookPostDto[] }) {
-  const { t, i18n } = useTranslation('overview')
-  const locale = i18n.resolvedLanguage as AppLocale
-
-  return (
-    <Card title={t('topPosts.title')} background="white">
-      {posts.length === 0 ? (
-        <p className="p-5 text-body-sm text-text-tertiary">{t('topPosts.empty')}</p>
-      ) : (
-        <ol className="divide-y divide-border-subtle">
-          {posts.map((post) => (
-            <li key={`${post.pageId}:${post.id}`} className="flex items-center gap-4 p-4">
-              <span className="size-12 shrink-0 overflow-hidden rounded-lg bg-bg-surface-muted">
-                {post.thumbnailUrl ? (
-                  <img
-                    src={post.thumbnailUrl}
-                    alt=""
-                    loading="lazy"
-                    className="size-12 object-cover"
-                  />
-                ) : null}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-body-sm text-text-primary">
-                  {post.message || t('topPosts.noMessage')}
-                </p>
-                <p className="mt-1 text-caption text-text-tertiary">
-                  {post.pageName} · {formatDateTime(post.publishedAt ?? post.createdAt, locale)}
-                </p>
-              </div>
-              <div className="hidden shrink-0 text-end sm:block">
-                <p className="text-label-md tabular-nums text-text-primary">
-                  {t('topPosts.interactions', {
-                    value: formatNumber(post.contentInteractions, locale),
-                  })}
-                </p>
-                <p className="text-caption tabular-nums text-text-tertiary">
-                  {t('topPosts.views', { value: formatNumber(post.mediaViews, locale) })}
-                </p>
-              </div>
-              {post.permalinkUrl ? (
-                <a
-                  href={post.permalinkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 text-label-sm text-link hover:text-link-hover"
-                >
-                  {t('topPosts.open')}
-                </a>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-      )}
-    </Card>
-  )
-}
-
-/** Mirrors the analytics endpoints: presets are the last N whole days, ending yesterday. */
+/** Mirrors the overview endpoints: presets are the last N whole days, ending yesterday. */
 function resolvePeriod(
   range: DateRange,
   since: string,

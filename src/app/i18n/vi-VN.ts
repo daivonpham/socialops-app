@@ -14,7 +14,7 @@ export const appViVN = {
     settings: 'Cài đặt',
   },
   sections: {
-    summary: 'Tóm tắt',
+    summary: 'Tổng quan',
     platforms: 'Nền tảng',
   },
   placeholder: {

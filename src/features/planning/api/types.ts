@@ -218,4 +218,6 @@ export type PlanningSummary = {
   inProgress: number
   drafts: number
   pendingApproval: number
+  /** Scheduled posts on each of the next 14 days, today first. */
+  upcoming: Array<{ date: string; scheduled: number }>
 }

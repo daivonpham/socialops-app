@@ -8,6 +8,7 @@ export {
   useFacebookSyncStatus,
   useReconnectFacebookPages,
 } from './api/hooks'
+export { FACEBOOK_ROUTES, facebookPostDetailPath } from './config/facebook.routes'
 export { FacebookFilters } from './components/FacebookFilters'
 export { FacebookSyncBanner } from './components/FacebookSyncStatus'
 export { MetricCards, TrendChart } from './components/FacebookVisuals'

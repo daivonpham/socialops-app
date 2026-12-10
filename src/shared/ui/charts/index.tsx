@@ -3,6 +3,7 @@ import type { BarChartProps } from './BarChart'
 import type { LineChartProps } from './LineChart'
 import type { AreaTrendChartProps } from './AreaTrendChart'
 import type { DivergingBarChartProps } from './DivergingBarChart'
+import type { StackedAreaChartProps } from './StackedAreaChart'
 
 const LazyBarChart = lazy(() =>
   import('./BarChart').then(({ BarChart }) => ({ default: BarChart })),
@@ -16,6 +17,9 @@ const LazyAreaTrendChart = lazy(() =>
 )
 const LazyDivergingBarChart = lazy(() =>
   import('./DivergingBarChart').then(({ DivergingBarChart }) => ({ default: DivergingBarChart })),
+)
+const LazyStackedAreaChart = lazy(() =>
+  import('./StackedAreaChart').then(({ StackedAreaChart }) => ({ default: StackedAreaChart })),
 )
 const LazyDonutChart = lazy(() =>
   import('./DonutChart').then(({ DonutChart }) => ({ default: DonutChart })),
@@ -53,6 +57,15 @@ export function AreaTrendChart(props: AreaTrendChartProps) {
 }
 
 /** Lazily loads Recharts so non-dashboard routes do not pay for chart code. */
+export function StackedAreaChart(props: StackedAreaChartProps) {
+  return (
+    <Suspense fallback={<ChartLoadingState />}>
+      <LazyStackedAreaChart {...props} />
+    </Suspense>
+  )
+}
+
+/** Lazily loads Recharts so non-dashboard routes do not pay for chart code. */
 export function DivergingBarChart(props: DivergingBarChartProps) {
   return (
     <Suspense fallback={<ChartLoadingState />}>
@@ -82,5 +95,6 @@ export { CHART_TONE, CHART_TONE_CLASS, type ChartTone } from './palette'
 export type { AreaTrendDatum, AreaTrendChartProps } from './AreaTrendChart'
 export type { DivergingBarDatum, DivergingBarChartProps } from './DivergingBarChart'
 export type { DonutDatum } from './DonutChart'
+export type { StackedAreaChartProps, StackedAreaDatum, StackedAreaSeries } from './StackedAreaChart'
 export type { BarChartDatum, BarChartProps } from './BarChart'
 export type { LineChartDatum, LineChartProps, LineChartSeries } from './LineChart'

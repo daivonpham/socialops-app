@@ -11,7 +11,7 @@ export const appEnUS = {
     settings: 'Settings',
   },
   sections: {
-    summary: 'Summary',
+    summary: 'Overview',
     platforms: 'Platforms',
   },
   placeholder: {

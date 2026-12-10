@@ -10,6 +10,12 @@ export function formatCompact(value: number, locale: AppLocale): string {
   return formatNumber(Math.round(value), locale)
 }
 
+/** An average (e.g. per post): one decimal below 10 so 0.4 does not read as 0, else as compact. */
+export function formatAverage(value: number, locale: AppLocale): string {
+  if (Math.abs(value) >= 10) return formatCompact(value, locale)
+  return formatNumber(value, locale, { maximumFractionDigits: 1 })
+}
+
 export function formatSigned(value: number, locale: AppLocale): string {
   const text = formatCompact(value, locale)
   return value > 0 ? `+${text}` : text
