@@ -598,32 +598,27 @@ describe('AiCreateButton', () => {
         ),
       )
 
-    it('shows the captions as the AI writes them, with no actions yet', async () => {
+    it('shows only the progress while captions are written, never the text in the making', async () => {
+      window.localStorage.setItem(CHAT_KEY, 'conv-1')
+      mockApi({}, () => chat([turn({ status: 'running', phase: 'writing', suggestion: null })]))
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      expect(await within(dialog).findByText('Writing the content')).toBeInTheDocument()
+      expect(within(dialog).queryByRole('button', { name: 'Use' })).not.toBeInTheDocument()
+    })
+
+    it('takes an answer back when the AI makes a post instead, and ignores an older message', async () => {
       window.localStorage.setItem(CHAT_KEY, 'conv-1')
       stream([
-        { kind: 'captions', captions: { 'page-a': 'Cold' }, seq: 1 },
-        { kind: 'captions', captions: { 'page-a': 'Cold brew is' }, seq: 2 },
+        { kind: 'reply', text: 'Let me ask', seq: 1 },
+        { kind: 'clear', seq: 2 },
+        { kind: 'reply', text: 'Late and old', seq: 1 },
       ])
       mockApi({}, () => chat([turn({ status: 'running', phase: 'writing', suggestion: null })]))
       const { user } = renderButton()
       const dialog = await openDialog(user)
-      expect(await within(dialog).findByText('Cold brew is')).toBeInTheDocument()
-      expect(within(dialog).getByText('Writing the content')).toBeInTheDocument()
-      expect(within(dialog).queryByRole('button', { name: 'Use' })).not.toBeInTheDocument()
-    })
-
-    it('takes the text back when a check finds a problem, and ignores an older message', async () => {
-      window.localStorage.setItem(CHAT_KEY, 'conv-1')
-      stream([
-        { kind: 'captions', captions: { 'page-a': 'Too cheap' }, seq: 1 },
-        { kind: 'clear', seq: 2 },
-        { kind: 'captions', captions: { 'page-a': 'Late and old' }, seq: 1 },
-      ])
-      mockApi({}, () => chat([turn({ status: 'running', phase: 'checking', suggestion: null })]))
-      const { user } = renderButton()
-      const dialog = await openDialog(user)
-      expect(await within(dialog).findByText('Checking the profile')).toBeInTheDocument()
-      await waitFor(() => expect(within(dialog).queryByText('Too cheap')).not.toBeInTheDocument())
+      expect(await within(dialog).findByText('Writing the content')).toBeInTheDocument()
+      await waitFor(() => expect(within(dialog).queryByText('Let me ask')).not.toBeInTheDocument())
       expect(within(dialog).queryByText('Late and old')).not.toBeInTheDocument()
     })
 
@@ -1719,6 +1714,47 @@ describe('AiCreateButton', () => {
       expect(await within(dialog).findByRole('textbox', { name: 'Edit message' })).toHaveValue(
         'New cold brew',
       )
+    })
+
+    it('sends an edited message in place of it and the turns after, as ChatGPT does', async () => {
+      window.localStorage.setItem(CHAT_KEY, 'conv-1')
+      let sent = false
+      mockApi({}, () =>
+        chat(
+          sent
+            ? [turn({ id: 'gen-3', brief: { topic: 'Iced latte' } })]
+            : [turn(), turn({ id: 'gen-2', brief: { topic: 'Shorter please' } })],
+        ),
+      )
+      let body: unknown
+      server.use(
+        http.post('*/brands/brand-1/ai/generations', async ({ request }) => {
+          body = await request.json()
+          sent = true
+          return HttpResponse.json(
+            { data: { id: 'gen-3', conversationId: 'conv-1' } },
+            { status: 201 },
+          )
+        }),
+      )
+      const { user } = renderButton()
+      const dialog = await openDialog(user)
+      await within(dialog).findByText('Shorter please')
+      await user.click(within(dialog).getAllByRole('button', { name: 'Edit message' })[0]!)
+      const box = within(dialog).getByRole('textbox', { name: 'Edit message' })
+      await user.clear(box)
+      await user.type(box, 'Iced latte')
+      await user.click(within(dialog).getByRole('button', { name: 'Send' }))
+
+      await waitFor(() =>
+        expect(body).toMatchObject({
+          brief: { topic: 'Iced latte' },
+          conversationId: 'conv-1',
+          replacesGenerationId: 'gen-1',
+        }),
+      )
+      expect(await within(dialog).findByText('Iced latte')).toBeInTheDocument()
+      expect(within(dialog).queryByText('Shorter please')).not.toBeInTheDocument()
     })
 
     it('shows text pasted in an earlier message as its card', async () => {

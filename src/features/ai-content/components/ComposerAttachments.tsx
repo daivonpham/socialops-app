@@ -526,18 +526,53 @@ export function PastedCard({ text, onEdit }: { text: string; onEdit?: () => void
   )
 }
 
-/** The whole pasted text, to read or change before sending. */
-function PastedTextModal({
+/**
+ * The whole pasted text: to change before sending, or, once sent (no `onSave`), only to read.
+ * `text` is null while a sent text is still loading.
+ */
+export function PastedTextModal({
   text,
+  failed = false,
   onClose,
   onSave,
 }: {
-  text: string
+  text: string | null
+  failed?: boolean
   onClose: () => void
-  onSave: (text: string) => void
+  onSave?: (text: string) => void
 }) {
   const { t } = useTranslation('aiContent')
-  const [value, setValue] = useState(text)
+  const [value, setValue] = useState(text ?? '')
+  if (!onSave) {
+    return (
+      <Modal
+        open
+        title={t('attach.pastedTitle')}
+        headerDescription={
+          text !== null ? t('attach.pastedLines', { count: text.split('\n').length }) : undefined
+        }
+        width={720}
+        onClose={onClose}
+        footer={
+          <div className="flex justify-end">
+            <Button onClick={onClose}>{t('modal.close')}</Button>
+          </div>
+        }
+      >
+        {failed ? (
+          <p className="text-sm text-text-secondary">{t('attach.pastedFailed')}</p>
+        ) : text === null ? (
+          <div className="flex justify-center py-10">
+            <Spin />
+          </div>
+        ) : (
+          <pre className="app-scrollbar max-h-[60vh] overflow-auto rounded-lg border border-border-subtle bg-bg-surface-subtle p-4 font-sans text-sm leading-6 break-words whitespace-pre-wrap text-text-primary">
+            {text}
+          </pre>
+        )}
+      </Modal>
+    )
+  }
   return (
     <Modal
       open

@@ -61,6 +61,8 @@ export const aiContentEnUS = {
     pastedTitle: 'Pasted text',
     pastedSave: 'Save',
     pastedCancel: 'Cancel',
+    pastedLines: 'Lines: {{count}}',
+    pastedFailed: 'The pasted text could not be loaded. Try again later.',
   },
   form: {
     pages: 'Choose accounts',

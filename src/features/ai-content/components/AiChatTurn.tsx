@@ -43,7 +43,7 @@ import {
 import { AiGenerationProgress, AiWorking } from './AiGenerationProgress'
 import { turnDuration } from '../model/turnTime'
 import { PageCheckList } from './PageCheckList'
-import { isPastedFile, PastedCard } from './ComposerAttachments'
+import { isPastedFile, PastedCard, PastedTextModal } from './ComposerAttachments'
 
 export type AiTurnActions = {
   /** "Use": opens the post screen filled with the suggestion. */
@@ -297,30 +297,38 @@ function UserMessage({
   )
 }
 
-/** Text the customer pasted, as the card it was in the composer; it opens as the file it is. */
+/** Text the customer pasted, as the card it was in the composer; it opens to read in a modal. */
 function PastedHistoryCard({ url, name }: { url: string; name: string }) {
   const { t } = useTranslation('aiContent')
-  const [text, setText] = useState('')
+  const [text, setText] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [open, setOpen] = useState(false)
   useEffect(() => {
     let current = true
     fetch(url)
-      .then((response) => (response.ok ? response.text() : ''))
-      .then((body) => current && setText(body.slice(0, 400)))
-      // The card still shows, and opens the file; only its first lines are missing.
-      .catch(() => undefined)
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status))
+        return response.text()
+      })
+      .then((body) => current && setText(body))
+      // The card still shows; the modal says the text could not be loaded.
+      .catch(() => current && setFailed(true))
     return () => {
       current = false
     }
   }, [url])
   return (
-    <button
-      type="button"
-      aria-label={t('attach.open', { name })}
-      onClick={() => openFile({ url, name })}
-      className="block rounded-lg text-start focus-visible:focus-ring"
-    >
-      <PastedCard text={text || t('attach.pasted')} />
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={t('attach.open', { name })}
+        onClick={() => setOpen(true)}
+        className="block rounded-lg text-start focus-visible:focus-ring"
+      >
+        <PastedCard text={text?.slice(0, 400) || t('attach.pasted')} />
+      </button>
+      {open ? <PastedTextModal text={text} failed={failed} onClose={() => setOpen(false)} /> : null}
+    </>
   )
 }
 
@@ -816,47 +824,12 @@ function PartialSuggestion({
   )
 }
 
-/**
- * The AI's words as it writes them. Not final: the checks may still take them back, so there are
- * no actions yet, only what it is doing now.
- */
-function LiveText({
-  turn,
-  live,
-  pages,
-}: {
-  turn: AiGeneration
-  live: AiLiveText
-  pages: AiAvailability['pages']
-}) {
-  const { t } = useTranslation('aiContent')
-  if (live.kind === 'reply')
-    return (
-      <MarkdownText streaming className="text-body-sm text-text-primary">
-        {live.text}
-      </MarkdownText>
-    )
-  const ids = Object.keys(live.captions)
-  const nameOf = (id: string) => pages.find((page) => page.id === id)?.name ?? t('chat.unknownPage')
-  const step = turn.phase === 'checking' ? 'checking' : turn.kind === 'edit' ? 'editing' : 'writing'
+/** The AI's answer as it writes it. Captions never show this way: they wait for the checks. */
+function LiveText({ live }: { live: AiLiveText }) {
   return (
-    <div className="grid gap-3">
-      {ids.map((id, index) => (
-        <div key={id} className="grid gap-1">
-          {ids.length > 1 ? (
-            <span className="text-label-sm text-text-tertiary">{nameOf(id)}</span>
-          ) : null}
-          <MarkdownText
-            streaming={index === ids.length - 1}
-            className="text-body-sm text-text-primary"
-          >
-            {live.captions[id] ?? ''}
-          </MarkdownText>
-        </div>
-      ))}
-      {turn.partial ? <PartialImages partial={turn.partial} /> : null}
-      <AiWorking label={t(`progress.running.${step}`)} />
-    </div>
+    <MarkdownText streaming className="text-body-sm text-text-primary">
+      {live.text}
+    </MarkdownText>
   )
 }
 
@@ -911,7 +884,7 @@ function AssistantMessage({
   const { t } = useTranslation('aiContent')
   const errorMessage = useApiErrorMessage('aiContent')
   const unfinished = turn.status === 'queued' || turn.status === 'running'
-  // "Send for approval" shows no suggestion on the way, and checked captions replace the stream.
+  // "Send for approval" shows no suggestion on the way; checked captions end the stream.
   const live = useAiLiveText(
     brandId,
     turn.id,
@@ -928,7 +901,7 @@ function AssistantMessage({
         pages={pages}
       />
     )
-  else if (unfinished && live) body = <LiveText turn={turn} live={live} pages={pages} />
+  else if (unfinished && live) body = <LiveText live={live} />
   else if (unfinished)
     body = (
       <div className="grid gap-3">

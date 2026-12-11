@@ -81,6 +81,11 @@ export type StartAiGenerationInput = {
   /** The chat to continue; a new one starts without it. */
   conversationId?: string
   attachmentIds?: string[]
+  /**
+   * A request of this chat edited and sent again: it and every turn after it leave the chat and
+   * what the AI reads. Needs `conversationId`.
+   */
+  replacesGenerationId?: string
 }
 export type AiGenerationStarted = { id: string; conversationId: string }
 
@@ -102,18 +107,15 @@ export type AiGenerationPhase =
   | 'checking'
   | 'finishing'
 /**
- * What the chat shows of a turn while the AI writes it: its answer, or the captions by Page id.
- * Each message carries everything so far. `clear` takes the text back (a check found a problem
- * and it is being written again); `end` means the turn is over and the chat has its result.
+ * What the chat shows of the AI's answer while it is written. Captions are not streamed: they
+ * show only once checked. Each message carries everything so far. `clear` takes the answer back
+ * (the AI turned to making a post instead); `end` means the turn is over and the chat has its
+ * result.
  */
 export type AiStreamMessage = { seq: number } & (
-  | { kind: 'reply'; text: string }
-  | { kind: 'captions'; captions: Record<string, string> }
-  | { kind: 'clear' }
-  | { kind: 'end' }
+  { kind: 'reply'; text: string } | { kind: 'clear' } | { kind: 'end' }
 )
-export type AiLiveText =
-  { kind: 'reply'; text: string } | { kind: 'captions'; captions: Record<string, string> }
+export type AiLiveText = { kind: 'reply'; text: string }
 
 /** The AI's picture choice: post the customer's images, make a new one, or none. */
 export type AiImageAction = 'none' | 'use_attachment' | 'generate'

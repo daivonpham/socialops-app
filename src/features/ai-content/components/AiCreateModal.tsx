@@ -702,7 +702,8 @@ export function AiCreateModal({
       )
     },
     // Like a new request typed in the composer, with the Pages and options chosen now, but with
-    // the request's own template, other fields and files.
+    // the request's own template, other fields and files. It takes the place of the request and
+    // of every turn after it, as in ChatGPT: those leave the chat and what the AI reads.
     onResend: async (turn, text, key) => {
       if (sending || working) return false
       const values = form.getFieldsValue(true) as Values
@@ -716,7 +717,7 @@ export function AiCreateModal({
           ...(turn.templateKey ? { templateKey: turn.templateKey } : {}),
           brief: { ...turn.brief, [TOPIC_KEY]: text },
           autoSubmit: platform === 'facebook' && values.autoSubmit,
-          ...(conversationId ? { conversationId } : {}),
+          ...(conversationId ? { conversationId, replacesGenerationId: turn.id } : {}),
           ...(turn.attachments.length
             ? { attachmentIds: turn.attachments.map((file) => file.id) }
             : {}),

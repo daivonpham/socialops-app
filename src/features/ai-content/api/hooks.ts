@@ -263,8 +263,8 @@ export function useAiConversation(brandId: string | null, conversationId: string
 }
 
 /**
- * The text of a turn as the AI writes it, while `active`. Nothing while there is none yet, or
- * after a check took it back. A stream that cannot open or drops is tried again a few times; the
+ * The AI's answer as it writes it, while `active`. Nothing while there is none yet, or after the
+ * AI took it back to make a post instead. Captions never come this way: they show once checked. A stream that cannot open or drops is tried again a few times; the
  * chat still polls for the result, so a lost stream only loses the live text.
  */
 export function useAiLiveText(
@@ -289,15 +289,7 @@ export function useAiLiveText(
           lastSeq = Math.max(lastSeq, message.seq)
           if (message.kind === 'end') ended = true
           else if (message.kind === 'clear') setLive(null)
-          else
-            setLive(
-              message.kind === 'reply'
-                ? { kind: 'reply', text: message.text }
-                : {
-                    kind: 'captions',
-                    captions: message.captions,
-                  },
-            )
+          else setLive({ kind: 'reply', text: message.text })
         },
         controller.signal,
       )

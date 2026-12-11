@@ -64,6 +64,8 @@ export const aiContentViVN = {
     pastedTitle: 'Nội dung đã dán',
     pastedSave: 'Lưu',
     pastedCancel: 'Huỷ',
+    pastedLines: '{{count}} dòng',
+    pastedFailed: 'Không tải được nội dung đã dán. Hãy thử lại sau.',
   },
   form: {
     pages: 'Chọn tài khoản',
