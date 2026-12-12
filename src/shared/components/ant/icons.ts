@@ -50,6 +50,7 @@ export {
 } from '@ant-design/icons'
 
 export { PiCaretUpDownLight as IconCaretUpDown } from 'react-icons/pi'
+export { PiArrowDownLight as IconArrowDownLight } from 'react-icons/pi'
 export { IoFilter as IconFilter } from 'react-icons/io5'
 export { IoIosClose as IconFilterClear } from 'react-icons/io'
 export { IoIosClose as IconCloseCompact } from 'react-icons/io'

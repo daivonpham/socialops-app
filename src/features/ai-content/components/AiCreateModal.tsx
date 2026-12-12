@@ -18,7 +18,7 @@ import {
   Alert,
   ConfirmDialog,
   Form,
-  IconArrowDown,
+  IconArrowDownLight,
   IconAttach,
   IconClose,
   IconCompose,
@@ -972,9 +972,9 @@ export function AiCreateModal({
                       aria-label={t('chat.toEnd')}
                       title={t('chat.toEnd')}
                       onClick={toEnd}
-                      className="absolute bottom-3 left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-icon-md text-text-secondary shadow-md transition-colors hover:text-ai-700 focus-visible:focus-ring"
+                      className="absolute bottom-3 left-1/2 flex size-10 -translate-x-1/2 items-center justify-center rounded-pill border border-border-subtle p-2 text-[20px] text-text-secondary backdrop-blur-md transition-colors hover:border-ai-300 hover:text-ai-700 focus-visible:focus-ring"
                     >
-                      <IconArrowDown aria-hidden />
+                      <IconArrowDownLight aria-hidden />
                     </button>
                   ) : null}
                 </div>
