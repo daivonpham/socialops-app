@@ -43,6 +43,79 @@ export const appViVN = {
     home: 'Trang chủ SocialOps',
     primaryNavigation: 'Điều hướng chính',
   },
+  tour: {
+    skip: 'Bỏ qua',
+    replay: 'Xem hướng dẫn sử dụng',
+    stepLabel: 'Bước {{current}}/{{total}}',
+    finish: 'Bắt đầu thôi',
+    welcome: {
+      title: 'Chào mừng đến với SocialOps',
+      description: 'Cùng xem nhanh mỗi phần trên màn hình dùng để làm gì.',
+      points: {
+        time: 'Chưa tới 1 phút',
+        replay: 'Xem lại bất cứ lúc nào trong menu tài khoản',
+      },
+    },
+    menu: {
+      title: 'Menu',
+      description: 'Đổi workspace, thương hiệu và mở các trang của ứng dụng.',
+    },
+    workspace: {
+      title: 'Workspace',
+      description: 'Không gian chung của nhóm bạn. Bấm để chuyển hoặc tạo workspace mới.',
+    },
+    brand: {
+      title: 'Thương hiệu',
+      description: 'Mọi số liệu đang hiện là của thương hiệu chọn ở đây.',
+    },
+    pages: {
+      title: 'Hai trang chính',
+      description: 'Có ở mỗi nền tảng bạn chọn bên thanh bên.',
+      points: {
+        overview: 'Tổng quan: số liệu của các kênh',
+        plan: 'Lập kế hoạch: soạn, duyệt và lên lịch bài',
+      },
+    },
+    notifications: {
+      title: 'Thông báo',
+      description: 'Bài chờ duyệt, bài đăng lỗi, kết nối sắp hết hạn… đều báo ở đây.',
+    },
+    account: {
+      title: 'Tài khoản',
+      description: 'Hồ sơ, mật khẩu, ngôn ngữ và nút xem lại hướng dẫn này.',
+    },
+    summary: {
+      title: 'Tất cả nền tảng',
+      description: 'Số liệu gộp của mọi kênh để so sánh nhanh.',
+    },
+    platforms: {
+      title: 'Từng nền tảng',
+      description:
+        'Kết nối tài khoản và làm việc riêng với Facebook, TikTok. Số bên cạnh là số kênh đã kết nối.',
+    },
+    manage: {
+      title: 'Quản lý',
+      description: 'Bạn chỉ thấy mục mà vai trò của mình được dùng.',
+      points: {
+        reports: 'Báo cáo: xem và xuất số liệu',
+        members: 'Thành viên: mời và phân quyền',
+        settings: 'Cài đặt: thiết lập workspace',
+      },
+    },
+    collapse: {
+      title: 'Thu gọn thanh bên',
+      description: 'Thêm chỗ cho nội dung. Rê chuột vào để mở lại tạm thời.',
+    },
+    done: {
+      title: 'Sẵn sàng rồi!',
+      description: 'Bắt đầu với ba bước:',
+      points: {
+        platform: 'Chọn một nền tảng ở thanh bên',
+        connect: 'Kết nối tài khoản mạng xã hội',
+        plan: 'Lên kế hoạch cho bài đầu tiên',
+      },
+    },
+  },
   account: {
     menu: 'Menu tài khoản',
     profile: 'Trang cá nhân',

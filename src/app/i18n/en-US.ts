@@ -40,6 +40,79 @@ export const appEnUS = {
     home: 'SocialOps home',
     primaryNavigation: 'Primary navigation',
   },
+  tour: {
+    skip: 'Skip',
+    replay: 'Show the app tour',
+    stepLabel: 'Step {{current}} of {{total}}',
+    finish: "Let's go",
+    welcome: {
+      title: 'Welcome to SocialOps',
+      description: 'A quick look at what each part of the screen does.',
+      points: {
+        time: 'Under a minute',
+        replay: 'Replay it any time from the account menu',
+      },
+    },
+    menu: {
+      title: 'Menu',
+      description: 'Switch workspace and brand, and open every page of the app.',
+    },
+    workspace: {
+      title: 'Workspace',
+      description: "Your team's shared space. Click to switch or create a workspace.",
+    },
+    brand: {
+      title: 'Brand',
+      description: 'Every number you see belongs to the brand picked here.',
+    },
+    pages: {
+      title: 'Two main pages',
+      description: 'Each platform you pick in the sidebar has them.',
+      points: {
+        overview: "Overview: your channels' numbers",
+        plan: 'Planning: write, review and schedule posts',
+      },
+    },
+    notifications: {
+      title: 'Notifications',
+      description: 'Posts awaiting review, failed posts, expiring connections… all show up here.',
+    },
+    account: {
+      title: 'Account',
+      description: 'Profile, password, language and a way back to this tour.',
+    },
+    summary: {
+      title: 'All platforms',
+      description: 'Numbers from every channel together, for a quick comparison.',
+    },
+    platforms: {
+      title: 'Each platform',
+      description:
+        'Connect accounts and work on Facebook or TikTok alone. The number is how many channels are connected.',
+    },
+    manage: {
+      title: 'Manage',
+      description: 'You only see what your role can use.',
+      points: {
+        reports: 'Reports: view and export numbers',
+        members: 'Members: invite people and set roles',
+        settings: 'Settings: set up the workspace',
+      },
+    },
+    collapse: {
+      title: 'Collapse the sidebar',
+      description: 'More room for content. Hover over it to open it for a moment.',
+    },
+    done: {
+      title: "You're all set!",
+      description: 'Start in three steps:',
+      points: {
+        platform: 'Pick a platform in the sidebar',
+        connect: 'Connect a social account',
+        plan: 'Plan your first post',
+      },
+    },
+  },
   account: {
     menu: 'Account menu',
     profile: 'Personal profile',

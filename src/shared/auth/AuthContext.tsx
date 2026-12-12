@@ -8,6 +8,8 @@ export type AuthUser = {
   locale: 'vi' | 'en'
   avatarUrl: string | null
   brandOnboardingCompleted: boolean
+  /** False until a new account has finished or skipped the walk-through of the app's layout. */
+  appTourCompleted: boolean
   /** False for accounts that only sign in with Google. */
   hasPassword: boolean
 }

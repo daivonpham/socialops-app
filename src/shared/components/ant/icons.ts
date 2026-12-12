@@ -13,6 +13,7 @@ export {
   SettingOutlined as IconSettings,
   TeamOutlined as IconMembers,
   UserOutlined as IconProfile,
+  QuestionCircleOutlined as IconHelp,
   SearchOutlined as IconSearch,
   PlusOutlined as IconPlus,
   CheckOutlined as IconCheck,

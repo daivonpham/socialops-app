@@ -13,6 +13,7 @@ export const testUser: AuthUser = {
   locale: 'en',
   avatarUrl: null,
   brandOnboardingCompleted: true,
+  appTourCompleted: true,
   hasPassword: true,
 }
 

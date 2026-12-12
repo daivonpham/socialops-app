@@ -6,6 +6,7 @@ import { BrandOnboardingModal } from '@/features/brands/components/BrandOnboardi
 import { useActiveWorkspace } from '@/shared/scope'
 import { motion } from '@/shared/styles/tokens'
 import { Button, Drawer, IconSidebarCollapse, IconSidebarExpand } from '@/shared/ui'
+import { AppTour, useAppTour } from './AppTour'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 
@@ -19,6 +20,7 @@ export default function AdminLayout() {
   const { workspaceId } = useActiveWorkspace()
   const desktopSidebarExpanded = desktopSidebarOpen || desktopSidebarHover
   const hoverCloseTimer = useRef<number | null>(null)
+  const tour = useAppTour()
 
   const openDesktopPreview = () => {
     if (hoverCloseTimer.current !== null) {
@@ -41,6 +43,13 @@ export default function AdminLayout() {
     setMobileNavOpen(false)
   }, [location.pathname])
 
+  // The tour points at the sidebar's items, so it needs them shown with their names.
+  useEffect(() => {
+    if (!tour.open) return
+    setDesktopSidebarOpen(true)
+    setMobileNavOpen(false)
+  }, [tour.open])
+
   useEffect(() => {
     return () => {
       if (hoverCloseTimer.current !== null) window.clearTimeout(hoverCloseTimer.current)
@@ -50,11 +59,13 @@ export default function AdminLayout() {
   return (
     <div className="flex h-screen flex-col bg-bg-surface text-text-primary">
       <BrandOnboardingModal workspaceId={workspaceId} />
+      <AppTour open={tour.open} onClose={tour.close} />
       <TopBar
         onOpenSidebar={() => setMobileNavOpen(true)}
         desktopSidebarExpanded={desktopSidebarExpanded}
         onPreviewOpen={openDesktopPreview}
         onPreviewClose={closeDesktopPreview}
+        onStartTour={tour.start}
       />
       <div className="flex min-h-0 flex-1">
         {/* Kept beside the content from 1024px; narrower screens open it as a drawer (§55). */}
@@ -66,6 +77,7 @@ export default function AdminLayout() {
           />
           {/* Outside the sidebar hover target so the control never fights preview open/close. */}
           <div
+            data-tour="collapse"
             className={
               'shrink-0 border-e border-border-subtle bg-bg-surface transition-[width,padding] duration-drawer ease-standard ' +
               (desktopSidebarExpanded ? 'w-sidebar px-3 pb-3' : 'w-sidebar-collapsed px-2 pb-2')

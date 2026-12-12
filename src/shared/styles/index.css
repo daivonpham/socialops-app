@@ -537,6 +537,40 @@
     animation-delay: 0.3s;
   }
 
+  /* Guided tour: a compact card beside the lit-up element, or a centred card for the opening
+     and closing steps. */
+  .app-tour.ant-tour {
+    width: min(420px, calc(100vw - 32px));
+  }
+
+  .app-tour.app-tour--centred.ant-tour {
+    width: min(460px, calc(100vw - 32px));
+  }
+
+  .app-tour .ant-tour-inner {
+    @apply rounded-xl shadow-lg;
+  }
+
+  .app-tour .ant-tour-header {
+    @apply px-5 pt-5 pb-2;
+  }
+
+  .app-tour .ant-tour-description {
+    @apply px-5 text-body-sm text-text-secondary;
+  }
+
+  .app-tour--centred .ant-tour-description {
+    @apply text-center;
+  }
+
+  .app-tour .ant-tour-footer {
+    @apply items-center gap-3 px-5 pt-5 pb-4;
+  }
+
+  .app-tour .ant-tour-close {
+    @apply end-3 top-3;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .ai-typing-dot {
       animation: none !important;

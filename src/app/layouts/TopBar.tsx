@@ -10,6 +10,7 @@ import {
   Avatar,
   Button,
   Dropdown,
+  IconHelp,
   IconMenu,
   IconProfile,
   IconSignOut,
@@ -34,11 +35,14 @@ export function TopBar({
   desktopSidebarExpanded = true,
   onPreviewOpen,
   onPreviewClose,
+  onStartTour,
 }: {
   onOpenSidebar?: () => void
   desktopSidebarExpanded?: boolean
   onPreviewOpen?: () => void
   onPreviewClose?: () => void
+  /** Opens the walk-through of the bar and sidebar again. */
+  onStartTour?: () => void
 }) {
   const { t } = useTranslation('app')
   const overviewMatch = useMatch(ROUTES.PLATFORM_OVERVIEW)
@@ -77,17 +81,18 @@ export function TopBar({
           onMouseLeave={onPreviewClose}
         >
           {onOpenSidebar ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={t('topbar.openNavigation')}
-              className="lg:hidden"
-              onClick={onOpenSidebar}
-            >
-              <span className="flex items-center">
-                <IconMenu aria-hidden className="text-icon-md text-text-secondary" />
-              </span>
-            </Button>
+            <span data-tour="menu" className="flex lg:hidden">
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t('topbar.openNavigation')}
+                onClick={onOpenSidebar}
+              >
+                <span className="flex items-center">
+                  <IconMenu aria-hidden className="text-icon-md text-text-secondary" />
+                </span>
+              </Button>
+            </span>
           ) : null}
           <Link
             to={ROUTES.ROOT}
@@ -96,24 +101,30 @@ export function TopBar({
           >
             <Logo size="sm" />
           </Link>
-          <div className={desktopSidebarExpanded ? 'hidden min-w-0 flex-1 lg:block' : 'hidden'}>
+          <div
+            data-tour="workspace"
+            className={desktopSidebarExpanded ? 'hidden min-w-0 flex-1 lg:block' : 'hidden'}
+          >
             <WorkspaceSwitcher />
           </div>
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-2 px-4 py-2 md:gap-3 md:px-5">
-          <div className="hidden min-w-0 md:block">
+          <div data-tour="brand" className="hidden min-w-0 md:block">
             <BrandSwitcher />
           </div>
           <div className="flex-1" />
           <nav
             aria-label={t('topbar.primaryNavigation')}
+            data-tour="pages"
             className="hidden items-center gap-1 lg:flex"
           >
             {platformNav}
           </nav>
-          <NotificationBell />
-          <AccountMenu />
+          <span data-tour="notifications" className="flex">
+            <NotificationBell />
+          </span>
+          <AccountMenu onStartTour={onStartTour} />
         </div>
         <TopLoadingBar label={t('topbar.loading')} />
       </header>
@@ -122,6 +133,7 @@ export function TopBar({
       {activePlatform ? (
         <nav
           aria-label={t('topbar.primaryNavigation')}
+          data-tour="pages"
           className="flex shrink-0 items-center gap-1 border-b border-border-subtle bg-bg-surface px-4 py-1 md:px-5 lg:hidden"
         >
           {platformNav}
@@ -136,7 +148,7 @@ function NotificationBell() {
   return <NotificationsBell onOpen={(value) => void open(value)} />
 }
 
-function AccountMenu() {
+function AccountMenu({ onStartTour }: { onStartTour?: () => void }) {
   const { t } = useTranslation('app')
   const { locale, items: localeItems, selectLocale } = useLocaleMenu()
   const { signOut, user } = useAuth()
@@ -145,6 +157,10 @@ function AccountMenu() {
   const selectItem = (key: string) => {
     if (key === 'profile') {
       navigate(ROUTES.PROFILE)
+      return
+    }
+    if (key === 'tour') {
+      onStartTour?.()
       return
     }
     if (key === 'sign-out') {
@@ -161,6 +177,7 @@ function AccountMenu() {
       onSelect={selectItem}
       items={[
         { key: 'profile', label: t('account.profile'), icon: <IconProfile /> },
+        ...(onStartTour ? [{ key: 'tour', label: t('tour.replay'), icon: <IconHelp /> }] : []),
         { type: 'divider' },
         ...localeItems,
         { type: 'divider' },
@@ -171,6 +188,7 @@ function AccountMenu() {
       <button
         type="button"
         aria-label={t('account.menu')}
+        data-tour="account"
         className="rounded-full outline-none focus-visible:focus-ring"
       >
         <Avatar

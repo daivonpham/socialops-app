@@ -68,20 +68,24 @@ export function Sidebar({
         </>
       ) : null}
 
-      {collapsed ? null : (
-        <SectionLabel className="px-3 pb-1 pt-2">{t('sections.summary')}</SectionLabel>
-      )}
-      {summaryNav.filter(canSee).map((entry) => renderEntry(entry, collapsed, t(entry.labelKey)))}
+      <div data-tour={inDrawer ? undefined : 'summary'} className="flex flex-col gap-1">
+        {collapsed ? null : (
+          <SectionLabel className="px-3 pb-1 pt-2">{t('sections.summary')}</SectionLabel>
+        )}
+        {summaryNav.filter(canSee).map((entry) => renderEntry(entry, collapsed, t(entry.labelKey)))}
+      </div>
 
       <Divider className={collapsed ? 'my-1' : 'my-2'} />
 
-      {collapsed ? null : (
-        <SectionLabel className="px-3 pb-1 pt-2">{t('sections.platforms')}</SectionLabel>
-      )}
-      <PlatformNavList
-        collapsed={collapsed}
-        getHref={(platform) => generatePath(platformPath, { platform })}
-      />
+      <div data-tour={inDrawer ? undefined : 'platforms'} className="flex flex-col gap-1">
+        {collapsed ? null : (
+          <SectionLabel className="px-3 pb-1 pt-2">{t('sections.platforms')}</SectionLabel>
+        )}
+        <PlatformNavList
+          collapsed={collapsed}
+          getHref={(platform) => generatePath(platformPath, { platform })}
+        />
+      </div>
 
       <Divider className={collapsed ? 'my-1' : 'my-2'} />
 
@@ -90,7 +94,9 @@ export function Sidebar({
           <Spin size="sm" />
         </div>
       ) : (
-        mainNav.filter(canSee).map((entry) => renderEntry(entry, collapsed, t(entry.labelKey)))
+        <div data-tour={inDrawer ? undefined : 'manage'} className="flex flex-col gap-1">
+          {mainNav.filter(canSee).map((entry) => renderEntry(entry, collapsed, t(entry.labelKey)))}
+        </div>
       )}
     </aside>
   )
