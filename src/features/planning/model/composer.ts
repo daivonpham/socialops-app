@@ -59,6 +59,10 @@ export type ComposerAiSuggestion = {
   generalCaption?: string
   /** A missing type is an image, as suggestions were before videos. */
   images: Array<{ id: string; url: string; name: string; type?: 'image' | 'video' }>
+  /** The kind of post the AI made, when it chose one. */
+  format?: string | null
+  /** When the request asked the post to go out, as `YYYY-MM-DDTHH:mm` local time. */
+  scheduledAt?: string
 }
 
 /**
@@ -76,9 +80,17 @@ export function createComposerDraftFromAiSuggestion(
   const caption = captions[0] ?? toPlainCaption(suggestion.generalCaption ?? '')
   const perAccount = targetIds.length > 1 && captions.some((text) => text !== caption)
   const platform = suggestion.platform ?? 'facebook'
+  const format = suggestion.format?.startsWith(`${platform}_`)
+    ? (suggestion.format as PlanningComposerDraft['postType'])
+    : null
   return {
     ...createComposerDraft(platform),
-    ...(platform === 'tiktok'
+    ...(suggestion.scheduledAt
+      ? { publishMode: 'schedule' as const, scheduledAt: suggestion.scheduledAt }
+      : {}),
+    ...(format
+      ? { postType: format }
+      : platform === 'tiktok'
       ? {
           postType:
             suggestion.images.length && suggestion.images.every((item) => item.type !== 'video')

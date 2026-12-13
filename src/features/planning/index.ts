@@ -10,3 +10,4 @@ export {
   type TikTokPreviewFacts,
   type TikTokPreviewLabels,
 } from './components/preview/TikTokPostPreview'
+export { getPlanningCreatePath, getPlanningEditPath } from './config/planning.routes'

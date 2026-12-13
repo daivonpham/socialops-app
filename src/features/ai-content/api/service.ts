@@ -11,6 +11,7 @@ import type {
   AiProfileSuggestion,
   ConfirmAiOnboardingInput,
   AiPostIntent,
+  AiTikTokChoices,
   AiStreamMessage,
   AiTemplateOption,
   BrandAiProfile,
@@ -113,6 +114,28 @@ export async function followUpAiGeneration({
   ).data.data
 }
 
+/**
+ * "Let the AI fix it" on a post that broke the rules of its kind: made again of the same kind, for
+ * the same accounts, files and time; in a split request it takes the old post's place.
+ */
+export async function remakeAiPost({
+  brandId,
+  generationId,
+  idempotencyKey,
+}: {
+  brandId: string
+  generationId: string
+  idempotencyKey: string
+}) {
+  return (
+    await apiClient.post<CommonApiResponse<AiGenerationStarted>>(
+      `${base(brandId)}/generations/${generationId}/remake`,
+      {},
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    )
+  ).data.data
+}
+
 /** "Stop": ends a turn still queued or running; it is not charged. */
 export async function stopAiGeneration({
   brandId,
@@ -143,17 +166,28 @@ export async function postAiSuggestion({
   generationId,
   intent,
   socialAccountIds,
+  scheduledAt,
+  tiktok,
 }: {
   brandId: string
   generationId: string
   intent: AiPostIntent
   /** Only for a suggestion made without Pages. */
   socialAccountIds?: string[]
+  /** When a scheduled post goes out, as an ISO time. */
+  scheduledAt?: string
+  /** Required for a TikTok post. */
+  tiktok?: AiTikTokChoices
 }) {
   return (
     await apiClient.post<CommonApiResponse<{ contentId: string }>>(
       `${base(brandId)}/generations/${generationId}/post`,
-      { intent, ...(socialAccountIds ? { socialAccountIds } : {}) },
+      {
+        intent,
+        ...(socialAccountIds ? { socialAccountIds } : {}),
+        ...(scheduledAt ? { scheduledAt } : {}),
+        ...(tiktok ? { tiktok } : {}),
+      },
     )
   ).data.data
 }

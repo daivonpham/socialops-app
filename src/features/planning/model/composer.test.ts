@@ -147,6 +147,38 @@ describe('per-account captions', () => {
     ).toBe('tiktok_video')
   })
 
+  it('keeps the kind of post and the time the AI was asked for', () => {
+    const made = createComposerDraftFromAiSuggestion(
+      {
+        platform: 'facebook',
+        socialAccountIds: ['page-a'],
+        captions: { 'page-a': 'Hi' },
+        images: [{ id: 'img-1', url: 'https://files.test/1', name: 'ai-1' }],
+        format: 'facebook_story',
+        scheduledAt: '2026-12-19T09:00',
+      },
+      ['page-a'],
+    )
+    expect(made).toMatchObject({
+      postType: 'facebook_story',
+      publishMode: 'schedule',
+      scheduledAt: '2026-12-19T09:00',
+    })
+    // A kind of another network is not taken.
+    expect(
+      createComposerDraftFromAiSuggestion(
+        {
+          platform: 'facebook',
+          socialAccountIds: ['page-a'],
+          captions: {},
+          images: [],
+          format: 'tiktok_photo',
+        },
+        ['page-a'],
+      ),
+    ).toMatchObject({ postType: 'facebook_feed', publishMode: 'publish_now' })
+  })
+
   it('fills a video post from an AI suggestion with a video', () => {
     const images = [
       { id: 'vid-1', url: 'https://files.test/v', name: 'ai-video', type: 'video' as const },

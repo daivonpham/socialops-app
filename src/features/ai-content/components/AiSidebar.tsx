@@ -1,29 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Avatar,
   Button,
   ConfirmDialog,
   Dropdown,
-  Form,
   IconChat,
   IconCheck,
-  IconChevronDown,
-  IconChevronRight,
   IconCompose,
   IconEllipsis,
   IconInfo,
-  IconLayers,
   IconPanelLeftClose,
   IconPanelLeftOpen,
   IconPencil,
-  IconPlus,
   IconSearch,
-  IconSendLine,
-  IconSliders,
+  IconSettingsOutline,
   IconTrash,
   Input,
-  Switch,
   Tooltip,
   useToast,
 } from '@/shared/ui'
@@ -35,333 +27,41 @@ import {
   useRenameAiConversation,
   type AiAvailability,
   type AiConversationSummary,
-  type AiPlatform,
 } from '../api'
 import { AiCreditsMeter, AiCreditsRail } from './AiCreditsMeter'
 import { AiMark } from './AiMark'
-import { PageCheckList } from './PageCheckList'
 
 type Pages = AiAvailability['pages']
 /** Chats active this many days ago or later are "Recent"; older ones "Earlier". */
 const RECENT_DAYS = 7
 /** Chats shown as icons on the collapsed rail. */
 const RAIL_CHATS = 6
-const AVATARS_SHOWN = 3
 
-const rowButton =
-  'flex h-[40px] w-full items-center gap-3 rounded-xl border border-border-subtle bg-bg-surface/80 px-3 text-start shadow-xs transition-colors hover:border-ai-300 hover:bg-bg-surface focus-visible:focus-ring'
 const railButton =
   'flex size-[40px] items-center justify-center rounded-lg text-icon-md transition-colors hover:bg-bg-surface hover:text-ai-600 focus-visible:focus-ring'
 const railNeutral = railButton + ' text-text-secondary'
 const railAi = railButton + ' text-ai-600'
 
-/** Page avatars overlapping, with "+n" for the ones not shown. */
-function AvatarStack({ pages, size = 'sm' }: { pages: Pages; size?: 'xs' | 'sm' }) {
-  const shown = pages.slice(0, AVATARS_SHOWN)
-  const rest = pages.length - shown.length
-  const overlap = size === 'xs' ? '-ms-[6px]' : '-ms-2'
+/** ⚙ in the header: the Brand profile and how the AI posts. A dot asks for a profile. */
+function SettingsButton({ hasProfile, onOpen }: { hasProfile: boolean; onOpen: () => void }) {
+  const { t } = useTranslation('aiContent')
   return (
-    <span aria-hidden className="flex shrink-0 items-center">
-      {shown.map((page, index) => (
-        <span
-          key={page.id}
-          className={'rounded-full ring-2 ring-bg-surface ' + (index ? overlap : '')}
-        >
-          <Avatar
-            name={page.name}
-            src={page.avatarUrl}
-            size={size}
-            fallbackClassName="text-caption"
-          />
-        </span>
-      ))}
-      {rest > 0 ? (
-        <span
-          className={
-            overlap +
-            ' flex items-center justify-center rounded-full bg-ai-100 text-label-sm text-ai-700 ring-2 ring-bg-surface ' +
-            (size === 'xs' ? 'size-6' : 'size-8')
-          }
-        >
-          +{rest}
-        </span>
-      ) : null}
-    </span>
-  )
-}
-
-/** A menu row that opens its items right below it, like a tree. */
-function MenuSection({
-  open,
-  onToggle,
-  label,
-  header,
-  children,
-}: {
-  open: boolean
-  onToggle: () => void
-  /** What the row is, for screen readers, when `header` shows something else. */
-  label?: string
-  header: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-border-subtle bg-bg-surface/80 shadow-xs">
+    <Tooltip title={t('settings.title')}>
       <button
         type="button"
-        aria-expanded={open}
-        aria-label={label}
-        onClick={onToggle}
-        className="flex h-[40px] w-full items-center gap-3 px-3 text-start transition-colors hover:bg-bg-surface focus-visible:focus-ring"
+        aria-label={hasProfile ? t('settings.title') : t('settings.titleNeedsProfile')}
+        onClick={onOpen}
+        className="relative flex size-[32px] items-center justify-center rounded-lg text-icon-md text-text-secondary transition-colors hover:bg-bg-surface hover:text-ai-600 focus-visible:focus-ring"
       >
-        {header}
-        <IconChevronDown
-          aria-hidden
-          className={
-            'shrink-0 text-caption text-text-tertiary transition-transform duration-fast ' +
-            (open ? 'rotate-180' : '')
-          }
-        />
-      </button>
-      {open ? (
-        <div className="border-t border-border-subtle bg-bg-surface-subtle p-1">{children}</div>
-      ) : null}
-    </div>
-  )
-}
-
-/** The Pages to post to, checked in a list under the Pages row. */
-/** The Page list of the sidebar, reading and changing the Form. */
-function PageList({ pages }: { pages: Pages }) {
-  const form = Form.useFormInstance()
-  const value: string[] = Form.useWatch('pageIds', form) ?? []
-  return (
-    <PageCheckList
-      pages={pages}
-      value={value}
-      onChange={(next) => form.setFieldValue('pageIds', next)}
-    />
-  )
-}
-
-/**
- * The Pages row, a Form control. One Page is simply used; with several, picked Pages show as
- * overlapping avatars and their names, and the list opens under the row.
- */
-function PageSelector({
-  pages,
-  compact,
-  open,
-  onToggle,
-  value = [],
-}: {
-  pages: Pages
-  compact: boolean
-  open: boolean
-  /** Opens or closes the list; on the collapsed rail, opens the column on it. */
-  onToggle: () => void
-  /** From the Form; the list changes it. */
-  value?: string[]
-}) {
-  const { t } = useTranslation('aiContent')
-  const single = pages.length === 1
-  const selected = pages.filter((page) => value.includes(page.id))
-  const label = selected.length
-    ? selected.map((page) => page.name).join(', ')
-    : t('sidebar.pickPages')
-
-  if (single) {
-    const page = pages[0]!
-    return compact ? (
-      <Tooltip title={page.name} placement="right">
-        <span className="flex size-[40px] items-center justify-center">
-          <Avatar name={page.name} src={page.avatarUrl} size="sm" />
-        </span>
-      </Tooltip>
-    ) : (
-      <div className="flex h-[40px] items-center gap-3 rounded-xl border border-border-subtle bg-bg-surface/80 px-3 shadow-xs">
-        <Avatar name={page.name} src={page.avatarUrl} size="xs" fallbackClassName="text-caption" />
-        <span className="min-w-0 flex-1 truncate text-label-md text-text-primary">{page.name}</span>
-      </div>
-    )
-  }
-
-  if (compact)
-    return (
-      <Tooltip title={label} placement="right">
-        <button
-          type="button"
-          aria-label={t('sidebar.pagesLabel', { pages: label })}
-          onClick={onToggle}
-          className={railAi}
-        >
-          {selected.length ? (
-            <AvatarStack pages={selected.slice(0, 1)} />
-          ) : (
-            <IconPlus aria-hidden />
-          )}
-        </button>
-      </Tooltip>
-    )
-
-  return (
-    <MenuSection
-      open={open}
-      onToggle={onToggle}
-      label={t('sidebar.pagesLabel', { pages: label })}
-      header={
-        <>
-          {selected.length ? (
-            <AvatarStack pages={selected} size="xs" />
-          ) : (
-            <span
-              aria-hidden
-              className="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-ai-300 text-icon-sm text-ai-600"
-            >
-              <IconPlus />
-            </span>
-          )}
+        <IconSettingsOutline aria-hidden />
+        {hasProfile ? null : (
           <span
-            className={
-              'min-w-0 flex-1 truncate text-label-md ' +
-              (selected.length ? 'text-text-primary' : 'text-ai-700')
-            }
-          >
-            {label}
-          </span>
-        </>
-      }
-    >
-      <PageList pages={pages} />
-    </MenuSection>
-  )
-}
-
-function OptionSwitch({
-  name,
-  icon,
-  label,
-  hint,
-  disabled = false,
-}: {
-  name: 'autoSubmit'
-  icon: ReactNode
-  label: string
-  /** Why the switch is off. */
-  hint?: string | undefined
-  disabled?: boolean
-}) {
-  return (
-    <label
-      className={
-        'flex min-h-[44px] items-center gap-3 rounded-lg py-2 ps-4 pe-3 ' +
-        (disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-bg-surface')
-      }
-    >
-      <span aria-hidden className="shrink-0 text-icon-sm text-ai-600">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-body-sm text-text-primary">{label}</span>
-        {hint ? <span className="block text-caption text-text-tertiary">{hint}</span> : null}
-      </span>
-      <Form.Item name={name} valuePropName="checked" noStyle>
-        <Switch tone="ai" size="small" disabled={disabled} />
-      </Form.Item>
-    </label>
-  )
-}
-
-/** "Post options": the switches, under their row. */
-function OptionsMenu({
-  compact,
-  open,
-  onToggle,
-  platform,
-}: {
-  compact: boolean
-  open: boolean
-  onToggle: () => void
-  platform: AiPlatform
-}) {
-  const { t } = useTranslation('aiContent')
-  const form = Form.useFormInstance()
-  const pageIds: string[] = Form.useWatch('pageIds', form) ?? []
-  // Sending for approval makes the post at once, and a post needs its Pages.
-  const noPages = pageIds.length === 0
-  if (compact)
-    return (
-      <Tooltip title={t('sidebar.options')} placement="right">
-        <button
-          type="button"
-          aria-label={t('sidebar.options')}
-          onClick={onToggle}
-          className={railAi}
-        >
-          <IconSliders aria-hidden />
-        </button>
-      </Tooltip>
-    )
-  return (
-    <MenuSection
-      open={open}
-      onToggle={onToggle}
-      header={
-        <>
-          <IconSliders aria-hidden className="shrink-0 text-icon-md text-ai-500" />
-          <span className="min-w-0 flex-1 truncate text-label-md text-text-primary">
-            {t('sidebar.options')}
-          </span>
-        </>
-      }
-    >
-      <OptionSwitch
-        name="autoSubmit"
-        icon={<IconSendLine />}
-        label={t('form.autoSubmit')}
-        hint={
-          // TikTok wants who can see the post and its interactions chosen on the post screen.
-          platform === 'tiktok'
-            ? t('form.autoSubmitTikTok')
-            : noPages
-              ? t('form.autoSubmitNeedsPage')
-              : undefined
-        }
-        disabled={noPages || platform === 'tiktok'}
-      />
-    </MenuSection>
-  )
-}
-
-function ProfileButton({
-  hasProfile,
-  compact,
-  onOpen,
-}: {
-  hasProfile: boolean
-  compact: boolean
-  onOpen: () => void
-}) {
-  const { t } = useTranslation('aiContent')
-  const label = t(hasProfile ? 'profile.edit' : 'profile.setUp')
-  // Without a profile, a purple dot marks it as worth doing.
-  const dot = hasProfile ? null : (
-    <span aria-hidden className="size-2 shrink-0 rounded-full bg-ai-500" />
-  )
-  return compact ? (
-    <Tooltip title={label} placement="right">
-      <button type="button" aria-label={label} onClick={onOpen} className={railAi + ' relative'}>
-        <IconLayers aria-hidden />
-        {dot ? <span className="absolute end-[6px] top-[6px] flex">{dot}</span> : null}
+            aria-hidden
+            className="absolute end-[4px] top-[4px] size-2 rounded-full bg-ai-500"
+          />
+        )}
       </button>
     </Tooltip>
-  ) : (
-    <button type="button" onClick={onOpen} className={rowButton}>
-      <IconLayers aria-hidden className="shrink-0 text-icon-md text-ai-500" />
-      <span className="min-w-0 flex-1 truncate text-label-md text-text-primary">{label}</span>
-      {dot}
-      <IconChevronRight aria-hidden className="shrink-0 text-caption text-text-tertiary" />
-    </button>
   )
 }
 
@@ -371,25 +71,23 @@ function ProfileButton({
  */
 function GettingStarted({
   hasProfile,
-  singlePage,
+  pagesPicked,
   historyDays,
   onProfile,
   onPages,
   onRequest,
 }: {
   hasProfile: boolean
-  singlePage: boolean
+  pagesPicked: boolean
   historyDays: number
   onProfile: () => void
   onPages: () => void
   onRequest: () => void
 }) {
   const { t } = useTranslation('aiContent')
-  const form = Form.useFormInstance()
-  const pageIds: string[] = Form.useWatch('pageIds', form) ?? []
   const steps = [
     { key: 'profile', done: hasProfile, onClick: onProfile },
-    { key: 'pages', done: singlePage || pageIds.length > 0, onClick: onPages },
+    { key: 'pages', done: pagesPicked, onClick: onPages },
     { key: 'request', done: false, onClick: onRequest },
   ] as const
   return (
@@ -898,13 +596,13 @@ function ChatList({
 }
 
 /**
- * The left column: new chat, the chat history, then the Pages, post options and Brand profile.
+ * The left column: the chat history and credits, with ⚙ for the Brand profile and posting.
  * Collapsed, it keeps icons only, each with a tooltip.
  */
 export function AiSidebar({
   brandId,
-  platform,
   pages,
+  pageIds,
   hasProfile,
   historyDays,
   credits,
@@ -915,15 +613,17 @@ export function AiSidebar({
   onPick,
   onNew,
   onDeleted,
-  onOpenProfile,
+  onOpenSettings,
+  onPickPages,
   onStartTyping,
   phoneOpen = false,
   searchRequest = 0,
   waiting,
 }: {
   brandId: string
-  platform: AiPlatform
   pages: Pages
+  /** The accounts ticked in the composer, for the first-run steps. */
+  pageIds: string[]
   hasProfile: boolean
   historyDays: number
   credits: Pick<AiAvailability, 'creditsRemaining' | 'creditsTotal' | 'creditsResetAt'>
@@ -937,7 +637,10 @@ export function AiSidebar({
   onDeleted: (id: string) => void
   /** On a phone the column covers the chat while open, and is hidden otherwise. */
   phoneOpen?: boolean
-  onOpenProfile: () => void
+  /** ⚙: the Brand profile and how the AI posts. */
+  onOpenSettings: (tab?: 'profile' | 'posting') => void
+  /** Opens the account list over the composer. */
+  onPickPages: () => void
   /** Puts the cursor in the composer. */
   onStartTyping: () => void
   /** Goes up each time Ctrl/Cmd+K asks for the chat search. */
@@ -967,34 +670,6 @@ export function AiSidebar({
       ),
     ]
   }, [waiting, conversations.data])
-  // One row open at a time, so the chat history keeps its room. Both start closed.
-  const [openRow, setOpenRow] = useState<'pages' | 'options' | null>(null)
-  // On the collapsed rail a row's icon opens the column with that row open.
-  const toggleRow = (row: 'pages' | 'options') => () => {
-    if (collapsed) {
-      setOpenRow(row)
-      onToggle()
-    } else setOpenRow((open) => (open === row ? null : row))
-  }
-  const pagesField = (
-    <Form.Item name="pageIds" noStyle>
-      <PageSelector
-        pages={pages}
-        compact={collapsed}
-        open={openRow === 'pages'}
-        onToggle={toggleRow('pages')}
-      />
-    </Form.Item>
-  )
-  const optionsField = (
-    <OptionsMenu
-      compact={collapsed}
-      open={openRow === 'options'}
-      onToggle={toggleRow('options')}
-      platform={platform}
-    />
-  )
-
   if (collapsed)
     return (
       <aside
@@ -1040,9 +715,7 @@ export function AiSidebar({
           ))}
         </ul>
         <div className="mt-auto grid justify-items-center gap-2 border-t border-ai-100 pt-3">
-          {pagesField}
-          {optionsField}
-          <ProfileButton hasProfile={hasProfile} compact onOpen={onOpenProfile} />
+          <SettingsButton hasProfile={hasProfile} onOpen={() => onOpenSettings()} />
           <AiCreditsRail {...credits} />
         </div>
       </aside>
@@ -1061,6 +734,7 @@ export function AiSidebar({
           <AiMark className="w-[28px]" />
           {t('modal.title')}
         </h2>
+        <SettingsButton hasProfile={hasProfile} onOpen={() => onOpenSettings()} />
         <Tooltip title={t('sidebar.collapse')}>
           <button
             type="button"
@@ -1086,10 +760,10 @@ export function AiSidebar({
       ) : chats.length === 0 ? (
         <GettingStarted
           hasProfile={hasProfile}
-          singlePage={pages.length === 1}
+          pagesPicked={pages.length === 1 || pageIds.length > 0}
           historyDays={historyDays}
-          onProfile={onOpenProfile}
-          onPages={() => setOpenRow('pages')}
+          onProfile={() => onOpenSettings('profile')}
+          onPages={onPickPages}
           onRequest={onStartTyping}
         />
       ) : (
@@ -1106,9 +780,6 @@ export function AiSidebar({
       )}
 
       <div className="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-2 border-t border-ai-100 pt-4">
-        {pagesField}
-        {optionsField}
-        <ProfileButton hasProfile={hasProfile} compact={false} onOpen={onOpenProfile} />
         <AiCreditsMeter {...credits} />
       </div>
     </aside>

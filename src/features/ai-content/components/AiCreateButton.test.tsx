@@ -137,9 +137,11 @@ async function openDialog(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole('dialog')
 }
 
-/** Opens the Pages row, which starts folded, and ticks a Page. */
+/** Opens the account list over the composer and ticks a Page. */
 async function pickPage(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(await screen.findByRole('button', { name: /Post to:/ }))
+  await user.click(
+    await screen.findByRole('button', { name: /Choose accounts to post to|Add accounts/ }),
+  )
   await user.click(await screen.findByRole('checkbox', { name }))
 }
 
@@ -212,6 +214,7 @@ describe('AiCreateButton', () => {
       socialAccountIds: ['page-a'],
       captions: { 'page-a': 'Cold brew is here', 'page-b': 'Cold brew for B' },
       images: [{ id: 'img-1', name: 'ai-1', url: 'https://files.test/ai-1', type: 'image' }],
+      format: null,
     })
   }, 10000)
 
@@ -347,20 +350,137 @@ describe('AiCreateButton', () => {
     mockApi()
     const { user } = renderButton()
     let dialog = await openDialog(user)
-    // With Pages already chosen, their row starts folded and names them.
-    await user.click(await within(dialog).findByRole('button', { name: /Post to: Page B$/ }))
-    expect(screen.getByRole('checkbox', { name: 'Page B' })).toBeChecked()
+    // With Pages already chosen, they show as chips over the composer.
+    const chips = await within(dialog).findByRole('group', { name: 'Post to' })
+    expect(within(chips).getByText('Page B')).toBeInTheDocument()
+    expect(within(chips).queryByText('Page A')).not.toBeInTheDocument()
+    await user.click(within(chips).getByRole('button', { name: 'Add accounts' }))
+    expect(await screen.findByRole('checkbox', { name: 'Page B' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Page A' })).not.toBeChecked()
 
     await user.click(screen.getByRole('checkbox', { name: 'Page A' }))
     await user.click(within(dialog).getByRole('button', { name: /close/i }))
     dialog = await openDialog(user)
-    expect(
-      await within(dialog).findByRole('button', { name: /Post to: Page A, Page B$/ }),
-    ).toBeInTheDocument()
+    const reopened = await within(dialog).findByRole('group', { name: 'Post to' })
+    expect(within(reopened).getByText('Page A')).toBeInTheDocument()
+    expect(within(reopened).getByText('Page B')).toBeInTheDocument()
     expect(
       JSON.parse(window.localStorage.getItem('socialops.ai-pages.user-1.brand-1') ?? '[]'),
     ).toEqual(['page-b', 'page-a'])
+  })
+
+  it('asks once for accounts on two networks, and keeps both when one is ticked', async () => {
+    mockApi({
+      pages: [
+        { id: 'page-a', name: 'Page A', platform: 'facebook' },
+        { id: 'tt-1', name: 'TikTok One', platform: 'tiktok' },
+      ],
+    })
+    let body: unknown
+    server.use(
+      http.post('*/brands/brand-1/ai/generations', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json(
+          { data: { id: 'gen-1', conversationId: 'conv-1' } },
+          { status: 201 },
+        )
+      }),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    await user.type(within(dialog).getByLabelText('What do you want to post about?'), 'Khai trương')
+    // The only Facebook Page is already chosen; a TikTok account joins it.
+    await pickPage(user, 'TikTok One')
+    expect(screen.getByRole('checkbox', { name: 'Page A' })).toBeChecked()
+    const chips = within(dialog).getByRole('group', { name: 'Post to' })
+    expect(within(chips).getByText('Page A')).toBeInTheDocument()
+    expect(within(chips).getByText('TikTok One')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /Create post/ }))
+    // No network is named: the AI makes a post for each.
+    await waitFor(() =>
+      expect(body).toEqual({
+        socialAccountIds: ['page-a', 'tt-1'],
+        brief: { topic: 'Khai trương' },
+        autoSubmit: false,
+      }),
+    )
+  })
+
+  it('shows a request split into posts as a tab per post, posting all of them in one tap', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    const facebook = turn({ id: 'post-fb', kind: 'post', format: 'facebook_feed' })
+    const tiktok = turn({
+      id: 'post-tt',
+      kind: 'post',
+      platform: 'tiktok',
+      socialAccountIds: ['tt-1'],
+      format: 'tiktok_photo',
+      suggestion: { captions: { 'tt-1': 'Khai trương rồi!' }, images: [] },
+    })
+    mockApi(
+      {
+        pages: [
+          { id: 'page-a', name: 'Page A', platform: 'facebook' },
+          { id: 'tt-1', name: 'TikTok One', platform: 'tiktok' },
+        ],
+        canPublishDirect: false,
+      },
+      () =>
+        chat([
+          turn({
+            socialAccountIds: ['page-a', 'tt-1'],
+            suggestion: null,
+            posts: [facebook, tiktok],
+          }),
+        ]),
+    )
+    const posted: Array<{ id: string; body: unknown }> = []
+    server.use(
+      http.get('*/brands/brand-1/tiktok/creator-info', () =>
+        HttpResponse.json({
+          data: {
+            accountId: 'tt-1',
+            privacyLevelOptions: ['SELF_ONLY'],
+            commentDisabled: false,
+            duetDisabled: false,
+            stitchDisabled: false,
+            maxVideoPostDurationSec: 600,
+            canUploadDrafts: true,
+          },
+        }),
+      ),
+      http.post('*/brands/brand-1/ai/generations/:id/post', async ({ request, params }) => {
+        posted.push({ id: String(params.id), body: await request.json() })
+        return HttpResponse.json({ data: { contentId: `content-${params.id}` } }, { status: 201 })
+      }),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+
+    expect(await within(dialog).findByRole('tab', { name: /Page A/ })).toBeInTheDocument()
+    const tiktokTab = within(dialog).getByRole('tab', { name: /TikTok One/ })
+    expect(within(dialog).getByText('Facebook post · 1 image')).toBeInTheDocument()
+    const all = within(dialog).getByRole('button', { name: 'Post all 2' })
+    // The TikTok post still needs who can see it.
+    expect(all).toBeDisabled()
+    expect(within(dialog).getByText('Still to choose on: TikTok One.')).toBeInTheDocument()
+
+    await user.click(tiktokTab)
+    await user.click(await within(dialog).findByRole('combobox', { name: 'Who can see this post' }))
+    await user.click(await screen.findByText('Only me'))
+    await waitFor(() => expect(all).toBeEnabled())
+    await user.click(all)
+    await waitFor(() => expect(posted).toHaveLength(2))
+    expect(posted).toEqual([
+      { id: 'post-fb', body: { intent: 'approval_publish_now' } },
+      {
+        id: 'post-tt',
+        body: {
+          intent: 'approval_publish_now',
+          tiktok: expect.objectContaining({ privacyLevel: 'SELF_ONLY' }),
+        },
+      },
+    ])
   })
 
   it('publishes after a confirmation, then shows the suggestion as used', async () => {
@@ -403,7 +523,9 @@ describe('AiCreateButton', () => {
     )
     const { user } = renderButton()
     const dialog = await openDialog(user)
-    await user.click(await within(dialog).findByRole('button', { name: 'Send for approval' }))
+    await user.click(
+      await within(dialog).findByRole('button', { name: 'Send for approval, post now' }),
+    )
     await waitFor(() => expect(intent).toBe('approval_publish_now'))
     expect(within(dialog).queryByRole('button', { name: 'Publish now' })).not.toBeInTheDocument()
   })
@@ -488,6 +610,32 @@ describe('AiCreateButton', () => {
       expect(calls[1]).toEqual({ path: 'edit', body: { instruction: 'Shorter' } }),
     )
     expect(within(dialog).queryByText('Editing the suggestion')).not.toBeInTheDocument()
+  })
+
+  it('offers only to let the AI remake a post that broke the rules of its kind', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    mockApi({}, () =>
+      chat([
+        turn({ kind: 'post', format: 'facebook_story', formatErrorCode: 'STORY_MEDIA_REQUIRED' }),
+      ]),
+    )
+    const calls: Array<{ path: string; body: unknown }> = []
+    server.use(
+      http.post('*/brands/brand-1/ai/generations/gen-1/:action', async ({ request, params }) => {
+        calls.push({ path: String(params.action), body: await request.json() })
+        return HttpResponse.json(
+          { data: { id: 'gen-2', conversationId: 'conv-1' } },
+          { status: 201 },
+        )
+      }),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    const fix = await within(dialog).findByRole('button', { name: 'Let AI fix it' })
+    // It cannot be posted as it is.
+    expect(within(dialog).queryByRole('button', { name: 'Publish now' })).not.toBeInTheDocument()
+    await user.click(fix)
+    await waitFor(() => expect(calls).toEqual([{ path: 'remake', body: {} }]))
   })
 
   it('shows a turn sent for approval with a link to its post', async () => {
@@ -1081,7 +1229,9 @@ describe('AiCreateButton', () => {
       )
       const { user } = renderButton()
       const dialog = await openDialog(user)
-      await user.click(await within(dialog).findByRole('button', { name: 'Send for approval' }))
+      await user.click(
+        await within(dialog).findByRole('button', { name: 'Send for approval, post now' }),
+      )
       await waitFor(() =>
         expect(body).toEqual({ intent: 'approval_publish_now', socialAccountIds: ['page-a'] }),
       )
@@ -1101,6 +1251,7 @@ describe('AiCreateButton', () => {
         captions: {},
         generalCaption: 'Cold brew for all',
         images: [],
+        format: null,
       })
     })
   })
@@ -1332,7 +1483,9 @@ describe('AiCreateButton', () => {
     mockApi({ hasProfile: false })
     const { user } = renderButton()
     const dialog = await openDialog(user)
-    expect(within(dialog).getByRole('button', { name: 'Set up Brand profile' })).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('button', { name: 'AI assistant settings (no Brand profile yet)' }),
+    ).toBeInTheDocument()
   })
 
   it('uploads picked files at once, shows progress, and lets the API delete a removed one', async () => {
@@ -1582,7 +1735,7 @@ describe('AiCreateButton', () => {
     Reflect.deleteProperty(URL, 'revokeObjectURL')
   })
 
-  it('on TikTok offers only TikTok accounts, and opens the TikTok post screen instead of posting', async () => {
+  it("on TikTok posts only once who can see it is chosen, with TikTok's choices", async () => {
     window.localStorage.setItem(CHAT_KEY, 'conv-1')
     mockApi(
       {
@@ -1591,17 +1744,124 @@ describe('AiCreateButton', () => {
           { id: 'tt-1', name: 'TikTok One', platform: 'tiktok' },
         ],
       },
-      () => chat([turn({ socialAccountIds: ['tt-1'], platform: 'tiktok' })]),
+      () =>
+        chat([turn({ socialAccountIds: ['tt-1'], platform: 'tiktok', format: 'tiktok_photo' })]),
+    )
+    let body: unknown
+    server.use(
+      http.get('*/brands/brand-1/tiktok/creator-info', () =>
+        HttpResponse.json({
+          data: {
+            accountId: 'tt-1',
+            privacyLevelOptions: ['FOLLOWER_OF_CREATOR', 'SELF_ONLY'],
+            commentDisabled: false,
+            duetDisabled: false,
+            stitchDisabled: false,
+            maxVideoPostDurationSec: 600,
+            canUploadDrafts: true,
+          },
+        }),
+      ),
+      http.post('*/brands/brand-1/ai/generations/gen-1/post', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ data: { contentId: 'content-1' } }, { status: 201 })
+      }),
     )
     const { user, onUseSuggestion } = renderButton('tiktok')
     const dialog = await openDialog(user)
 
-    await within(dialog).findByRole('button', { name: 'Use' })
-    expect(within(dialog).queryByRole('button', { name: 'Publish now' })).not.toBeInTheDocument()
+    const publish = await within(dialog).findByRole('button', { name: 'Publish now' })
+    // TikTok forbids choosing for the person: nothing is picked, so nothing can go yet.
+    expect(publish).toBeDisabled()
+    expect(
+      within(dialog).getByText('Choose who can see the TikTok post to post it.'),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByText('TikTok photo post · 1 image')).toBeInTheDocument()
+    await user.click(await within(dialog).findByRole('combobox', { name: 'Who can see this post' }))
+    await user.click(await screen.findByText('Followers'))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Comment' }))
+    await waitFor(() => expect(publish).toBeEnabled())
+    await user.click(publish)
+    // "Publish now" is asked once more, in a dialog of its own.
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Publish now' })).toHaveLength(2),
+    )
+    await user.click(screen.getAllByRole('button', { name: 'Publish now' }).at(-1)!)
+    await waitFor(() =>
+      expect(body).toEqual({
+        intent: 'publish_now',
+        tiktok: {
+          privacyLevel: 'FOLLOWER_OF_CREATOR',
+          allowComment: true,
+          allowDuet: false,
+          allowStitch: false,
+          commercialContent: false,
+          brandOrganic: false,
+          brandContent: false,
+        },
+      }),
+    )
+
     await user.click(within(dialog).getByRole('button', { name: 'Use' }))
     expect(onUseSuggestion).toHaveBeenCalledWith(
-      expect.objectContaining({ platform: 'tiktok', socialAccountIds: ['tt-1'] }),
+      expect.objectContaining({
+        platform: 'tiktok',
+        socialAccountIds: ['tt-1'],
+        format: 'tiktok_photo',
+      }),
     )
+  })
+
+  it('switches the post button to schedule or a draft, which needs none of TikTok’s choices', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    mockApi(
+      { pages: [{ id: 'tt-1', name: 'TikTok One', platform: 'tiktok' }] },
+      () =>
+        chat([turn({ socialAccountIds: ['tt-1'], platform: 'tiktok', format: 'tiktok_photo' })]),
+    )
+    let body: unknown
+    server.use(
+      http.get('*/brands/brand-1/tiktok/creator-info', () =>
+        HttpResponse.json({
+          data: {
+            accountId: 'tt-1',
+            privacyLevelOptions: ['SELF_ONLY'],
+            commentDisabled: false,
+            duetDisabled: false,
+            stitchDisabled: false,
+            maxVideoPostDurationSec: 600,
+            canUploadDrafts: true,
+          },
+        }),
+      ),
+      http.post('*/brands/brand-1/ai/generations/gen-1/post', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ data: { contentId: 'content-1' } }, { status: 201 })
+      }),
+    )
+    const { user } = renderButton('tiktok')
+    const dialog = await openDialog(user)
+    expect(await within(dialog).findByRole('button', { name: 'Publish now' })).toBeDisabled()
+    // No "now or later" switch: the time shows only once the button schedules.
+    expect(within(dialog).queryByPlaceholderText('Pick a date and time')).toBeNull()
+
+    const how = within(dialog).getByRole('button', { name: 'Choose how to post' })
+    await user.click(how)
+    await user.click(await screen.findByText('Post at the date and time you pick'))
+    expect(await within(dialog).findByRole('button', { name: 'Schedule' })).toBeDisabled()
+    // The picker loads on first use.
+    expect(
+      await within(dialog).findByPlaceholderText('Pick a date and time', {}, { timeout: 3000 }),
+    ).toBeInTheDocument()
+
+    await user.click(how)
+    await user.click(await screen.findByText('Save to edit and post later'))
+    const draft = await within(dialog).findByRole('button', { name: 'Save draft' })
+    expect(within(dialog).queryByPlaceholderText('Pick a date and time')).toBeNull()
+    await waitFor(() => expect(draft).toBeEnabled())
+    await user.click(draft)
+    await waitFor(() => expect(body).toEqual({ intent: 'draft' }))
+    expect(await screen.findByText('Draft saved.')).toBeInTheDocument()
   })
 
   describe('chat conveniences', () => {

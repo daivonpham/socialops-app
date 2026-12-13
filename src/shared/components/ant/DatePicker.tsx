@@ -4,7 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { getDatePickerFormat } from '@/shared/i18n'
 import type { DatePickerProps } from '@/shared/ui/primitives/DatePicker'
 
-export function DatePicker({ value, displayValue, onChange, showTime, ...props }: DatePickerProps) {
+export function DatePicker({
+  value,
+  displayValue,
+  onChange,
+  showTime,
+  futureOnly = false,
+  ...props
+}: DatePickerProps) {
   const { i18n } = useTranslation()
 
   return (
@@ -12,6 +19,7 @@ export function DatePicker({ value, displayValue, onChange, showTime, ...props }
       {...props}
       value={value ? dayjs(value) : null}
       showTime={showTime}
+      disabledDate={futureOnly ? (date) => date.isBefore(dayjs(), 'day') : undefined}
       format={
         displayValue
           ? () => displayValue

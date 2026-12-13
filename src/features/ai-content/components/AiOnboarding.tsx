@@ -11,7 +11,7 @@ import {
   type BrandAiProfile,
 } from '../api'
 import { AiMark } from './AiMark'
-import { ProfileForm } from './BrandAiProfileModal'
+import { ProfileForm } from './ProfileForm'
 import { toProfileInput, type ProfileValues } from './profileValues'
 
 const EMPTY_PROFILE: BrandAiProfile = {

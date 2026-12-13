@@ -39,6 +39,7 @@ import {
   useAiConversation,
   useAiTemplates,
   useFollowUpAiGeneration,
+  useRemakeAiPost,
   useRefreshAiAvailability,
   usePostAiSuggestion,
   useSendAiMessage,
@@ -48,27 +49,29 @@ import {
   type AiAvailability,
   type AiGeneration,
   type AiPlatform,
-  type AiPostIntent,
   type AiSuggestionHandoff,
   type AiTemplateOption,
 } from '../api'
 import {
   moveDraft,
+  readAutoSubmit,
   readChosenPages,
   readDraft,
   readOpenChat,
+  rememberAutoSubmit,
   rememberChosenPages,
   rememberDraft,
   rememberOpenChat,
 } from '../model/chatMemory'
 import { AiSidebar } from './AiSidebar'
-import { AiChatTurn, type AiTurnActions } from './AiChatTurn'
+import { AiChatTurn, type AiPostEntry, type AiTurnActions } from './AiChatTurn'
 import { AiMark } from './AiMark'
 import assistantBackground from '@/assets/ai/assistant-background.svg'
 import assistantRobot from '@/assets/ai/assistant-robot.svg'
 import { AiCreditsEmpty } from './AiCreditsEmpty'
 import { AiOnboarding } from './AiOnboarding'
-import { BrandAiProfileModal } from './BrandAiProfileModal'
+import { AiSettingsModal, type AiSettingsTab } from './AiSettingsModal'
+import { ComposerTargets } from './ComposerTargets'
 import { PendingTurn } from './PendingTurn'
 import {
   AttachButton,
@@ -135,7 +138,7 @@ const unfinished = (turn: AiGeneration): boolean =>
  */
 export function AiCreateModal({
   brandId,
-  platform,
+  platform: startPlatform,
   availability,
   defaultPageId,
   onOpenContent,
@@ -144,7 +147,7 @@ export function AiCreateModal({
   onClose,
 }: {
   brandId: string
-  /** The network the post is for: only its accounts are offered. */
+  /** The network the chat starts on; picking an account of another network moves it there. */
   platform: AiPlatform
   availability: AiAvailability
   defaultPageId?: string
@@ -162,11 +165,19 @@ export function AiCreateModal({
   const message = useSendAiMessage()
   const start = useStartAiGeneration()
   const followUp = useFollowUpAiGeneration()
+  const remake = useRemakeAiPost()
   const post = usePostAiSuggestion()
   const [form] = Form.useForm<Values>()
   const [templateKey, setTemplateKey] = useState(FREEFORM)
   const [requestKey, setRequestKey] = useState(newKey)
-  const [profileOpen, setProfileOpen] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<AiSettingsTab | null>(null)
+  const [targetsOpen, setTargetsOpen] = useState(false)
+  // With no account of the network asked for, the chat starts on one that has some.
+  const [startNetwork] = useState<AiPlatform>(() =>
+    availability.pages.some((page) => page.platform === startPlatform)
+      ? startPlatform
+      : (availability.pages[0]?.platform ?? startPlatform),
+  )
   // Answered in this sitting; availability catches up behind it.
   const [onboarded, setOnboarded] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -183,23 +194,24 @@ export function AiCreateModal({
   const [pendings, setPendings] = useState<PendingRequest[]>([])
   const [sendingIn, setSendingIn] = useState<string[]>([])
   const [errors, setErrors] = useState<Record<string, unknown>>({})
-  const [publishing, setPublishing] = useState<{ turn: AiGeneration; pageIds: string[] } | null>(
-    null,
-  )
+  // Posts waiting for "Publish now" to be confirmed: one card's, or every post of a request.
+  const [publishing, setPublishing] = useState<AiPostEntry[] | null>(null)
   const chat = useAiConversation(brandId, conversationId)
   const attachments = useAttachments(brandId)
   const list = useRef<HTMLDivElement>(null)
   const flashTimer = useRef<number | undefined>(undefined)
   const composer = useRef<HTMLDivElement>(null)
   const statuses = useRef(new Map<string, AiGeneration['status']>())
-  const pages = useMemo(
-    () => availability.pages.filter((page) => page.platform === platform),
-    [availability.pages, platform],
+  // Every account, of every network: a request may go to several.
+  const pages = availability.pages
+  const startPages = useMemo(
+    () => pages.filter((page) => page.platform === startNetwork),
+    [pages, startNetwork],
   )
   // The first-run profile reads a Facebook Page's posts, so it needs one.
   const onboardingPage =
-    (platform === 'facebook' ? initialPageOf(pages, defaultPageId) : undefined) ??
-    availability.pages.find((page) => page.platform === 'facebook')
+    (startNetwork === 'facebook' ? initialPageOf(startPages, defaultPageId) : undefined) ??
+    pages.find((page) => page.platform === 'facebook')
   const turns = chat.data?.turns ?? []
   const pending =
     pendings.find((item) => (item.landed?.conversationId ?? item.chat) === viewed) ?? null
@@ -235,14 +247,25 @@ export function AiCreateModal({
   // With a template's own fields to fill, the composer only adds detail.
   const topicRequired = extraFields.length === 0 || editing !== null
   // One Page is simply used; otherwise the Page Planning is filtered to, or none yet.
-  const initialPage = initialPageOf(pages, defaultPageId)
+  const initialPage = initialPageOf(startPages, defaultPageId)
   // Without either, the Pages chosen last time, of those still usable.
   const [rememberedPages] = useState(() =>
     readChosenPages(user?.id, brandId).filter((id) => pages.some((page) => page.id === id)),
   )
   // No error messages here: the send button stays off until the request is complete.
   const watchedPages = Form.useWatch('pageIds', form)
+  const watchedAutoSubmit = Form.useWatch('autoSubmit', form)
   const watchedBrief = Form.useWatch('brief', form)
+  // The networks of the chosen accounts: with one, the request names it; with several, the AI
+  // makes a post for each. "Send for approval" sends only Facebook posts by itself.
+  const chosenNetworks = [
+    ...new Set(
+      (watchedPages ?? []).flatMap((id) => pages.find((page) => page.id === id)?.platform ?? []),
+    ),
+  ]
+  const requestPlatform: AiPlatform | undefined =
+    chosenNetworks.length > 1 ? undefined : (chosenNetworks[0] ?? startNetwork)
+  const canAutoSubmit = chosenNetworks.includes('facebook')
   const filled = (key: string) => Boolean(watchedBrief?.[key]?.trim())
   const ready = editing
     ? filled(TOPIC_KEY)
@@ -335,11 +358,13 @@ export function AiCreateModal({
     }
   }, [pendings, conversationId, turns, chatFailed])
 
-  // Sending for approval needs Pages, so taking the last one away turns it off.
+  // Sending for approval needs a Facebook Page, so taking the last one away turns it off, and
+  // choosing one again brings back what the person left it at.
   useEffect(() => {
-    if (watchedPages?.length === 0 && form.getFieldValue('autoSubmit'))
-      form.setFieldValue('autoSubmit', false)
-  }, [watchedPages, form])
+    const wanted = canAutoSubmit && readAutoSubmit(user?.id, brandId)
+    if (Boolean(form.getFieldValue('autoSubmit')) !== wanted)
+      form.setFieldValue('autoSubmit', wanted)
+  }, [canAutoSubmit, form, user?.id, brandId])
 
   useEffect(() => {
     if (watchedPages) rememberChosenPages(user?.id, brandId, watchedPages)
@@ -488,6 +513,8 @@ export function AiCreateModal({
 
   const submit = async (values: Values) => {
     if (!ready || sending || working) return
+    // Sending with Enter leaves the account list open over the answer otherwise.
+    setTargetsOpen(false)
     const text = values.brief?.[TOPIC_KEY]?.trim() ?? ''
     if (editing) {
       const source = editing
@@ -518,7 +545,7 @@ export function AiCreateModal({
       brandId,
       idempotencyKey: requestKey,
       socialAccountIds: values.pageIds,
-      platform,
+      ...(requestPlatform ? { platform: requestPlatform } : {}),
       ...(templateKey ? { templateKey } : {}),
       brief: Object.fromEntries(
         [TOPIC_KEY, ...extraFields.map((field) => field.key)].map((key) => [
@@ -526,7 +553,7 @@ export function AiCreateModal({
           values.brief?.[key]?.trim() ?? '',
         ]),
       ),
-      autoSubmit: platform === 'facebook' && values.autoSubmit,
+      autoSubmit: canAutoSubmit && values.autoSubmit,
       ...(conversationId ? { conversationId } : {}),
     }
     // Shown in the chat at once, as in other AI chats, and sent as soon as its files are up (at
@@ -639,7 +666,7 @@ export function AiCreateModal({
   }
 
   const actions: AiTurnActions = {
-    onUse: (turn) => {
+    onUse: (turn, scheduledAt) => {
       const captions = turn.suggestion?.captions ?? {}
       const general = turn.socialAccountIds.length ? undefined : captions[AI_GENERAL_CAPTION_KEY]
       // Made without Pages: one Page is simply used, and with several the post screen asks. An
@@ -661,11 +688,25 @@ export function AiCreateModal({
           name,
           type: type === 'video' ? 'video' : 'image',
         })),
+        format: turn.format ?? null,
+        ...(scheduledAt ? { scheduledAt } : {}),
       })
     },
-    onPost: (turn, intent, pageIds) => {
-      if (intent === 'publish_now') setPublishing({ turn, pageIds })
-      else void send(turn, intent, pageIds)
+    // Publishing straight away is asked once more; the rest goes at once.
+    onPost: (entry) => {
+      if (entry.intent === 'publish_now') setPublishing([entry])
+      else void send([entry])
+    },
+    onPostAll: (entries) => {
+      if (entries.some((entry) => entry.intent === 'publish_now')) setPublishing(entries)
+      else void send(entries)
+    },
+    // A message of its own, for that post's accounts: the lead remakes it to the rules.
+    onFixFormat: (turn) => {
+      if (sending || working) return
+      void sendHere(() =>
+        remake.mutateAsync({ brandId, generationId: turn.id, idempotencyKey: newKey() }),
+      )
     },
     onAnotherIdea: (turn) => {
       if (sending || working) return
@@ -713,10 +754,10 @@ export function AiCreateModal({
           brandId,
           idempotencyKey: key,
           socialAccountIds: values.pageIds,
-          platform,
+          ...(requestPlatform ? { platform: requestPlatform } : {}),
           ...(turn.templateKey ? { templateKey: turn.templateKey } : {}),
           brief: { ...turn.brief, [TOPIC_KEY]: text },
-          autoSubmit: platform === 'facebook' && values.autoSubmit,
+          autoSubmit: canAutoSubmit && values.autoSubmit,
           ...(conversationId ? { conversationId, replacesGenerationId: turn.id } : {}),
           ...(turn.attachments.length
             ? { attachmentIds: turn.attachments.map((file) => file.id) }
@@ -727,24 +768,62 @@ export function AiCreateModal({
     onOpenContent,
   }
 
-  const send = async (turn: AiGeneration, intent: AiPostIntent, pageIds: string[]) => {
+  /** Sends each post in turn; one that fails leaves the others sent, and says why. */
+  const send = async (entries: AiPostEntry[]) => {
+    let done = 0
+    let failure: unknown = null
     try {
-      await post.mutateAsync({
-        brandId,
-        generationId: turn.id,
-        intent,
-        ...(turn.socialAccountIds.length ? {} : { socialAccountIds: pageIds }),
-      })
-    } catch (error) {
-      toast.error({
-        title: errorMessage(error, t('chat.postError')),
-      })
-      return
+      for (const entry of entries) {
+        try {
+          await post.mutateAsync({
+            brandId,
+            generationId: entry.turn.id,
+            intent: entry.intent,
+            ...(entry.turn.socialAccountIds.length ? {} : { socialAccountIds: entry.pageIds }),
+            ...(entry.scheduledAt ? { scheduledAt: entry.scheduledAt } : {}),
+            ...(entry.tiktok ? { tiktok: entry.tiktok } : {}),
+          })
+          done += 1
+        } catch (error) {
+          failure ??= error
+        }
+      }
     } finally {
       setPublishing(null)
     }
-    toast.success({ title: t(intent === 'publish_now' ? 'chat.published' : 'chat.submitted') })
-    onCreated()
+    if (done) onCreated()
+    if (failure && done === 0) {
+      toast.error({ title: errorMessage(failure, t('chat.postError')) })
+      return
+    }
+    if (failure) {
+      toast.warning({
+        title: t('posts.partial', {
+          done,
+          count: entries.length,
+          error: errorMessage(failure, t('chat.postError')),
+        }),
+      })
+      return
+    }
+    if (entries.length > 1) {
+      toast.success({ title: t('posts.done', { count: done }) })
+      return
+    }
+    const intent = entries[0]!.intent
+    toast.success({
+      title: t(
+        intent === 'publish_now'
+          ? 'chat.published'
+          : intent === 'draft'
+            ? 'post.drafted'
+            : intent === 'schedule'
+            ? 'post.scheduled'
+            : intent === 'approval_schedule'
+              ? 'post.submittedSchedule'
+              : 'chat.submitted',
+      ),
+    })
   }
 
   const hero = (
@@ -858,7 +937,7 @@ export function AiCreateModal({
         onClose={onClose}
         footer={null}
       >
-        {pages.length === 0 ? (
+        {availability.pages.length === 0 ? (
           <div className="p-8">
             <Alert
               variant="soft"
@@ -886,7 +965,7 @@ export function AiCreateModal({
             initialValues={{
               pageIds: initialPage ? [initialPage.id] : rememberedPages,
               brief: {},
-              autoSubmit: false,
+              autoSubmit: readAutoSubmit(user?.id, brandId),
             }}
             onValuesChange={resetErrors}
             // Every value, including switches in a menu that was never opened.
@@ -902,8 +981,8 @@ export function AiCreateModal({
             >
               <AiSidebar
                 brandId={brandId}
-                platform={platform}
                 pages={pages}
+                pageIds={watchedPages ?? []}
                 hasProfile={availability.hasProfile}
                 historyDays={availability.historyDays}
                 credits={availability}
@@ -923,7 +1002,11 @@ export function AiCreateModal({
                   dropPending(id)
                   if (id === conversationId) openChat(null)
                 }}
-                onOpenProfile={() => setProfileOpen(true)}
+                onOpenSettings={(tab) => setSettingsTab(tab ?? 'profile')}
+                onPickPages={() => {
+                  if (phone) setPhoneSidebarOpen(false)
+                  setTargetsOpen(true)
+                }}
                 onStartTyping={() => composer.current?.querySelector('textarea')?.focus()}
                 searchRequest={searchRequest}
               />
@@ -1009,6 +1092,15 @@ export function AiCreateModal({
                         {t('attach.dropHere')}
                       </div>
                     ) : null}
+                    {editing ? null : (
+                      <Form.Item name="pageIds" noStyle>
+                        <TargetsField
+                          pages={availability.pages}
+                          open={targetsOpen}
+                          onOpenChange={setTargetsOpen}
+                        />
+                      </Form.Item>
+                    )}
                     {editing ? (
                       <div className="mb-2 flex items-center gap-2 rounded-lg bg-ai-50 px-3 py-1 text-label-sm text-ai-700">
                         <button
@@ -1084,24 +1176,52 @@ export function AiCreateModal({
           </Form>
         )}
       </Modal>
-      {profileOpen ? (
-        <BrandAiProfileModal brandId={brandId} onClose={() => setProfileOpen(false)} />
+      {settingsTab ? (
+        <AiSettingsModal
+          brandId={brandId}
+          initialTab={settingsTab}
+          posting={{
+            autoSubmit: Boolean(watchedAutoSubmit),
+            // Kept as the person's way of working; turned off here only while it cannot apply.
+            onAutoSubmitChange: (value) => {
+              form.setFieldValue('autoSubmit', value)
+              rememberAutoSubmit(user?.id, brandId, value)
+            },
+            // TikTok wants who can see the post and its interactions chosen by a person.
+            autoSubmitBlocked: canAutoSubmit
+              ? undefined
+              : chosenNetworks.includes('tiktok')
+                ? t('form.autoSubmitTikTok')
+                : t('form.autoSubmitNeedsPage'),
+            canPublishDirect: availability.canPublishDirect,
+          }}
+          onClose={() => setSettingsTab(null)}
+        />
       ) : null}
       <ConfirmDialog
         open={publishing !== null}
         tone="primary"
         icon={<IconSendLine aria-hidden className="text-ai-600" />}
-        title={t('chat.confirmPublishTitle')}
-        description={t('chat.confirmPublishDescription', {
-          pages: (publishing?.pageIds ?? [])
-            .map((id) => pages.find((page) => page.id === id)?.name ?? t('chat.unknownPage'))
-            .join(', '),
-        })}
-        confirmLabel={t('chat.publishNow')}
+        title={
+          (publishing?.length ?? 0) > 1 ? t('posts.confirmTitle') : t('chat.confirmPublishTitle')
+        }
+        description={t(
+          (publishing?.length ?? 0) > 1
+            ? 'posts.confirmDescription'
+            : 'chat.confirmPublishDescription',
+          {
+            pages: (publishing ?? [])
+              .filter((entry) => entry.intent === 'publish_now')
+              .flatMap((entry) => entry.pageIds)
+              .map((id) => pages.find((page) => page.id === id)?.name ?? t('chat.unknownPage'))
+              .join(', '),
+          },
+        )}
+        confirmLabel={(publishing?.length ?? 0) > 1 ? t('posts.confirm') : t('chat.publishNow')}
         cancelLabel={t('modal.cancel')}
         loading={post.isPending}
         onConfirm={() => {
-          if (publishing) void send(publishing.turn, 'publish_now', publishing.pageIds)
+          if (publishing) void send(publishing)
         }}
         onClose={() => setPublishing(null)}
       />
@@ -1207,5 +1327,30 @@ function GoalChips({
       {chip(FREEFORM, t('form.freeform'))}
       {templates.map((item) => chip(item.key, item.name))}
     </div>
+  )
+}
+
+/** The account chips as a Form control. */
+function TargetsField({
+  pages,
+  open,
+  onOpenChange,
+  value = [],
+  onChange,
+}: {
+  pages: AiAvailability['pages']
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  value?: string[]
+  onChange?: (value: string[]) => void
+}) {
+  return (
+    <ComposerTargets
+      pages={pages}
+      value={value}
+      open={open}
+      onOpenChange={onOpenChange}
+      onChange={(next) => onChange?.(next)}
+    />
   )
 }

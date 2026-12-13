@@ -71,9 +71,10 @@ export type ConfirmAiOnboardingInput = UpdateBrandAiProfileInput & {
 }
 
 export type StartAiGenerationInput = {
+  /** May be on several networks: the AI then splits the request into a post per group. */
   socialAccountIds: string[]
   /** Where the post goes; every account picked must be on it. */
-  platform: AiPlatform
+  platform?: AiPlatform
   templateKey?: string
   brief: Record<string, string>
   /** Send for approval instead of showing a suggestion in the chat. */
@@ -165,7 +166,17 @@ export type AiGeneration = {
   id: string
   conversationId: string | null
   /** A fresh request, "Try another idea", or "Edit again". */
-  kind: 'new' | 'retry' | 'edit'
+  kind: 'new' | 'retry' | 'edit' | 'post'
+  /** The request this is one post of, when the AI split it into posts. */
+  parentGenerationId?: string | null
+  /** The kind of post the suggestion is. */
+  format?: AiPostFormat | null
+  /** When the request asked the post to go out; a person still confirms it. */
+  publishAt?: string | null
+  /** The suggestion breaks the rules of its kind of post, so it cannot be posted. */
+  formatErrorCode?: string | null
+  /** The posts the AI split the request into, each with its own suggestion; null for one post. */
+  posts?: AiGeneration[] | null
   createdAt: string
   /** When the turn succeeded or failed; null while it runs and on older turns. */
   finishedAt: string | null
@@ -218,7 +229,34 @@ export type AiConversationSummary = {
 }
 export type AiConversation = AiConversationSummary & { turns: AiGeneration[] }
 
-export type AiPostIntent = 'publish_now' | 'approval_publish_now'
+export type AiPostIntent =
+  | 'draft'
+  | 'publish_now'
+  | 'schedule'
+  | 'approval_publish_now'
+  | 'approval_schedule'
+
+export const AI_POST_FORMATS = [
+  'facebook_feed',
+  'facebook_reel',
+  'facebook_story',
+  'tiktok_video',
+  'tiktok_photo',
+] as const
+export type AiPostFormat = (typeof AI_POST_FORMATS)[number]
+
+export type AiTikTokPrivacyLevel =
+  'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'FOLLOWER_OF_CREATOR' | 'SELF_ONLY'
+/** The choices TikTok has a person make for each post; none has a default. */
+export type AiTikTokChoices = {
+  privacyLevel: AiTikTokPrivacyLevel
+  allowComment: boolean
+  allowDuet: boolean
+  allowStitch: boolean
+  commercialContent: boolean
+  brandOrganic: boolean
+  brandContent: boolean
+}
 
 /**
  * What "Use" hands to the post screen: it fills the composer with this and saves nothing, and
@@ -234,4 +272,8 @@ export type AiSuggestionHandoff = {
   generalCaption?: string
   /** Images or videos the AI made or the customer sent; a missing type is an image. */
   images: Array<{ id: string; url: string; name: string; type?: 'image' | 'video' }>
+  /** The kind of post the AI made, which the post screen opens on. */
+  format?: AiPostFormat | null
+  /** When the request asked it to go out, as `YYYY-MM-DDTHH:mm` local time. */
+  scheduledAt?: string
 }

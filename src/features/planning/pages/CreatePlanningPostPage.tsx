@@ -453,7 +453,11 @@ function PlanningComposerWorkspace({
   const [initialIntent] = useState<PlanningPublishIntent>(() =>
     content
       ? getPlanningContentIntent(content, canPublishDirect)
-      : allowedIntent(shouldSchedule ? 'schedule' : 'publish_now', canPublishDirect),
+      : // A day picked on the calendar, or a time the AI was asked for, starts it scheduled.
+        allowedIntent(
+          initialDraft.publishMode === 'schedule' ? 'schedule' : 'publish_now',
+          canPublishDirect,
+        ),
   )
   const [publishIntent, setPublishIntent] = useState<PlanningPublishIntent>(initialIntent)
   const createContent = useCreatePlanningContent(brandId)

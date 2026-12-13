@@ -7,8 +7,10 @@ import {
   Alert,
   Avatar,
   Button,
+  Dropdown,
   IconCheck,
   IconCheckSolid,
+  IconChevronDown,
   IconCopy,
   IconDownloadLine,
   IconEdit,
@@ -35,6 +37,7 @@ import {
   type AiPartialSuggestion,
   type AiPlatform,
   type AiPostIntent,
+  type AiTikTokChoices,
   type AiLiveText,
   type AiTemplateOption,
   type AiTurnFile,
@@ -44,12 +47,40 @@ import { AiGenerationProgress, AiWorking } from './AiGenerationProgress'
 import { turnDuration } from '../model/turnTime'
 import { PageCheckList } from './PageCheckList'
 import { isPastedFile, PastedCard, PastedTextModal } from './ComposerAttachments'
+import { PlatformMark } from './ComposerTargets'
+import {
+  currentPlan,
+  INTENT_HINT_KEY,
+  INTENT_LABEL_KEY,
+  intentOf,
+  planProblem,
+  POST_WAYS,
+  PostOptions,
+  postExtras,
+  keepPlan,
+  useFormatLabel,
+  type KeptPlan,
+  type PostPlan,
+} from './PostOptions'
+
+/** One post to send: the suggestion, how, where, and what the person chose on its card. */
+export type AiPostEntry = {
+  turn: AiGeneration
+  intent: AiPostIntent
+  pageIds: string[]
+  scheduledAt?: string
+  tiktok?: AiTikTokChoices
+}
 
 export type AiTurnActions = {
   /** "Use": opens the post screen filled with the suggestion. */
-  onUse: (turn: AiGeneration) => void
+  onUse: (turn: AiGeneration, scheduledAt?: string) => void
   /** `pageIds`: where it goes, the turn's own Pages unless it was made without any. */
-  onPost: (turn: AiGeneration, intent: AiPostIntent, pageIds: string[]) => void
+  onPost: (entry: AiPostEntry) => void
+  /** One tap for every post of a split request that is ready. */
+  onPostAll: (entries: AiPostEntry[]) => void
+  /** Asks the AI, in a new turn, to remake a post that breaks the rules of its kind. */
+  onFixFormat: (turn: AiGeneration) => void
   onAnotherIdea: (turn: AiGeneration) => void
   onEdit: (turn: AiGeneration) => void
   /** 👍 or 👎 on a suggestion; the same again clears it. */
@@ -68,9 +99,11 @@ export type AiTurnActions = {
 function requestText(
   turn: AiGeneration,
   templates: AiTemplateOption[] | undefined,
-  anotherIdea: string,
+  labels: { anotherIdea: string; remake: string },
 ): string {
-  if (turn.kind === 'retry') return anotherIdea
+  if (turn.kind === 'retry') return labels.anotherIdea
+  // A post standing on its own is only ever made again by "Let the AI fix it".
+  if (turn.kind === 'post') return labels.remake
   if (turn.kind === 'edit') return turn.brief.instruction ?? ''
   const fields = templates?.find((item) => item.key === turn.templateKey)?.briefFields ?? []
   return Object.entries(turn.brief)
@@ -205,7 +238,10 @@ function UserMessage({
 }) {
   const { t } = useTranslation('aiContent')
   const template = templates?.find((item) => item.key === turn.templateKey)
-  const text = requestText(turn, templates, t('chat.anotherIdea'))
+  const text = requestText(turn, templates, {
+    anotherIdea: t('chat.anotherIdea'),
+    remake: t('formats.remakeRequest'),
+  })
   const { copied, copy } = useCopy('chat.copyRequestError')
   // Set while the words are being changed; one key per edit, so a retry cannot send it twice.
   const [editKey, setEditKey] = useState<string | null>(null)
@@ -337,12 +373,15 @@ function ActionButton({
   children,
   primary = false,
   disabled = false,
+  joined = false,
   onClick,
 }: {
   icon: ReactNode
   children: ReactNode
   primary?: boolean
   disabled?: boolean
+  /** The first half of a split button: square where the menu half meets it. */
+  joined?: boolean
   /** Left out when a Popover around the button handles the click. */
   onClick?: () => void
 }) {
@@ -352,7 +391,7 @@ function ActionButton({
       disabled={disabled}
       onClick={onClick}
       className={
-        'inline-flex h-[32px] items-center gap-2 rounded-lg px-3 text-label-md transition-colors focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 ' +
+        `inline-flex h-[32px] items-center gap-2 px-3 text-label-md transition-colors focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 ${joined ? 'rounded-s-lg' : 'rounded-lg'} ` +
         (primary
           ? 'bg-linear-to-br from-ai-400 to-ai-600 text-text-inverse shadow-xs hover:brightness-110'
           : 'border border-border-subtle bg-bg-surface text-text-secondary hover:border-ai-300 hover:text-ai-700')
@@ -432,37 +471,115 @@ function useSecondTick(active: boolean): number {
 }
 
 /**
- * "Publish now" or "Send for approval". A suggestion made without Pages goes to the only Page
- * there is, or asks which ones first.
+ * The one tap: publish, schedule, or send for approval, as the person's role and the card's
+ * choices say. A suggestion made without Pages goes to the only Page there is, or asks which ones
+ * first.
  */
-function PostButton({
+/**
+ * The post button with its menu, as on the post screen: save as a draft, schedule, or post now,
+ * each sent for approval when the person may not post directly. The menu stays open to change
+ * the way even while the button waits for a choice the card still needs.
+ */
+function OneTapButton({
   turn,
   pages,
+  plan,
+  onPlanChange,
   canPublishDirect,
   busy,
+  disabled,
   onPost,
 }: {
   turn: AiGeneration
   pages: AiAvailability['pages']
+  plan: PostPlan
+  onPlanChange: (plan: PostPlan) => void
   canPublishDirect: boolean
   busy: boolean
+  disabled: boolean
+  onPost: AiTurnActions['onPost']
+}) {
+  const { t } = useTranslation('aiContent')
+  const menu = (
+    <Dropdown
+      placement="bottomRight"
+      highlightTrigger={false}
+      selectedKey={plan.when}
+      items={POST_WAYS.map((when) => {
+        const intent = intentOf({ ...plan, when }, canPublishDirect)
+        return {
+          key: when,
+          label: (
+            <span className="grid min-w-56 gap-0.5 py-1">
+              <span className="text-body-sm text-text-primary">{t(INTENT_LABEL_KEY[intent])}</span>
+              <span className="text-caption text-text-tertiary">{t(INTENT_HINT_KEY[intent])}</span>
+            </span>
+          ),
+        }
+      })}
+      onSelect={(when) => onPlanChange({ ...plan, when: when as PostPlan['when'] })}
+    >
+      <button
+        type="button"
+        disabled={busy}
+        aria-label={t('post.chooseWay')}
+        // Faded with the button beside it, yet open: another way may need nothing more.
+        className={`inline-flex h-[32px] items-center rounded-e-lg border-s border-text-inverse/30 bg-linear-to-br from-ai-500 to-ai-600 px-2 text-icon-sm text-text-inverse shadow-xs transition-[filter,opacity] hover:opacity-100 hover:brightness-110 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 ${disabled ? 'opacity-50' : ''}`}
+      >
+        <IconChevronDown aria-hidden />
+      </button>
+    </Dropdown>
+  )
+  return (
+    <span className="inline-flex">
+      <PostNowButton
+        turn={turn}
+        pages={pages}
+        plan={plan}
+        canPublishDirect={canPublishDirect}
+        disabled={disabled}
+        onPost={onPost}
+      />
+      {menu}
+    </span>
+  )
+}
+
+/** The half of the post button that posts; a post made for no account first asks which. */
+function PostNowButton({
+  turn,
+  pages,
+  plan,
+  canPublishDirect,
+  disabled,
+  onPost,
+}: {
+  turn: AiGeneration
+  pages: AiAvailability['pages']
+  plan: PostPlan
+  canPublishDirect: boolean
+  disabled: boolean
   onPost: AiTurnActions['onPost']
 }) {
   const { t } = useTranslation('aiContent')
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
-  const intent: AiPostIntent = canPublishDirect ? 'publish_now' : 'approval_publish_now'
-  const label = t(canPublishDirect ? 'chat.publishNow' : 'chat.submit')
+  const intent = intentOf(plan, canPublishDirect)
+  const label = t(INTENT_LABEL_KEY[intent])
+  const choices = pages.filter((page) => page.platform === turn.platform)
+  const post = (pageIds: string[]) => onPost({ turn, intent, pageIds, ...postExtras(plan, turn) })
 
-  if (turn.socialAccountIds.length || pages.length <= 1) {
+  if (turn.socialAccountIds.length || choices.length <= 1) {
     const pageIds = turn.socialAccountIds.length
       ? turn.socialAccountIds
-      : pages.map((page) => page.id)
+      : choices.map((page) => page.id)
     return (
       <ActionButton
+        primary
+        joined
         icon={<IconSendLine />}
-        disabled={busy}
-        onClick={() => onPost(turn, intent, pageIds)}
+        disabled={disabled}
+        onClick={() => post(pageIds)}
       >
         {label}
       </ActionButton>
@@ -473,12 +590,12 @@ function PostButton({
     <Popover
       placement="bottomLeft"
       open={open}
-      onOpenChange={(next) => setOpen(next && !busy)}
+      onOpenChange={(next) => setOpen(next && !disabled)}
       content={
         <div className="grid w-[288px] gap-2 p-2">
           <p className="px-2 pt-1 text-label-md text-text-primary">{t('chat.pickPages')}</p>
           <PageCheckList
-            pages={pages}
+            pages={choices}
             value={picked}
             onChange={setPicked}
             hoverClassName="hover:bg-bg-surface-muted"
@@ -487,10 +604,10 @@ function PostButton({
             <ActionButton
               primary
               icon={<IconSendLine />}
-              disabled={busy || picked.length === 0}
+              disabled={disabled || picked.length === 0}
               onClick={() => {
                 setOpen(false)
-                onPost(turn, intent, picked)
+                post(picked)
               }}
             >
               {label}
@@ -499,8 +616,8 @@ function PostButton({
         </div>
       }
     >
-      <span className="inline-flex rounded-lg">
-        <ActionButton icon={<IconSendLine />} disabled={busy}>
+      <span className="inline-flex rounded-s-lg">
+        <ActionButton primary joined icon={<IconSendLine />} disabled={disabled}>
           {label}
         </ActionButton>
       </span>
@@ -509,22 +626,37 @@ function PostButton({
 }
 
 function SuggestionCard({
+  brandId,
   turn,
   pages,
   canPublishDirect,
   busy,
   editing,
   actions,
+  plan: givenPlan,
+  onPlanChange,
 }: {
+  brandId: string
   turn: AiGeneration
   pages: AiAvailability['pages']
   canPublishDirect: boolean
   busy: boolean
   editing: boolean
   actions: AiTurnActions
+  /** Kept by a split request, so its "Post all" sends what each card chose. */
+  plan?: PostPlan
+  onPlanChange?: (plan: PostPlan) => void
 }) {
   const { t } = useTranslation('aiContent')
+  const errorMessage = useApiErrorMessage('aiContent')
   const { copied, copy } = useCopy('chat.copyError')
+  const [ownPlan, setOwnPlan] = useState<KeptPlan>()
+  const plan = givenPlan ?? currentPlan(turn, ownPlan)
+  const setPlan = onPlanChange ?? ((next: PostPlan) => setOwnPlan(keepPlan(turn, next)))
+  const [tiktokBlocked, setTikTokBlocked] = useState(false)
+  const formatLabel = useFormatLabel()(turn.format, turn)
+  const problem = planProblem(plan, turn)
+  const broken = turn.formatErrorCode ?? null
   const suggestion = turn.suggestion!
   const ids = turn.socialAccountIds
   const [pageId, setPageId] = useState(ids[0] ?? AI_GENERAL_CAPTION_KEY)
@@ -556,8 +688,15 @@ function SuggestionCard({
             options={ids.map((id) => ({ value: id, label: pageTag(id) }))}
             onChange={setPageId}
           />
-        ) : ids.length ? (
+        ) : ids.length && !turn.parentGenerationId ? (
+          // A post of a split request is named by its tab already.
           <span className="text-label-sm text-text-tertiary">{pageTag(pageId)}</span>
+        ) : null}
+        {formatLabel ? (
+          <span className="inline-flex w-fit items-center gap-1 rounded-pill bg-bg-surface-subtle px-2 py-[2px] text-label-sm text-text-secondary">
+            <PlatformMark platform={turn.platform} />
+            {formatLabel}
+          </span>
         ) : null}
         <MarkdownText className="text-body-sm text-text-primary">{caption}</MarkdownText>
         {suggestion.images.length ? (
@@ -597,7 +736,34 @@ function SuggestionCard({
             {t('chat.unreadable', { names: turn.unreadableFiles.join(', ') })}
           </p>
         ) : null}
+        {broken && !used ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-warning-50 px-3 py-2">
+            <p className="min-w-0 flex-1 text-body-sm text-warning-700">
+              {errorMessage(new CodedError(broken), t('post.formatInvalid'))}
+            </p>
+            <ActionButton
+              icon={<IconRefresh />}
+              disabled={busy || editing}
+              onClick={() => actions.onFixFormat(turn)}
+            >
+              {t('post.fixFormat')}
+            </ActionButton>
+          </div>
+        ) : null}
       </div>
+      {used || broken ? null : (
+        <div className="grid gap-2">
+          <PostOptions
+            brandId={brandId}
+            turn={turn}
+            plan={plan}
+            onChange={setPlan}
+            disabled={busy}
+            onBlockedChange={setTikTokBlocked}
+          />
+          {problem ? <p className="text-caption text-text-tertiary">{t(problem)}</p> : null}
+        </div>
+      )}
       {/* The actions on the left, copy and another idea at the far right. */}
       <div className="flex flex-wrap items-center gap-2">
         {used ? (
@@ -615,19 +781,26 @@ function SuggestionCard({
           </>
         ) : (
           <>
-            <ActionButton primary icon={<IconCheck />} onClick={() => actions.onUse(turn)}>
-              {t('chat.use')}
-            </ActionButton>
-            {/* A TikTok post is set up on the post screen, which "Use" opens. */}
-            {turn.platform === 'facebook' ? (
-              <PostButton
+            {broken ? null : (
+              <OneTapButton
                 turn={turn}
                 pages={pages}
+                plan={plan}
+                onPlanChange={setPlan}
                 canPublishDirect={canPublishDirect}
                 busy={busy}
+                disabled={
+                  busy || Boolean(problem) || (tiktokBlocked && plan.when !== 'draft')
+                }
                 onPost={actions.onPost}
               />
-            ) : null}
+            )}
+            <ActionButton
+              icon={<IconCheck />}
+              onClick={() => actions.onUse(turn, plan.when === 'schedule' ? plan.time : undefined)}
+            >
+              {t('chat.use')}
+            </ActionButton>
             {/* No words to change yet: they are asked for, and the media stays. */}
             {turn.captionErrorCode ? (
               <ActionButton
@@ -864,7 +1037,7 @@ function StoppedTurn({ turn, pages }: { turn: AiGeneration; pages: AiAvailabilit
   )
 }
 
-function AssistantMessage({
+function AnswerBody({
   brandId,
   turn,
   pages,
@@ -872,6 +1045,8 @@ function AssistantMessage({
   busy,
   editing,
   actions,
+  plan,
+  onPlanChange,
 }: {
   brandId: string
   turn: AiGeneration
@@ -880,6 +1055,8 @@ function AssistantMessage({
   busy: boolean
   editing: boolean
   actions: AiTurnActions
+  plan?: PostPlan
+  onPlanChange?: (plan: PostPlan) => void
 }) {
   const { t } = useTranslation('aiContent')
   const errorMessage = useApiErrorMessage('aiContent')
@@ -957,6 +1134,9 @@ function AssistantMessage({
   } else if (turn.suggestion)
     body = (
       <SuggestionCard
+        brandId={brandId}
+        plan={plan}
+        onPlanChange={onPlanChange}
         turn={turn}
         pages={pages}
         canPublishDirect={canPublishDirect}
@@ -967,10 +1147,166 @@ function AssistantMessage({
     )
   else body = <p className="text-body-sm text-text-secondary">{t('progress.failed')}</p>
 
+  return body
+}
+
+/**
+ * A request the AI split into posts: a tab for each, named by its accounts, and one tap that
+ * sends every ready post as its card says.
+ */
+function SplitAnswer({
+  brandId,
+  turn,
+  pages,
+  canPublishDirect,
+  busy,
+  editing,
+  actions,
+}: {
+  brandId: string
+  turn: AiGeneration
+  pages: AiAvailability['pages']
+  canPublishDirect: boolean
+  busy: boolean
+  editing: boolean
+  actions: AiTurnActions
+}) {
+  const { t } = useTranslation('aiContent')
+  const posts = turn.posts ?? []
+  const [activeId, setActiveId] = useState(posts[0]?.id ?? '')
+  const [plans, setPlans] = useState<Record<string, KeptPlan>>({})
+  const planOf = (post: AiGeneration) => currentPlan(post, plans[post.id])
+  const active = posts.find((post) => post.id === activeId) ?? posts[0]
+  const ready = posts.filter(
+    (post) =>
+      post.status === 'succeeded' && post.suggestion && !post.contentId && !post.formatErrorCode,
+  )
+  const waiting = ready.filter((post) => planProblem(planOf(post), post))
+  if (!active) return null
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <p className="text-body-sm text-text-secondary">
+        {t('posts.intro', { count: posts.length })}
+      </p>
+      <Tabs
+        variant="line"
+        value={active.id}
+        ariaLabel={t('posts.label')}
+        options={posts.map((post) => ({
+          value: post.id,
+          label: <PostTab post={post} pages={pages} />,
+        }))}
+        onChange={setActiveId}
+      />
+      <div key={active.id} className="min-w-0">
+        <AnswerBody
+          brandId={brandId}
+          turn={active}
+          pages={pages}
+          canPublishDirect={canPublishDirect}
+          busy={busy}
+          editing={editing}
+          actions={actions}
+          plan={planOf(active)}
+          onPlanChange={(plan) =>
+            setPlans((current) => ({ ...current, [active.id]: keepPlan(active, plan) }))
+          }
+        />
+      </div>
+      {ready.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-3 border-t border-border-subtle pt-4">
+          <ActionButton
+            primary
+            icon={<IconSendLine />}
+            disabled={busy || waiting.length > 0}
+            onClick={() =>
+              actions.onPostAll(
+                ready.map((post) => ({
+                  turn: post,
+                  intent: intentOf(planOf(post), canPublishDirect),
+                  pageIds: post.socialAccountIds,
+                  ...postExtras(planOf(post), post),
+                })),
+              )
+            }
+          >
+            {t('posts.postAll', { count: ready.length })}
+          </ActionButton>
+          {waiting.length ? (
+            <span className="text-caption text-text-tertiary">
+              {t('posts.postAllWaiting', {
+                names: waiting.map((post) => accountsName(post, pages, t)).join(', '),
+              })}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/** The accounts of a post, as its tab names them: the first one, and how many more. */
+function accountsName(
+  post: AiGeneration,
+  pages: AiAvailability['pages'],
+  t: (key: 'chat.unknownPage' | 'posts.more', options?: { count: number }) => string,
+): string {
+  const [first, ...rest] = post.socialAccountIds
+  const name = pages.find((page) => page.id === first)?.name ?? t('chat.unknownPage')
+  return rest.length ? `${name} ${t('posts.more', { count: rest.length })}` : name
+}
+
+/** A post's tab: its first account with its network, and whether it is still being made or used. */
+function PostTab({ post, pages }: { post: AiGeneration; pages: AiAvailability['pages'] }) {
+  const { t } = useTranslation('aiContent')
+  const first = pages.find((page) => page.id === post.socialAccountIds[0])
+  const unfinished = post.status === 'queued' || post.status === 'running'
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <span aria-hidden className="relative inline-flex shrink-0">
+        <Avatar
+          name={first?.name ?? t('chat.unknownPage')}
+          src={first?.avatarUrl}
+          size="xs"
+          fallbackClassName="text-caption"
+        />
+        <span className="absolute -end-1 -bottom-1 flex size-[14px] items-center justify-center rounded-full bg-bg-surface text-caption">
+          <PlatformMark platform={post.platform} />
+        </span>
+      </span>
+      <span className="truncate">{accountsName(post, pages, t)}</span>
+      {unfinished ? (
+        <span
+          aria-label={t('posts.making')}
+          className="size-2 shrink-0 animate-pulse rounded-full bg-ai-500"
+        />
+      ) : post.contentId ? (
+        <IconCheck aria-label={t('chat.used')} className="shrink-0 text-success-600" />
+      ) : post.status === 'failed' ? (
+        <span
+          aria-label={t('progress.failed')}
+          className="size-2 shrink-0 rounded-full bg-error-500"
+        />
+      ) : null}
+    </span>
+  )
+}
+
+function AssistantMessage(props: {
+  brandId: string
+  turn: AiGeneration
+  pages: AiAvailability['pages']
+  canPublishDirect: boolean
+  busy: boolean
+  editing: boolean
+  actions: AiTurnActions
+}) {
+  const { turn } = props
   return (
     <div data-turn-answer={turn.id} className="grid min-w-0 scroll-mt-12 gap-4">
       <WorkedFor turn={turn} />
-      {body}
+      {turn.posts?.length ? <SplitAnswer {...props} /> : <AnswerBody {...props} />}
       <TakenFrames turn={turn} />
     </div>
   )
