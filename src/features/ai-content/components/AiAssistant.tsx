@@ -12,9 +12,9 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/shared/auth'
 import { ClickWave, Tooltip } from '@/shared/ui'
 import { useAiAvailability, type AiPlatform, type AiSuggestionHandoff } from '../api'
+import launcherRobot from '@/assets/ai/assistant-launcher.svg'
 import { rememberOpenChat } from '../model/chatMemory'
 import { AiCreateModal } from './AiCreateModal'
-import { AiMark } from './AiMark'
 
 /** What the chat opens with: the network and Page the screen is on, or a chat to show. */
 export type AiAssistantOpen = {
@@ -121,7 +121,7 @@ export function AiAssistantProvider({
 }
 
 /**
- * The round AI button in the bottom corner of every screen: opens the chat at once. Hidden while
+ * The AI robot in the bottom corner of every screen: opens the chat at once. Hidden while
  * the chat is open, and where AI is off or this person may not create posts.
  */
 export function AiAssistantLauncher({ hidden = false }: { hidden?: boolean }) {
@@ -138,9 +138,10 @@ export function AiAssistantLauncher({ hidden = false }: { hidden?: boolean }) {
               type="button"
               aria-label={t('launcher.label')}
               onClick={() => assistant.open()}
-              className="flex size-12 items-center justify-center rounded-pill bg-gradient-to-br from-ai-400 to-ai-600 shadow-lg transition-[filter,transform] duration-fast hover:-translate-y-[2px] hover:brightness-110 focus-visible:focus-ring active:translate-y-0 active:brightness-95"
+              className="flex size-[120px] items-center justify-center rounded-pill transition-[filter,transform] duration-fast hover:-translate-y-[2px] hover:brightness-105 focus-visible:focus-ring active:translate-y-0 active:brightness-95"
             >
-              <AiMark tone="white" className="w-[22px]" />
+              {/* Its eyes blink and its sparks flicker, drawn in the file itself. */}
+              <img src={launcherRobot} alt="" draggable={false} className="size-full" />
             </button>
           </ClickWave>
         </span>
