@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
-import { AiCreateButton } from '@/features/ai-content'
 import { useReconnectFacebookPages } from '@/features/facebook'
 import { useSocialAccountCounts } from '@/features/social-accounts'
 import { isApiErrorCode } from '@/shared/api/errors'
@@ -20,7 +18,6 @@ import {
   useToast,
 } from '@/shared/ui'
 import {
-  PLANNING_QUERY_KEYS,
   usePlanningCalendarContents,
   usePlanningContentPage,
   usePlanningContent,
@@ -83,7 +80,6 @@ export default function PlanningPage() {
   const errorMessage = useApiErrorMessage('planning')
   const toast = useToast()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const { brandId } = useActiveBrand()
   const { granted } = usePermissions()
   const reconnectFacebook = useReconnectFacebookPages(brandId)
@@ -311,21 +307,7 @@ export default function PlanningPage() {
             onChange={(filters) => setUrlFilters(filters)}
           />
         </div>
-        <div className="flex w-full items-center gap-2 md:w-auto md:gap-3 [&>*]:min-w-0 [&>*]:flex-1 md:[&>*]:flex-none">
-          <AiCreateButton
-            brandId={brandId}
-            platform={platform === 'tiktok' ? 'tiktok' : 'facebook'}
-            defaultPageId={query.accountId !== 'all' ? query.accountId : undefined}
-            onCreated={() =>
-              void queryClient.invalidateQueries({ queryKey: PLANNING_QUERY_KEYS.root(brandId) })
-            }
-            onOpenContent={(contentId, contentPlatform) =>
-              navigate(getPlanningEditPath(contentPlatform, contentId))
-            }
-            onUseSuggestion={(aiSuggestion) =>
-              navigate(getPlanningCreatePath(aiSuggestion.platform), { state: { aiSuggestion } })
-            }
-          />
+        <div className="flex w-full items-center md:w-auto [&>*]:min-w-0 [&>*]:flex-1 md:[&>*]:flex-none">
           <CreatePostButton accounts={accounts} platform={platform} />
         </div>
       </div>

@@ -38,7 +38,7 @@ export function useAiAssistant(): AiAssistantContextValue | null {
 }
 
 /**
- * Holds the one AI chat of the app, so the corner button, "Create with AI" and a notification all
+ * Holds the one AI chat of the app, so the corner robot and a notification both
  * open the same dialog. `?aiChat=<id>` on any screen opens that chat.
  */
 export function AiAssistantProvider({

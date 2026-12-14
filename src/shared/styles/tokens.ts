@@ -50,7 +50,7 @@ export const color = {
   info: { 50: '#EFF6FF', 100: '#DBEAFE', 500: '#3B82F6', 700: '#1D4ED8', 900: '#1E3A8A' },
   approval: { 50: '#FAF5FF', 100: '#F3E8FF', 500: '#A855F7', 700: '#7E22CE', 900: '#581C87' },
   /**
-   * AI surfaces only (the "Create with AI" button and assistant). Kept apart from `approval`,
+   * AI surfaces only (the AI robot and assistant). Kept apart from `approval`,
    * whose purple means a workflow state.
    */
   ai: {

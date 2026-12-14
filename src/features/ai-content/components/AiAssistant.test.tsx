@@ -6,7 +6,7 @@ import { renderRoutes } from '@/test/render'
 import { server } from '@/test/server'
 import { i18n } from '@/shared/i18n'
 import type { AiAvailability, AiConversation, AiGeneration } from '../api'
-import { AiCreateButton } from './AiCreateButton'
+import { AiAssistantLauncher, AiAssistantProvider } from './AiAssistant'
 
 // The real preview is antd's, loaded lazily; a plain stand-in keeps these tests quick.
 vi.mock('@/shared/components/ant/Image', () => ({
@@ -119,13 +119,15 @@ function renderButton(platform: 'facebook' | 'tiktok' = 'facebook') {
     {
       path: '/',
       element: (
-        <AiCreateButton
+        <AiAssistantProvider
           brandId="brand-1"
           platform={platform}
           onOpenContent={onOpenContent}
           onUseSuggestion={onUseSuggestion}
           onCreated={onCreated}
-        />
+        >
+          <AiAssistantLauncher />
+        </AiAssistantProvider>
       ),
     },
   ])
@@ -134,7 +136,7 @@ function renderButton(platform: 'facebook' | 'tiktok' = 'facebook') {
 }
 
 async function openDialog(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: /Create with AI/ }))
+  await user.click(await screen.findByRole('button', { name: 'Open AI assistant' }))
   return screen.findByRole('dialog')
 }
 
@@ -146,7 +148,7 @@ async function pickPage(user: ReturnType<typeof userEvent.setup>, name: string) 
   await user.click(await screen.findByRole('checkbox', { name }))
 }
 
-describe('AiCreateButton', () => {
+describe('AiAssistant', () => {
   beforeEach(() => {
     i18n.changeLanguage('en-US')
     window.localStorage.clear()

@@ -2,7 +2,6 @@ import type { TranslationShape } from '@/shared/i18n'
 import type { aiContentEnUS } from './en-US'
 
 export const aiContentViVN = {
-  button: 'Tạo bằng AI',
   credits: {
     title: 'Credits còn lại',
     short: 'Credits',
@@ -20,7 +19,6 @@ export const aiContentViVN = {
       },
     },
   },
-  beta: 'Beta',
   modal: {
     title: 'Trợ lý AI',
     description: 'Tạo bài viết chỉ trong vài giây. Bạn xem gợi ý trước khi dùng.',

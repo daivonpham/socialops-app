@@ -1,5 +1,4 @@
 export const aiContentEnUS = {
-  button: 'Create with AI',
   credits: {
     title: 'Credits left',
     short: 'Credits',
@@ -17,7 +16,6 @@ export const aiContentEnUS = {
       },
     },
   },
-  beta: 'Beta',
   modal: {
     title: 'AI assistant',
     description: 'Create a post in seconds. You review the suggestion before using it.',
