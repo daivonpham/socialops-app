@@ -6,7 +6,7 @@ import {
   remakeAiPost,
   getAiAvailability,
   deleteAiConversation,
-  renameAiConversation,
+  updateAiConversation,
   getAiConversation,
   getAiConversations,
   getAiOnboarding,
@@ -16,6 +16,7 @@ import {
   skipAiOnboarding,
   suggestAiProfile,
   startAiGeneration,
+  writeAiPlan,
   setAiFeedback,
   stopAiGeneration,
   streamAiGeneration,
@@ -139,6 +140,24 @@ function useTurnMutation<A, R extends { conversationId: string }>(fn: (input: A)
 export const useStartAiGeneration = () => useTurnMutation(startAiGeneration)
 
 /**
+ * Writes a plan's posts. The chat is read again at once: its turn was over, so nothing else would
+ * show the posts being written.
+ */
+export function useWriteAiPlan() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: writeAiPlan,
+    onSuccess: ({ conversationId }, { brandId }) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: AI_CONTENT_QUERY_KEYS.conversation(brandId, conversationId),
+        }),
+        queryClient.invalidateQueries({ queryKey: AI_CONTENT_QUERY_KEYS.conversations(brandId) }),
+      ]),
+  })
+}
+
+/**
  * A message from the composer. Its stand-in shows until the turn does, so this ends with the API's
  * answer instead of waiting for the chat to be read again. A new chat is in the list at once.
  */
@@ -157,6 +176,7 @@ export function useSendAiMessage() {
                 title: Object.values(brief).find((value) => value.trim()) ?? '',
                 lastActivityAt: new Date().toISOString(),
                 pending: true,
+                pinnedAt: null,
               },
               ...list,
             ],
@@ -207,24 +227,39 @@ export function useAiConversations(brandId: string | null, enabled = true) {
   })
 }
 
-/** Shows the new name at once; the old one comes back if the API refuses it. */
-export function useRenameAiConversation() {
+/**
+ * A new name or a pin, shown at once; the list comes back as it was if the API refuses it. A chat
+ * pinned now goes first, as the API lists it.
+ */
+export function useUpdateAiConversation() {
   const queryClient = useQueryClient()
   type Context = { listKey: readonly unknown[]; previous?: AiConversationSummary[] }
   return useMutation<
     AiConversationSummary,
     Error,
-    { brandId: string; conversationId: string; title: string },
+    { brandId: string; conversationId: string; title?: string; pinned?: boolean },
     Context
   >({
-    mutationFn: renameAiConversation,
-    onMutate: async ({ brandId, conversationId, title }) => {
+    mutationFn: updateAiConversation,
+    onMutate: async ({ brandId, conversationId, title, pinned }) => {
       const listKey = AI_CONTENT_QUERY_KEYS.conversations(brandId)
       await queryClient.cancelQueries({ queryKey: listKey, exact: true })
       const previous = queryClient.getQueryData<AiConversationSummary[]>(listKey)
-      queryClient.setQueryData<AiConversationSummary[]>(listKey, (list) =>
-        list?.map((item) => (item.id === conversationId ? { ...item, title } : item)),
-      )
+      queryClient.setQueryData<AiConversationSummary[]>(listKey, (list) => {
+        const item = list?.find((entry) => entry.id === conversationId)
+        if (!list || !item) return list
+        const next = {
+          ...item,
+          ...(title === undefined ? {} : { title }),
+          ...(pinned === undefined
+            ? {}
+            : { pinnedAt: pinned ? (item.pinnedAt ?? new Date().toISOString()) : null }),
+        }
+        // Unpinned, it waits for the list from the API to take its place among the latest.
+        if (!pinned || item.pinnedAt)
+          return list.map((entry) => (entry.id === conversationId ? next : entry))
+        return [next, ...list.filter((entry) => entry.id !== conversationId)]
+      })
       return { listKey, previous }
     },
     onError: (_, __, context) => {

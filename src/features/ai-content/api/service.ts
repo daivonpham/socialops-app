@@ -136,6 +136,25 @@ export async function remakeAiPost({
   ).data.data
 }
 
+/** Writes the posts of a plan the AI proposed, as the person left its ideas. */
+export async function writeAiPlan({
+  brandId,
+  generationId,
+  idempotencyKey,
+}: {
+  brandId: string
+  generationId: string
+  idempotencyKey: string
+}) {
+  return (
+    await apiClient.post<CommonApiResponse<AiGenerationStarted>>(
+      `${base(brandId)}/generations/${generationId}/write-plan`,
+      {},
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    )
+  ).data.data
+}
+
 /** "Stop": ends a turn still queued or running; it is not charged. */
 export async function stopAiGeneration({
   brandId,
@@ -200,20 +219,21 @@ export async function getAiConversations(brandId: string) {
   ).data.data
 }
 
-/** A new name for one chat; returns the chat as the list shows it. */
-export async function renameAiConversation({
+/** A new name or a pin for one chat; returns the chat as the list shows it. */
+export async function updateAiConversation({
   brandId,
   conversationId,
-  title,
+  ...changes
 }: {
   brandId: string
   conversationId: string
-  title: string
+  title?: string
+  pinned?: boolean
 }) {
   return (
     await apiClient.patch<CommonApiResponse<AiConversationSummary>>(
       `${base(brandId)}/conversations/${conversationId}`,
-      { title },
+      changes,
     )
   ).data.data
 }

@@ -12,6 +12,8 @@ import {
   IconPanelLeftClose,
   IconPanelLeftOpen,
   IconPencil,
+  IconPin,
+  IconPinOff,
   IconSearch,
   IconSettingsOutline,
   IconTrash,
@@ -24,7 +26,7 @@ import { matchesSearch } from '@/shared/lib/search'
 import {
   useAiConversations,
   useDeleteAiConversation,
-  useRenameAiConversation,
+  useUpdateAiConversation,
   type AiAvailability,
   type AiConversationSummary,
 } from '../api'
@@ -42,8 +44,17 @@ const railButton =
 const railNeutral = railButton + ' text-text-secondary'
 const railAi = railButton + ' text-ai-600'
 
-/** ⚙ in the header: the Brand profile and how the AI posts. A dot asks for a profile. */
-function SettingsButton({ hasProfile, onOpen }: { hasProfile: boolean; onOpen: () => void }) {
+/** ⚙ at the foot of the column: the Brand profile. A dot asks for one. */
+function SettingsButton({
+  hasProfile,
+  onOpen,
+  className = 'size-[32px]',
+}: {
+  hasProfile: boolean
+  onOpen: () => void
+  /** Its size and surface, as the row around it needs. */
+  className?: string
+}) {
   const { t } = useTranslation('aiContent')
   return (
     <Tooltip title={t('settings.title')}>
@@ -51,7 +62,7 @@ function SettingsButton({ hasProfile, onOpen }: { hasProfile: boolean; onOpen: (
         type="button"
         aria-label={hasProfile ? t('settings.title') : t('settings.titleNeedsProfile')}
         onClick={onOpen}
-        className="relative flex size-[32px] items-center justify-center rounded-lg text-icon-md text-text-secondary transition-colors hover:bg-bg-surface hover:text-ai-600 focus-visible:focus-ring"
+        className={`relative flex shrink-0 items-center justify-center rounded-lg text-icon-md text-text-secondary transition-colors hover:bg-bg-surface hover:text-ai-600 focus-visible:focus-ring ${className}`}
       >
         <IconSettingsOutline aria-hidden />
         {hasProfile ? null : (
@@ -227,7 +238,7 @@ const menuItem =
 
 /**
  * One chat in the list. Its name runs the full width and is cut, not shortened with "...". On
- * hover a bare "..." opens Rename and Delete; while the AI answers, hopping dots take its place.
+ * hover a bare "..." opens Pin, Rename and Delete; while the AI answers, hopping dots take its place.
  * Rename turns the name into a field: Enter or leaving it saves, Escape keeps the old name.
  */
 function ChatRow({
@@ -237,6 +248,7 @@ function ChatRow({
   menuOpen,
   onPick,
   onMenuOpenChange,
+  onTogglePin,
   onStartRename,
   onRename,
   onDelete,
@@ -247,6 +259,7 @@ function ChatRow({
   menuOpen: boolean
   onPick: () => void
   onMenuOpenChange: (open: boolean) => void
+  onTogglePin: () => void
   onStartRename: () => void
   onRename: (title: string) => void
   onDelete: () => void
@@ -297,6 +310,19 @@ function ChatRow({
             onOpenChange={onMenuOpenChange}
             content={
               <div role="menu" className="grid min-w-[140px] gap-[2px] p-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={onTogglePin}
+                  className={`${menuItem} text-text-primary hover:bg-bg-surface-muted`}
+                >
+                  {item.pinnedAt ? (
+                    <IconPinOff aria-hidden className="shrink-0 text-icon-sm" />
+                  ) : (
+                    <IconPin aria-hidden className="shrink-0 text-icon-sm" />
+                  )}
+                  {t(item.pinnedAt ? 'history.unpin' : 'history.pin')}
+                </button>
                 <button
                   type="button"
                   role="menuitem"
@@ -405,7 +431,7 @@ export type WaitingChat = {
 /** A row of the history; `unsent` is a new chat the API does not know yet. */
 type ChatItem = AiConversationSummary & { unsent?: boolean }
 
-/** Chats split into "Recent" and "Earlier", filtered by the search. */
+/** Chats split into "Pinned", "Recent" and "Earlier", filtered by the search. */
 function ChatList({
   brandId,
   conversations,
@@ -430,7 +456,7 @@ function ChatList({
   const toast = useToast()
   const errorMessage = useApiErrorMessage('aiContent')
   const removeChat = useDeleteAiConversation()
-  const renameChat = useRenameAiConversation()
+  const updateChat = useUpdateAiConversation()
   // The row whose menu is open keeps its button shown; the chat waiting for a "yes" to delete.
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -439,10 +465,29 @@ function ChatList({
     setRenamingId(null)
     const next = title.replace(/\s+/g, ' ').trim()
     if (!next || next === item.title) return
-    renameChat.mutate(
+    updateChat.mutate(
       { brandId, conversationId: item.id, title: next },
       { onError: (error) => toast.error({ title: errorMessage(error, t('history.renameError')) }) },
     )
+  }
+  const setPinned = (item: AiConversationSummary, pinned: boolean) => {
+    updateChat.mutate(
+      { brandId, conversationId: item.id, pinned },
+      {
+        onError: (error) =>
+          toast.error({
+            title: errorMessage(error, t(pinned ? 'history.pinError' : 'history.unpinError')),
+          }),
+      },
+    )
+  }
+  // Unpinned past the retention, a chat is deleted: that asks for a "yes" first.
+  const [toUnpin, setToUnpin] = useState<AiConversationSummary | null>(null)
+  const togglePin = (item: AiConversationSummary) => {
+    if (!item.pinnedAt) return setPinned(item, true)
+    const keptSince = Date.now() - historyDays * 24 * 60 * 60 * 1000
+    if (Date.parse(item.lastActivityAt) < keptSince) return setToUnpin(item)
+    setPinned(item, false)
   }
   const [toDelete, setToDelete] = useState<AiConversationSummary | null>(null)
   const confirmDelete = () => {
@@ -477,14 +522,16 @@ function ChatList({
   const groups = useMemo(() => {
     const shown = conversations.filter((item) => matchesSearch(item.title, query))
     const since = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000
+    const others = shown.filter((item) => !item.pinnedAt)
     return [
+      { key: 'pinned' as const, items: shown.filter((item) => item.pinnedAt) },
       {
         key: 'recent' as const,
-        items: shown.filter((item) => Date.parse(item.lastActivityAt) >= since),
+        items: others.filter((item) => Date.parse(item.lastActivityAt) >= since),
       },
       {
         key: 'earlier' as const,
-        items: shown.filter((item) => Date.parse(item.lastActivityAt) < since),
+        items: others.filter((item) => Date.parse(item.lastActivityAt) < since),
       },
     ].filter((group) => group.items.length)
   }, [conversations, query])
@@ -559,6 +606,10 @@ function ChatList({
                     menuOpen={menuFor === item.id}
                     onPick={() => onPick(item.id)}
                     onMenuOpenChange={(open) => setMenuFor(open ? item.id : null)}
+                    onTogglePin={() => {
+                      setMenuFor(null)
+                      togglePin(item)
+                    }}
                     onStartRename={() => {
                       setMenuFor(null)
                       setRenamingId(item.id)
@@ -590,6 +641,23 @@ function ChatList({
         onClose={() => {
           if (!removeChat.isPending) setToDelete(null)
         }}
+      />
+      <ConfirmDialog
+        open={toUnpin !== null}
+        tone="destructive"
+        icon={<IconPinOff aria-hidden className="text-error-600" />}
+        title={t('history.unpinTitle')}
+        description={t('history.unpinDescription', {
+          title: toUnpin?.title || t('history.untitled'),
+          count: historyDays,
+        })}
+        confirmLabel={t('history.unpinConfirm')}
+        cancelLabel={t('history.cancel')}
+        onConfirm={() => {
+          if (toUnpin) setPinned(toUnpin, false)
+          setToUnpin(null)
+        }}
+        onClose={() => setToUnpin(null)}
       />
     </div>
   )
@@ -638,7 +706,7 @@ export function AiSidebar({
   /** On a phone the column covers the chat while open, and is hidden otherwise. */
   phoneOpen?: boolean
   /** ⚙: the Brand profile and how the AI posts. */
-  onOpenSettings: (tab?: 'profile' | 'posting') => void
+  onOpenSettings: () => void
   /** Opens the account list over the composer. */
   onPickPages: () => void
   /** Puts the cursor in the composer. */
@@ -660,6 +728,7 @@ export function AiSidebar({
           title,
           lastActivityAt: now,
           pending: !failed,
+          pinnedAt: null,
           unsent: true,
         }))
         .reverse(),
@@ -734,7 +803,6 @@ export function AiSidebar({
           <AiMark className="w-[28px]" />
           {t('modal.title')}
         </h2>
-        <SettingsButton hasProfile={hasProfile} onOpen={() => onOpenSettings()} />
         <Tooltip title={t('sidebar.collapse')}>
           <button
             type="button"
@@ -762,7 +830,7 @@ export function AiSidebar({
           hasProfile={hasProfile}
           pagesPicked={pages.length === 1 || pageIds.length > 0}
           historyDays={historyDays}
-          onProfile={() => onOpenSettings('profile')}
+          onProfile={() => onOpenSettings()}
           onPages={onPickPages}
           onRequest={onStartTyping}
         />
@@ -779,8 +847,15 @@ export function AiSidebar({
         />
       )}
 
-      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-2 border-t border-ai-100 pt-4">
-        <AiCreditsMeter {...credits} />
+      <div className="flex shrink-0 items-stretch gap-2 border-t border-ai-100 pt-3">
+        <div className="min-w-0 flex-1">
+          <AiCreditsMeter {...credits} />
+        </div>
+        <SettingsButton
+          hasProfile={hasProfile}
+          onOpen={() => onOpenSettings()}
+          className="aspect-square bg-bg-surface/80"
+        />
       </div>
     </aside>
   )

@@ -46,15 +46,20 @@ const COMPONENTS: Components = {
     </a>
   ),
   img: ({ alt }) => (alt ? <span>{alt}</span> : null),
+  // Rows parted by lines only, as a table reads in a chat.
   table: ({ children }) => (
-    <div className="mt-2 overflow-x-auto first:mt-0">
+    <div className="mt-3 overflow-x-auto first:mt-0">
       <table className="w-full border-collapse text-start">{children}</table>
     </div>
   ),
   th: ({ children }) => (
-    <th className="border border-border-subtle px-2 py-1 text-start font-semibold">{children}</th>
+    <th className="border-b border-border-strong py-2 pe-6 text-start align-bottom font-semibold last:pe-0">
+      {children}
+    </th>
   ),
-  td: ({ children }) => <td className="border border-border-subtle px-2 py-1">{children}</td>,
+  td: ({ children }) => (
+    <td className="border-b border-border-subtle py-2 pe-6 align-top last:pe-0">{children}</td>
+  ),
 }
 
 const PLUGINS = [remarkGfm, remarkBreaks]

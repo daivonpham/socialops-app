@@ -40,6 +40,7 @@ import {
   useAiTemplates,
   useFollowUpAiGeneration,
   useRemakeAiPost,
+  useWriteAiPlan,
   useRefreshAiAvailability,
   usePostAiSuggestion,
   useSendAiMessage,
@@ -54,11 +55,9 @@ import {
 } from '../api'
 import {
   moveDraft,
-  readAutoSubmit,
   readChosenPages,
   readDraft,
   readOpenChat,
-  rememberAutoSubmit,
   rememberChosenPages,
   rememberDraft,
   rememberOpenChat,
@@ -70,7 +69,7 @@ import assistantBackground from '@/assets/ai/assistant-background.svg'
 import assistantRobot from '@/assets/ai/assistant-robot.svg'
 import { AiCreditsEmpty } from './AiCreditsEmpty'
 import { AiOnboarding } from './AiOnboarding'
-import { AiSettingsModal, type AiSettingsTab } from './AiSettingsModal'
+import { AiSettingsModal } from './AiSettingsModal'
 import { ComposerTargets } from './ComposerTargets'
 import { PendingTurn } from './PendingTurn'
 import {
@@ -92,7 +91,6 @@ const SCROLL_AWAY_PX = 200
 type Values = {
   pageIds: string[]
   brief: Record<string, string>
-  autoSubmit: boolean
 }
 
 type StartInput = Parameters<ReturnType<typeof useStartAiGeneration>['mutateAsync']>[0]
@@ -166,11 +164,12 @@ export function AiCreateModal({
   const start = useStartAiGeneration()
   const followUp = useFollowUpAiGeneration()
   const remake = useRemakeAiPost()
+  const writePlan = useWriteAiPlan()
   const post = usePostAiSuggestion()
   const [form] = Form.useForm<Values>()
   const [templateKey, setTemplateKey] = useState(FREEFORM)
   const [requestKey, setRequestKey] = useState(newKey)
-  const [settingsTab, setSettingsTab] = useState<AiSettingsTab | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [targetsOpen, setTargetsOpen] = useState(false)
   // With no account of the network asked for, the chat starts on one that has some.
   const [startNetwork] = useState<AiPlatform>(() =>
@@ -213,6 +212,8 @@ export function AiCreateModal({
     (startNetwork === 'facebook' ? initialPageOf(startPages, defaultPageId) : undefined) ??
     pages.find((page) => page.platform === 'facebook')
   const turns = chat.data?.turns ?? []
+  // A plan is changed by asking for another, so only the latest one can be written.
+  const latestPlanId = [...turns].reverse().find((turn) => turn.ideas?.length)?.id
   const pending =
     pendings.find((item) => (item.landed?.conversationId ?? item.chat) === viewed) ?? null
   // One request at a time in a chat, the one waiting for its files included.
@@ -254,10 +255,9 @@ export function AiCreateModal({
   )
   // No error messages here: the send button stays off until the request is complete.
   const watchedPages = Form.useWatch('pageIds', form)
-  const watchedAutoSubmit = Form.useWatch('autoSubmit', form)
   const watchedBrief = Form.useWatch('brief', form)
   // The networks of the chosen accounts: with one, the request names it; with several, the AI
-  // makes a post for each. "Send for approval" sends only Facebook posts by itself.
+  // makes a post for each.
   const chosenNetworks = [
     ...new Set(
       (watchedPages ?? []).flatMap((id) => pages.find((page) => page.id === id)?.platform ?? []),
@@ -265,7 +265,6 @@ export function AiCreateModal({
   ]
   const requestPlatform: AiPlatform | undefined =
     chosenNetworks.length > 1 ? undefined : (chosenNetworks[0] ?? startNetwork)
-  const canAutoSubmit = chosenNetworks.includes('facebook')
   const filled = (key: string) => Boolean(watchedBrief?.[key]?.trim())
   const ready = editing
     ? filled(TOPIC_KEY)
@@ -357,14 +356,6 @@ export function AiCreateModal({
       dropPending(chat)
     }
   }, [pendings, conversationId, turns, chatFailed])
-
-  // Sending for approval needs a Facebook Page, so taking the last one away turns it off, and
-  // choosing one again brings back what the person left it at.
-  useEffect(() => {
-    const wanted = canAutoSubmit && readAutoSubmit(user?.id, brandId)
-    if (Boolean(form.getFieldValue('autoSubmit')) !== wanted)
-      form.setFieldValue('autoSubmit', wanted)
-  }, [canAutoSubmit, form, user?.id, brandId])
 
   useEffect(() => {
     if (watchedPages) rememberChosenPages(user?.id, brandId, watchedPages)
@@ -553,7 +544,6 @@ export function AiCreateModal({
           values.brief?.[key]?.trim() ?? '',
         ]),
       ),
-      autoSubmit: canAutoSubmit && values.autoSubmit,
       ...(conversationId ? { conversationId } : {}),
     }
     // Shown in the chat at once, as in other AI chats, and sent as soon as its files are up (at
@@ -708,6 +698,17 @@ export function AiCreateModal({
         remake.mutateAsync({ brandId, generationId: turn.id, idempotencyKey: newKey() }),
       )
     },
+    // The plan's posts are made one after another, as those of a split request.
+    onWritePlan: (turn) =>
+      sending || working
+        ? Promise.resolve(false)
+        : sendHere(() =>
+            writePlan.mutateAsync({
+              brandId,
+              generationId: turn.id,
+              idempotencyKey: newKey(),
+            }),
+          ),
     onAnotherIdea: (turn) => {
       if (sending || working) return
       void sendHere(() =>
@@ -737,7 +738,6 @@ export function AiCreateModal({
           socialAccountIds: turn.socialAccountIds,
           platform: turn.platform,
           brief: { [TOPIC_KEY]: t('chat.writeCaptionsRequest') },
-          autoSubmit: false,
           ...(conversationId ? { conversationId } : {}),
         }),
       )
@@ -757,7 +757,6 @@ export function AiCreateModal({
           ...(requestPlatform ? { platform: requestPlatform } : {}),
           ...(turn.templateKey ? { templateKey: turn.templateKey } : {}),
           brief: { ...turn.brief, [TOPIC_KEY]: text },
-          autoSubmit: canAutoSubmit && values.autoSubmit,
           ...(conversationId ? { conversationId, replacesGenerationId: turn.id } : {}),
           ...(turn.attachments.length
             ? { attachmentIds: turn.attachments.map((file) => file.id) }
@@ -818,10 +817,10 @@ export function AiCreateModal({
           : intent === 'draft'
             ? 'post.drafted'
             : intent === 'schedule'
-            ? 'post.scheduled'
-            : intent === 'approval_schedule'
-              ? 'post.submittedSchedule'
-              : 'chat.submitted',
+              ? 'post.scheduled'
+              : intent === 'approval_schedule'
+                ? 'post.submittedSchedule'
+                : 'chat.submitted',
       ),
     })
   }
@@ -910,6 +909,7 @@ export function AiCreateModal({
             actions={actions}
             openEditor={editRequestOf === turn.id}
             onEditorOpened={clearEditRequest}
+            latestPlan={turn.id === latestPlanId}
           />
         ))}
         {showPending && pending ? (
@@ -965,7 +965,6 @@ export function AiCreateModal({
             initialValues={{
               pageIds: initialPage ? [initialPage.id] : rememberedPages,
               brief: {},
-              autoSubmit: readAutoSubmit(user?.id, brandId),
             }}
             onValuesChange={resetErrors}
             // Every value, including switches in a menu that was never opened.
@@ -1002,7 +1001,7 @@ export function AiCreateModal({
                   dropPending(id)
                   if (id === conversationId) openChat(null)
                 }}
-                onOpenSettings={(tab) => setSettingsTab(tab ?? 'profile')}
+                onOpenSettings={() => setSettingsOpen(true)}
                 onPickPages={() => {
                   if (phone) setPhoneSidebarOpen(false)
                   setTargetsOpen(true)
@@ -1176,27 +1175,8 @@ export function AiCreateModal({
           </Form>
         )}
       </Modal>
-      {settingsTab ? (
-        <AiSettingsModal
-          brandId={brandId}
-          initialTab={settingsTab}
-          posting={{
-            autoSubmit: Boolean(watchedAutoSubmit),
-            // Kept as the person's way of working; turned off here only while it cannot apply.
-            onAutoSubmitChange: (value) => {
-              form.setFieldValue('autoSubmit', value)
-              rememberAutoSubmit(user?.id, brandId, value)
-            },
-            // TikTok wants who can see the post and its interactions chosen by a person.
-            autoSubmitBlocked: canAutoSubmit
-              ? undefined
-              : chosenNetworks.includes('tiktok')
-                ? t('form.autoSubmitTikTok')
-                : t('form.autoSubmitNeedsPage'),
-            canPublishDirect: availability.canPublishDirect,
-          }}
-          onClose={() => setSettingsTab(null)}
-        />
+      {settingsOpen ? (
+        <AiSettingsModal brandId={brandId} onClose={() => setSettingsOpen(false)} />
       ) : null}
       <ConfirmDialog
         open={publishing !== null}

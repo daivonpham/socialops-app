@@ -79,6 +79,7 @@ const chat = (turns: AiGeneration[]): AiConversation => ({
   title: 'New cold brew',
   lastActivityAt: '2026-11-07T08:00:00.000Z',
   pending: false,
+  pinnedAt: null,
   turns,
 })
 
@@ -196,7 +197,6 @@ describe('AiCreateButton', () => {
       socialAccountIds: ['page-a'],
       platform: 'facebook',
       brief: { topic: 'New cold brew' },
-      autoSubmit: false,
     })
     expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/)
     // The chat it opened is remembered for next time.
@@ -235,7 +235,7 @@ describe('AiCreateButton', () => {
     // The history in the left column lists the chat and says how long chats are kept.
     expect(
       within(dialog).getByRole('img', {
-        name: 'Chats are kept for 30 days after the last message, with their files.',
+        name: 'Chats are kept for 30 days after the last message, with their files. Pinned chats are kept until unpinned.',
       }),
     ).toBeInTheDocument()
     // The search box opens from its icon, and Escape folds it away again.
@@ -275,6 +275,47 @@ describe('AiCreateButton', () => {
 
     await waitFor(() => expect(deleted).toBe('conv-1'))
     expect(await within(dialog).findByText('Hello! 👋')).toBeInTheDocument()
+  })
+
+  it('pins a chat above the others, and asks before unpinning one past the retention', async () => {
+    mockApi()
+    let pinnedAt: string | null = null
+    const sent: unknown[] = []
+    const summary = () => ({
+      id: 'conv-1',
+      title: 'New cold brew',
+      // Older than the 30 days kept: only its pin keeps it.
+      lastActivityAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString(),
+      pending: false,
+      pinnedAt,
+    })
+    server.use(
+      http.get('*/brands/brand-1/ai/conversations', () => HttpResponse.json({ data: [summary()] })),
+      http.patch('*/brands/brand-1/ai/conversations/:id', async ({ request }) => {
+        const body = (await request.json()) as { pinned: boolean }
+        sent.push(body)
+        pinnedAt = body.pinned ? '2026-12-01T08:00:00.000Z' : null
+        return HttpResponse.json({ data: summary() })
+      }),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+    const options = () => within(dialog).findByRole('button', { name: 'Options for New cold brew' })
+
+    await user.click(await options())
+    await user.click(await screen.findByRole('menuitem', { name: 'Pin' }))
+    await waitFor(() => expect(sent).toEqual([{ pinned: true }]))
+    const pinned = await within(dialog).findByRole('region', { name: 'Pinned' })
+    expect(within(pinned).getByText('New cold brew')).toBeInTheDocument()
+
+    await user.click(await options())
+    await user.click(await screen.findByRole('menuitem', { name: 'Unpin' }))
+    const confirm = (await screen.findByText('Unpin this chat?')).closest<HTMLElement>(
+      '[role="dialog"]',
+    )!
+    expect(sent).toHaveLength(1)
+    await user.click(within(confirm).getByRole('button', { name: 'Unpin' }))
+    await waitFor(() => expect(sent).toEqual([{ pinned: true }, { pinned: false }]))
   })
 
   it('renames a chat in place: Enter saves, Escape keeps the old name', async () => {
@@ -401,9 +442,66 @@ describe('AiCreateButton', () => {
       expect(body).toEqual({
         socialAccountIds: ['page-a', 'tt-1'],
         brief: { topic: 'Khai trương' },
-        autoSubmit: false,
       }),
     )
+  })
+
+  it('shows a plan in the table the AI laid out, writes the latest one, and keeps the table', async () => {
+    window.localStorage.setItem(CHAT_KEY, 'conv-1')
+    const ahead = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+    const idea = (id: string, title: string, days: number) => ({
+      id,
+      title,
+      instruction: `Write about ${title}`,
+      socialAccountIds: ['page-a'],
+      format: 'facebook_feed' as const,
+      publishAt: ahead(days),
+    })
+    const table = '| Day | Hook |\n|---|---|\n| Mon | Gymer breakfast |\n| Tue | Coffee first |'
+    const older = turn({
+      id: 'gen-0',
+      suggestion: null,
+      reply: 'An older plan.',
+      ideas: [idea('idea-0', 'Old idea', 1)],
+    })
+    const ideas = [idea('idea-1', 'Gymer breakfast', 1), idea('idea-2', 'Coffee first', 2)]
+    let current = turn({ suggestion: null, reply: `Here is a 2-day plan.\n\n${table}`, ideas })
+    mockApi({}, () => chat([older, current]))
+    let written = ''
+    server.use(
+      http.post('*/brands/brand-1/ai/generations/:id/write-plan', ({ params }) => {
+        written = String(params.id)
+        current = turn({
+          ...current,
+          posts: [
+            turn({ id: 'post-1', kind: 'post', format: 'facebook_feed', publishAt: ahead(1) }),
+            turn({ id: 'post-2', kind: 'post', format: 'facebook_feed', publishAt: ahead(2) }),
+          ],
+        })
+        return HttpResponse.json(
+          { data: { id: 'gen-1', conversationId: 'conv-1' } },
+          { status: 201 },
+        )
+      }),
+    )
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+
+    // The AI's own columns, as it wrote them.
+    expect(await within(dialog).findByRole('columnheader', { name: 'Hook' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('cell', { name: 'Coffee first' })).toBeInTheDocument()
+    // A plan asked for again replaces the older one, which can no longer be written.
+    expect(within(dialog).getByText('A newer plan below replaced this one.')).toBeInTheDocument()
+    expect(within(dialog).getAllByRole('button', { name: /^Write/ })).toHaveLength(1)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Write 2 posts' }))
+    await waitFor(() => expect(written).toBe('gen-1'))
+    // Written, the table stays above a tab per post, ready to schedule together.
+    expect(
+      await within(dialog).findByRole('button', { name: 'Schedule all 2' }, { timeout: 3000 }),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByRole('columnheader', { name: 'Hook' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('tab', { name: /Gymer breakfast/ })).toBeInTheDocument()
   })
 
   it('shows a request split into posts as a tab per post, posting all of them in one tap', async () => {
@@ -1066,7 +1164,6 @@ describe('AiCreateButton', () => {
         expect.objectContaining({
           socialAccountIds: ['page-a'],
           brief: { topic: 'Write captions for the media above' },
-          autoSubmit: false,
           conversationId: 'conv-1',
         }),
       ]),
@@ -1135,7 +1232,6 @@ describe('AiCreateButton', () => {
           socialAccountIds: [],
           platform: 'facebook',
           brief: { topic: 'Cold\nbrew' },
-          autoSubmit: false,
         },
       ]),
     )
@@ -1166,7 +1262,6 @@ describe('AiCreateButton', () => {
         socialAccountIds: [],
         platform: 'facebook',
         brief: { topic: 'Cold brew' },
-        autoSubmit: false,
       }),
     )
   })
@@ -1571,7 +1666,9 @@ describe('AiCreateButton', () => {
     expect(
       within(chatList).getByRole('status', { name: 'Uploading brief.pdf' }),
     ).toBeInTheDocument()
-    expect(within(dialog).getByLabelText('What do you want to post about?')).toHaveValue('')
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText('What do you want to post about?')).toHaveValue(''),
+    )
     // The files went with the message: the only list of them left is the one in the chat.
     expect(within(dialog).getAllByRole('list', { name: 'Attached files' })).toEqual([
       within(chatList).getByRole('list', { name: 'Attached files' }),
@@ -1814,10 +1911,8 @@ describe('AiCreateButton', () => {
 
   it('switches the post button to schedule or a draft, which needs none of TikTok’s choices', async () => {
     window.localStorage.setItem(CHAT_KEY, 'conv-1')
-    mockApi(
-      { pages: [{ id: 'tt-1', name: 'TikTok One', platform: 'tiktok' }] },
-      () =>
-        chat([turn({ socialAccountIds: ['tt-1'], platform: 'tiktok', format: 'tiktok_photo' })]),
+    mockApi({ pages: [{ id: 'tt-1', name: 'TikTok One', platform: 'tiktok' }] }, () =>
+      chat([turn({ socialAccountIds: ['tt-1'], platform: 'tiktok', format: 'tiktok_photo' })]),
     )
     let body: unknown
     server.use(

@@ -28,29 +28,6 @@ export function rememberOpenChat(
   }
 }
 
-const autoSubmitKeyOf = (userId: string, brandId: string): string =>
-  `socialops.ai-auto-submit.${userId}.${brandId}`
-
-/** "Send for approval" as the person last left it, per Brand: a choice of how they work. */
-export function readAutoSubmit(userId: string | undefined, brandId: string): boolean {
-  if (!userId) return false
-  try {
-    return window.localStorage.getItem(autoSubmitKeyOf(userId, brandId)) === '1'
-  } catch {
-    return false
-  }
-}
-
-export function rememberAutoSubmit(userId: string | undefined, brandId: string, on: boolean): void {
-  if (!userId) return
-  try {
-    if (on) window.localStorage.setItem(autoSubmitKeyOf(userId, brandId), '1')
-    else window.localStorage.removeItem(autoSubmitKeyOf(userId, brandId))
-  } catch {
-    // Storage may be off; the switch then starts off.
-  }
-}
-
 const pagesKeyOf = (userId: string, brandId: string): string =>
   `socialops.ai-pages.${userId}.${brandId}`
 

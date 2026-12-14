@@ -2,6 +2,7 @@ export const aiContentEnUS = {
   button: 'Create with AI',
   credits: {
     title: 'Credits left',
+    short: 'Credits',
     unlimited: 'No limit',
     empty: {
       renews: 'Renews {{date}}',
@@ -72,8 +73,6 @@ export const aiContentEnUS = {
     topicPlaceholder:
       'Type your request, for example: our new cold brew launches on Friday, 20% off for the first week…',
     detailPlaceholder: 'Add anything else AI should know (optional)…',
-    autoSubmitNeedsPage: 'Pick an account first',
-    autoSubmitTikTok: 'TikTok: pick the audience on the post screen',
     submit: 'Create post',
     startError: 'Could not start creating the post.',
   },
@@ -240,6 +239,14 @@ export const aiContentEnUS = {
     drafted: 'Draft saved.',
     submittedSchedule: 'Post sent for approval with its time.',
   },
+  plan: {
+    replaced: 'A newer plan below replaced this one.',
+    write_one: 'Write 1 post',
+    write_other: 'Write {{count}} posts',
+    cost: 'Each post counts as one AI turn; pictures and videos count extra.',
+    scheduleAll_one: 'Schedule 1 post',
+    scheduleAll_other: 'Schedule all {{count}}',
+  },
   posts: {
     intro_one: 'AI made 1 post for this request.',
     intro_other: 'AI split the request into {{count}} posts, each for its own accounts.',
@@ -277,17 +284,7 @@ export const aiContentEnUS = {
     title: 'AI assistant settings',
     titleNeedsProfile: 'AI assistant settings (no Brand profile yet)',
     description:
-      'The Brand profile keeps the AI in your voice; posting decides where finished posts go.',
-    tabs: {
-      profile: 'Brand profile',
-      posting: 'How the AI posts',
-    },
-    autoSubmit: 'Send for approval',
-    autoSubmitHint: 'Once the AI is done, the post goes for approval without a click.',
-    rightsTitle: 'What you may post',
-    rightsDirect:
-      'You may publish and schedule without approval. Posts the AI finishes still wait for you to review and post.',
-    rightsApproval: 'Your posts need someone who can approve them before they go out.',
+      'The Brand profile keeps the AI in your voice.',
     close: 'Close',
   },
   targets: {
@@ -319,11 +316,12 @@ export const aiContentEnUS = {
   history: {
     title: 'Chat history',
     search: 'Search chats',
+    pinned: 'Pinned',
     recent: 'Recent',
     earlier: 'Earlier',
     noMatch: 'No chats match.',
     new: 'New chat',
-    kept: 'Chats are kept for {{count}} days after the last message, with their files.',
+    kept: 'Chats are kept for {{count}} days after the last message, with their files. Pinned chats are kept until unpinned.',
     empty: 'No chats yet.',
     untitled: 'Untitled',
     loadError: 'The history could not be loaded.',
@@ -333,6 +331,14 @@ export const aiContentEnUS = {
     more: 'Options for {{title}}',
     delete: 'Delete',
     rename: 'Rename',
+    pin: 'Pin',
+    unpin: 'Unpin',
+    pinError: 'Could not pin the chat.',
+    unpinError: 'Could not unpin the chat.',
+    unpinTitle: 'Unpin this chat?',
+    unpinDescription:
+      'Your last message in “{{title}}” was over {{count}} days ago. Once unpinned, the chat will be removed from your history, with its suggestions. Posts made from the chat are kept.',
+    unpinConfirm: 'Unpin',
     renameLabel: 'Chat name',
     renameError: 'Could not rename the chat.',
     deleteTitle: 'Delete this chat?',

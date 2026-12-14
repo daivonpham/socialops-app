@@ -77,8 +77,6 @@ export type StartAiGenerationInput = {
   platform?: AiPlatform
   templateKey?: string
   brief: Record<string, string>
-  /** Send for approval instead of showing a suggestion in the chat. */
-  autoSubmit: boolean
   /** The chat to continue; a new one starts without it. */
   conversationId?: string
   attachmentIds?: string[]
@@ -177,6 +175,8 @@ export type AiGeneration = {
   formatErrorCode?: string | null
   /** The posts the AI split the request into, each with its own suggestion; null for one post. */
   posts?: AiGeneration[] | null
+  /** A plan the AI proposed; once written, `posts` holds a post for each idea kept, in order. */
+  ideas?: AiPlanIdea[] | null
   createdAt: string
   /** When the turn succeeded or failed; null while it runs and on older turns. */
   finishedAt: string | null
@@ -226,15 +226,13 @@ export type AiConversationSummary = {
   lastActivityAt: string
   /** A turn is still being made; such a chat cannot be deleted yet. */
   pending: boolean
+  /** When its owner pinned it: listed first and kept past the retention. */
+  pinnedAt: string | null
 }
 export type AiConversation = AiConversationSummary & { turns: AiGeneration[] }
 
 export type AiPostIntent =
-  | 'draft'
-  | 'publish_now'
-  | 'schedule'
-  | 'approval_publish_now'
-  | 'approval_schedule'
+  'draft' | 'publish_now' | 'schedule' | 'approval_publish_now' | 'approval_schedule'
 
 export const AI_POST_FORMATS = [
   'facebook_feed',
@@ -276,4 +274,15 @@ export type AiSuggestionHandoff = {
   format?: AiPostFormat | null
   /** When the request asked it to go out, as `YYYY-MM-DDTHH:mm` local time. */
   scheduledAt?: string
+}
+
+/** One post of a plan the AI proposed, before it is written. */
+export type AiPlanIdea = {
+  id: string
+  title: string
+  /** What the AI is to write and make for this post. */
+  instruction: string
+  socialAccountIds: string[]
+  format: AiPostFormat
+  publishAt: string | null
 }

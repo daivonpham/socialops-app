@@ -35,6 +35,7 @@ import {
   type AiFeedback,
   type AiGeneration,
   type AiPartialSuggestion,
+  type AiPlanIdea,
   type AiPlatform,
   type AiPostIntent,
   type AiTikTokChoices,
@@ -93,6 +94,8 @@ export type AiTurnActions = {
    */
   onResend: (turn: AiGeneration, text: string, key: string) => Promise<boolean>
   onOpenContent: (contentId: string, platform: AiPlatform) => void
+  /** Has a post written for each idea of a plan. Resolves true once sent. */
+  onWritePlan: (turn: AiGeneration) => Promise<boolean>
 }
 
 /** What the person asked, as it reads in the chat. */
@@ -789,9 +792,7 @@ function SuggestionCard({
                 onPlanChange={setPlan}
                 canPublishDirect={canPublishDirect}
                 busy={busy}
-                disabled={
-                  busy || Boolean(problem) || (tiktokBlocked && plan.when !== 'draft')
-                }
+                disabled={busy || Boolean(problem) || (tiktokBlocked && plan.when !== 'draft')}
                 onPost={actions.onPost}
               />
             )}
@@ -1037,6 +1038,48 @@ function StoppedTurn({ turn, pages }: { turn: AiGeneration; pages: AiAvailabilit
   )
 }
 
+/** An idea as it is being changed: its time as the date picker reads it. */
+/**
+ * Under a plan the AI laid out in its reply: one tap writes a post for each of its ideas, shown as
+ * the posts of a split request. The customer changes a plan by asking for another, so only the
+ * latest plan of the chat can be written.
+ */
+function PlanWrite({
+  turn,
+  ideas,
+  latest,
+  busy,
+  actions,
+}: {
+  turn: AiGeneration
+  ideas: AiPlanIdea[]
+  latest: boolean
+  busy: boolean
+  actions: AiTurnActions
+}) {
+  const { t } = useTranslation('aiContent')
+  const [sending, setSending] = useState(false)
+  if (!latest) return <p className="text-caption text-text-tertiary">{t('plan.replaced')}</p>
+  const write = async () => {
+    setSending(true)
+    await actions.onWritePlan(turn)
+    setSending(false)
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <ActionButton
+        primary
+        icon={<IconEdit />}
+        disabled={busy || sending}
+        onClick={() => void write()}
+      >
+        {t('plan.write', { count: ideas.length })}
+      </ActionButton>
+      <span className="text-caption text-text-tertiary">{t('plan.cost')}</span>
+    </div>
+  )
+}
+
 function AnswerBody({
   brandId,
   turn,
@@ -1047,6 +1090,7 @@ function AnswerBody({
   actions,
   plan,
   onPlanChange,
+  latestPlan = false,
 }: {
   brandId: string
   turn: AiGeneration
@@ -1057,15 +1101,17 @@ function AnswerBody({
   actions: AiTurnActions
   plan?: PostPlan
   onPlanChange?: (plan: PostPlan) => void
+  /** This turn's plan is the latest of the chat, the one that can be written. */
+  latestPlan?: boolean
 }) {
   const { t } = useTranslation('aiContent')
   const errorMessage = useApiErrorMessage('aiContent')
   const unfinished = turn.status === 'queued' || turn.status === 'running'
-  // "Send for approval" shows no suggestion on the way; checked captions end the stream.
+  // Checked captions end the stream.
   const live = useAiLiveText(
     brandId,
     turn.id,
-    unfinished && !turn.autoSubmit && !turn.partial?.captions,
+    unfinished && !turn.partial?.captions,
   )
 
   let body: ReactNode
@@ -1097,8 +1143,22 @@ function AnswerBody({
         />
       </div>
     )
+  else if (turn.reply && turn.ideas?.length)
+    body = (
+      <div className="grid gap-4">
+        <MarkdownText className="text-body-sm text-text-primary">{turn.reply}</MarkdownText>
+        <PlanWrite
+          turn={turn}
+          ideas={turn.ideas}
+          latest={latestPlan}
+          busy={busy}
+          actions={actions}
+        />
+      </div>
+    )
   else if (turn.reply)
     body = <MarkdownText className="text-body-sm text-text-primary">{turn.reply}</MarkdownText>
+  // A turn from when "Send for approval" sent posts by itself, kept in older chats.
   else if (turn.autoSubmit && turn.contentId) {
     const contentId = turn.contentId
     body = (
@@ -1185,17 +1245,22 @@ function SplitAnswer({
   if (!active) return null
 
   return (
-    <div className="grid min-w-0 gap-4">
-      <p className="text-body-sm text-text-secondary">
-        {t('posts.intro', { count: posts.length })}
-      </p>
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+      {/* A written plan keeps the table the AI laid it out in. */}
+      {turn.ideas && turn.reply ? (
+        <MarkdownText className="text-body-sm text-text-primary">{turn.reply}</MarkdownText>
+      ) : (
+        <p className="text-body-sm text-text-secondary">
+          {t('posts.intro', { count: posts.length })}
+        </p>
+      )}
       <Tabs
         variant="line"
         value={active.id}
         ariaLabel={t('posts.label')}
-        options={posts.map((post) => ({
+        options={posts.map((post, index) => ({
           value: post.id,
-          label: <PostTab post={post} pages={pages} />,
+          label: <PostTab post={post} pages={pages} idea={turn.ideas?.[index]} />,
         }))}
         onChange={setActiveId}
       />
@@ -1231,7 +1296,12 @@ function SplitAnswer({
               )
             }
           >
-            {t('posts.postAll', { count: ready.length })}
+            {t(
+              ready.every((post) => planOf(post).when === 'schedule')
+                ? 'plan.scheduleAll'
+                : 'posts.postAll',
+              { count: ready.length },
+            )}
           </ActionButton>
           {waiting.length ? (
             <span className="text-caption text-text-tertiary">
@@ -1258,8 +1328,21 @@ function accountsName(
 }
 
 /** A post's tab: its first account with its network, and whether it is still being made or used. */
-function PostTab({ post, pages }: { post: AiGeneration; pages: AiAvailability['pages'] }) {
+function PostTab({
+  post,
+  pages,
+  idea,
+}: {
+  post: AiGeneration
+  pages: AiAvailability['pages']
+  /** A post of a plan is named by its day and idea: its accounts are the same on many tabs. */
+  idea?: AiPlanIdea
+}) {
   const { t } = useTranslation('aiContent')
+  const at = post.publishAt ? new Date(post.publishAt) : null
+  const day = at
+    ? `${String(at.getDate()).padStart(2, '0')}/${String(at.getMonth() + 1).padStart(2, '0')}`
+    : null
   const first = pages.find((page) => page.id === post.socialAccountIds[0])
   const unfinished = post.status === 'queued' || post.status === 'running'
   return (
@@ -1275,7 +1358,9 @@ function PostTab({ post, pages }: { post: AiGeneration; pages: AiAvailability['p
           <PlatformMark platform={post.platform} />
         </span>
       </span>
-      <span className="truncate">{accountsName(post, pages, t)}</span>
+      <span className="max-w-[220px] truncate">
+        {idea ? [day, idea.title].filter(Boolean).join(' · ') : accountsName(post, pages, t)}
+      </span>
       {unfinished ? (
         <span
           aria-label={t('posts.making')}
@@ -1301,6 +1386,7 @@ function AssistantMessage(props: {
   busy: boolean
   editing: boolean
   actions: AiTurnActions
+  latestPlan: boolean
 }) {
   const { turn } = props
   return (
@@ -1347,6 +1433,7 @@ export function AiChatTurn({
   actions,
   openEditor,
   onEditorOpened,
+  latestPlan = false,
 }: {
   brandId: string
   turn: AiGeneration
@@ -1361,6 +1448,8 @@ export function AiChatTurn({
   /** Opens the editor of this turn's message (↑ in an empty composer). */
   openEditor?: boolean
   onEditorOpened?: () => void
+  /** This turn holds the chat's latest plan of posts. */
+  latestPlan?: boolean
 }) {
   return (
     <li className="grid gap-8">
@@ -1380,6 +1469,7 @@ export function AiChatTurn({
         busy={busy}
         editing={editing}
         actions={actions}
+        latestPlan={latestPlan}
       />
     </li>
   )

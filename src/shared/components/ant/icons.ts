@@ -111,6 +111,8 @@ export {
   LuStore as IconStore,
   LuPenLine as IconPenLine,
   LuPencil as IconPencil,
+  LuPin as IconPin,
+  LuPinOff as IconPinOff,
   LuSquarePen as IconCompose,
   LuFileText as IconNote,
   LuLayers as IconLayersLine,

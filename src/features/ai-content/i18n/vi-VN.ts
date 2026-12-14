@@ -5,6 +5,7 @@ export const aiContentViVN = {
   button: 'Tạo bằng AI',
   credits: {
     title: 'Credits còn lại',
+    short: 'Credits',
     unlimited: 'Không giới hạn',
     empty: {
       renews: 'Làm mới {{date}}',
@@ -76,8 +77,6 @@ export const aiContentViVN = {
     topicPlaceholder:
       'Nhập yêu cầu của bạn, ví dụ: thứ Sáu này ra mắt cold brew mới, giảm 20% tuần đầu…',
     detailPlaceholder: 'Thêm điều AI cần biết (không bắt buộc)…',
-    autoSubmitNeedsPage: 'Cần chọn tài khoản trước',
-    autoSubmitTikTok: 'TikTok: chọn quyền xem ở màn tạo bài',
     submit: 'Tạo bài',
     startError: 'Không bắt đầu tạo bài được.',
   },
@@ -242,6 +241,14 @@ export const aiContentViVN = {
     drafted: 'Đã lưu bản nháp.',
     submittedSchedule: 'Đã gửi bài để duyệt, kèm giờ đăng.',
   },
+  plan: {
+    replaced: 'Kế hoạch này đã được thay bằng kế hoạch mới hơn bên dưới.',
+    write_one: 'Viết 1 bài',
+    write_other: 'Viết {{count}} bài',
+    cost: 'Mỗi bài tính như một lượt AI; ảnh và video tính thêm.',
+    scheduleAll_one: 'Lên lịch 1 bài',
+    scheduleAll_other: 'Lên lịch cả {{count}} bài',
+  },
   posts: {
     intro_one: 'AI đã làm 1 bài cho yêu cầu này.',
     intro_other: 'AI đã chia yêu cầu thành {{count}} bài, mỗi bài cho tài khoản của nó.',
@@ -279,17 +286,7 @@ export const aiContentViVN = {
     title: 'Cài đặt Trợ lý AI',
     titleNeedsProfile: 'Cài đặt Trợ lý AI (chưa có hồ sơ Brand)',
     description:
-      'Hồ sơ Brand giúp AI viết đúng giọng của bạn; cách đăng quyết định bài AI làm xong đi đâu.',
-    tabs: {
-      profile: 'Hồ sơ Brand',
-      posting: 'Cách AI đăng bài',
-    },
-    autoSubmit: 'Gửi duyệt luôn',
-    autoSubmitHint: 'AI làm xong thì bài tự được gửi để duyệt, bạn không cần bấm.',
-    rightsTitle: 'Quyền đăng của bạn',
-    rightsDirect:
-      'Bạn được đăng ngay và lên lịch không cần duyệt. Bài AI làm xong vẫn chờ bạn xem rồi bấm đăng.',
-    rightsApproval: 'Bài của bạn cần người có quyền duyệt trước khi đăng.',
+      'Hồ sơ Brand giúp AI viết đúng giọng của bạn.',
     close: 'Đóng',
   },
   targets: {
@@ -321,11 +318,12 @@ export const aiContentViVN = {
   history: {
     title: 'Lịch sử trò chuyện',
     search: 'Tìm cuộc trò chuyện',
+    pinned: 'Đã ghim',
     recent: 'Gần đây',
     earlier: 'Trước đó',
     noMatch: 'Không có cuộc trò chuyện nào khớp.',
     new: 'Cuộc trò chuyện mới',
-    kept: 'Lịch sử được lưu {{count}} ngày kể từ lần trò chuyện cuối, kèm file đính kèm.',
+    kept: 'Lịch sử được lưu {{count}} ngày kể từ lần trò chuyện cuối, kèm file đính kèm. Cuộc trò chuyện đã ghim được giữ đến khi bỏ ghim.',
     empty: 'Chưa có cuộc trò chuyện nào.',
     untitled: 'Không có tiêu đề',
     loadError: 'Không tải được lịch sử.',
@@ -335,6 +333,14 @@ export const aiContentViVN = {
     more: 'Tùy chọn cho {{title}}',
     delete: 'Xóa',
     rename: 'Đổi tên',
+    pin: 'Ghim',
+    unpin: 'Bỏ ghim',
+    pinError: 'Không ghim được cuộc trò chuyện.',
+    unpinError: 'Không bỏ ghim được cuộc trò chuyện.',
+    unpinTitle: 'Bỏ ghim cuộc trò chuyện?',
+    unpinDescription:
+      '“{{title}}” đã quá {{count}} ngày kể từ lần trò chuyện cuối. Bỏ ghim thì cuộc trò chuyện sẽ bị xóa khỏi lịch sử, cùng các gợi ý trong đó. Bài đã tạo từ cuộc trò chuyện vẫn được giữ.',
+    unpinConfirm: 'Bỏ ghim',
     renameLabel: 'Tên cuộc trò chuyện',
     renameError: 'Không đổi được tên cuộc trò chuyện.',
     deleteTitle: 'Xóa cuộc trò chuyện?',

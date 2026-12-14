@@ -30,25 +30,28 @@ function useCredits({ creditsRemaining, creditsTotal, creditsResetAt }: Credits)
   }
 }
 
-/** The person's own Credits at the foot of the column, with how much of the month's is left. */
+/**
+ * The person's own Credits at the foot of the column, with how much of the month's is left: one
+ * line and a thin bar, with when they renew on hover.
+ */
 export function AiCreditsMeter(credits: Credits) {
   const { t, share, low, renews, amount } = useCredits(credits)
   const { creditsRemaining: remaining, creditsTotal: total } = credits
-  return (
+  const meter = (
     <section
       aria-label={t('credits.title')}
-      className="grid gap-2 rounded-xl border border-ai-200 bg-bg-surface/80 p-3 shadow-xs"
+      className="grid gap-2 rounded-lg bg-bg-surface/80 px-3 py-2"
     >
       <div className="flex items-center gap-2">
-        <AiMark className="w-[16px]" />
-        <span className="min-w-0 flex-1 truncate text-label-sm text-text-secondary">
-          {t('credits.title')}
+        <AiMark className="w-[14px]" />
+        <span className="min-w-0 flex-1 truncate text-caption text-text-secondary">
+          {t('credits.short')}
         </span>
         {remaining === null ? (
           <span className="text-label-sm text-ai-700">{t('credits.unlimited')}</span>
         ) : (
-          <span className="text-body-sm text-text-tertiary tabular-nums">
-            <strong className={'text-label-md ' + (low ? 'text-warning-700' : 'text-text-primary')}>
+          <span className="text-caption text-text-tertiary tabular-nums">
+            <strong className={'text-label-sm ' + (low ? 'text-warning-700' : 'text-text-primary')}>
               {amount(remaining)}
             </strong>
             {total === null ? null : ` / ${amount(total)}`}
@@ -62,7 +65,8 @@ export function AiCreditsMeter(credits: Credits) {
           aria-valuemin={0}
           aria-valuemax={total ?? undefined}
           aria-valuenow={remaining ?? undefined}
-          className="h-[6px] overflow-hidden rounded-full bg-ai-100"
+          aria-valuetext={remaining === null ? undefined : `${amount(remaining)}. ${renews}`}
+          className="h-1 overflow-hidden rounded-full bg-ai-100"
         >
           <div
             className={
@@ -73,8 +77,14 @@ export function AiCreditsMeter(credits: Credits) {
           />
         </div>
       )}
-      {remaining === null ? null : <p className="text-caption text-text-tertiary">{renews}</p>}
     </section>
+  )
+  return remaining === null ? (
+    meter
+  ) : (
+    <Tooltip title={renews} placement="top">
+      {meter}
+    </Tooltip>
   )
 }
 
