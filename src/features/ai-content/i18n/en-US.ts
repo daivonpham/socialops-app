@@ -59,11 +59,22 @@ export const aiContentEnUS = {
     pastedLines: 'Lines: {{count}}',
     pastedFailed: 'The pasted text could not be loaded. Try again later.',
   },
+  noAccounts: {
+    title: 'Connect an account to start',
+    description:
+      "The AI assistant writes and posts to the Brand's Facebook Pages and TikTok accounts.",
+    member: 'Ask a Workspace admin to connect a Facebook Page or TikTok account for the Brand.',
+    blockedTitle: 'Cannot post to {{pages}} yet',
+    blockedDescription:
+      'The connected Facebook account can only see the Page insights. Ask a Page admin for Content access, then connect again.',
+    blockedMember:
+      'The connected Facebook account can only see the Page insights. Ask a Workspace admin to connect it again.',
+    connectFacebook: 'Connect Facebook',
+    reconnectFacebook: 'Reconnect Facebook',
+    connectTikTok: 'Connect TikTok',
+  },
   form: {
     pages: 'Choose accounts',
-    noPages: 'No account can be used here yet.',
-    noPagesAdmin: 'Connect a Facebook Page or a TikTok account first.',
-    noPagesMember: 'Ask a Workspace admin to connect a Facebook Page or a TikTok account.',
     goal: 'Goal',
     options: 'Options',
     freeform: 'Anything',
@@ -108,7 +119,7 @@ export const aiContentEnUS = {
   onboarding: {
     readyTitle: 'Let AI get to know your Brand',
     readyDescription:
-      "AI reads your Page's recent posts and proposes a Brand profile. Review it, correct it, then get your first 3 post suggestions.",
+      "AI reads your Page's recent posts and proposes a Brand profile. Review it, correct it, then start chatting with AI.",
     read: 'Read my posts',
     fillIn: 'Fill in the profile myself',
     skip: 'Skip',
@@ -122,14 +133,11 @@ export const aiContentEnUS = {
       'Your Page does not have enough posts for AI to learn from, so add a few lines.',
     manualTitle: 'Tell AI about your Brand',
     manualDescription: 'The clearer this is, the more the posts will sound like your Brand.',
-    confirm: 'Confirm and create 3 suggestions',
-    topicBrand: 'Introduce our brand',
-    topicProduct: 'Introduce a standout product or service',
-    topicTip: 'Share a useful tip for customers',
+    confirm: 'Confirm profile',
     loadError: 'Could not load the AI setup screen.',
     readError: 'AI could not read your posts.',
     skipError: 'Could not skip. Please try again.',
-    confirmError: 'Could not create the suggestions.',
+    confirmError: 'Could not save the profile. Please try again.',
   },
   chat: {
     stop: 'Stop',
@@ -278,11 +286,23 @@ export const aiContentEnUS = {
   launcher: {
     label: 'Open AI assistant',
   },
+  habits: {
+    title: 'AI learns your habits',
+    description:
+      'The AI remembers how you edit, choose and rate suggestions so the next ones suit you better. It applies only to you and never changes the Brand profile.',
+    reset: 'Reset what the AI has learned',
+    confirmTitle: 'Reset what the AI has learned?',
+    confirmDescription:
+      'The AI will forget your habits in every Brand of this Workspace and start learning again. The Brand profile and your posts stay as they are.',
+    confirm: 'Reset',
+    cancel: 'Cancel',
+    done: 'Reset. The AI will learn again from how you use it next.',
+    error: 'Could not reset. Please try again.',
+  },
   settings: {
     title: 'AI assistant settings',
     titleNeedsProfile: 'AI assistant settings (no Brand profile yet)',
-    description:
-      'The Brand profile keeps the AI in your voice.',
+    description: 'The Brand profile keeps the AI in your voice.',
     close: 'Close',
   },
   targets: {

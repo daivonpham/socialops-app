@@ -68,6 +68,7 @@ import { AiMark } from './AiMark'
 import assistantBackground from '@/assets/ai/assistant-background.svg'
 import assistantRobot from '@/assets/ai/assistant-robot.svg'
 import { AiCreditsEmpty } from './AiCreditsEmpty'
+import { AiNoAccounts } from './AiNoAccounts'
 import { AiOnboarding } from './AiOnboarding'
 import { AiSettingsModal } from './AiSettingsModal'
 import { ComposerTargets } from './ComposerTargets'
@@ -938,25 +939,9 @@ export function AiCreateModal({
         footer={null}
       >
         {availability.pages.length === 0 ? (
-          <div className="p-8">
-            <Alert
-              variant="soft"
-              tone="info"
-              title={t('form.noPages')}
-              description={t(
-                availability.canManageChannels ? 'form.noPagesAdmin' : 'form.noPagesMember',
-              )}
-            />
-          </div>
+          <AiNoAccounts availability={availability} onLeave={onClose} />
         ) : availability.needsOnboarding && !onboarded && onboardingPage ? (
-          <AiOnboarding
-            brandId={brandId}
-            pageId={onboardingPage.id}
-            onFinished={(startedChat) => {
-              setOnboarded(true)
-              if (startedChat) setConversationId(startedChat)
-            }}
-          />
+          <AiOnboarding brandId={brandId} onFinished={() => setOnboarded(true)} />
         ) : (
           <Form<Values>
             form={form}

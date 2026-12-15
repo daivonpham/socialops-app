@@ -62,12 +62,23 @@ export const aiContentViVN = {
     pastedLines: '{{count}} dòng',
     pastedFailed: 'Không tải được nội dung đã dán. Hãy thử lại sau.',
   },
+  noAccounts: {
+    title: 'Kết nối tài khoản để bắt đầu',
+    description:
+      'Trợ lý AI viết và đăng bài lên Trang Facebook hoặc tài khoản TikTok của thương hiệu.',
+    member:
+      'Nhờ quản trị viên Workspace kết nối Trang Facebook hoặc tài khoản TikTok cho thương hiệu.',
+    blockedTitle: 'Chưa đăng bài được lên {{pages}}',
+    blockedDescription:
+      'Tài khoản Facebook đã kết nối chỉ có quyền xem số liệu của Trang. Nhờ quản trị viên Trang cấp quyền Nội dung rồi kết nối lại.',
+    blockedMember:
+      'Tài khoản Facebook đã kết nối chỉ có quyền xem số liệu của Trang. Nhờ quản trị viên Workspace kết nối lại.',
+    connectFacebook: 'Kết nối Facebook',
+    reconnectFacebook: 'Kết nối lại Facebook',
+    connectTikTok: 'Kết nối TikTok',
+  },
   form: {
     pages: 'Chọn tài khoản',
-    noPages: 'Chưa có tài khoản nào dùng được ở đây.',
-    noPagesAdmin: 'Hãy kết nối một Page Facebook hoặc tài khoản TikTok trước.',
-    noPagesMember:
-      'Hãy nhờ quản trị viên Workspace kết nối một Page Facebook hoặc tài khoản TikTok.',
     goal: 'Mục tiêu',
     options: 'Tuỳ chọn',
     freeform: 'Tự do',
@@ -112,7 +123,7 @@ export const aiContentViVN = {
   onboarding: {
     readyTitle: 'Để AI làm quen với Brand của bạn',
     readyDescription:
-      'AI sẽ đọc các bài gần đây của Page để đề xuất hồ sơ Brand. Bạn xem lại, sửa rồi nhận 3 gợi ý bài viết đầu tiên.',
+      'AI sẽ đọc các bài gần đây của Page để đề xuất hồ sơ Brand. Bạn xem lại, sửa rồi bắt đầu trò chuyện với AI.',
     read: 'Đọc bài của tôi',
     fillIn: 'Tự điền hồ sơ',
     skip: 'Bỏ qua',
@@ -125,14 +136,11 @@ export const aiContentViVN = {
     fewPostsDescription: 'Page chưa có đủ bài để AI tự tìm hiểu, nên bạn điền giúp vài dòng nhé.',
     manualTitle: 'Cho AI biết về Brand của bạn',
     manualDescription: 'Điền càng rõ, bài AI viết càng giống Brand của bạn.',
-    confirm: 'Xác nhận và tạo 3 gợi ý',
-    topicBrand: 'Giới thiệu về thương hiệu của chúng tôi',
-    topicProduct: 'Giới thiệu sản phẩm hoặc dịch vụ nổi bật',
-    topicTip: 'Chia sẻ một mẹo hữu ích cho khách hàng',
+    confirm: 'Xác nhận hồ sơ',
     loadError: 'Không tải được màn thiết lập AI.',
     readError: 'AI chưa đọc được bài của bạn.',
     skipError: 'Chưa bỏ qua được. Vui lòng thử lại.',
-    confirmError: 'Chưa tạo được gợi ý.',
+    confirmError: 'Chưa lưu được hồ sơ. Vui lòng thử lại.',
   },
   chat: {
     stop: 'Dừng',
@@ -280,11 +288,23 @@ export const aiContentViVN = {
   launcher: {
     label: 'Mở Trợ lý AI',
   },
+  habits: {
+    title: 'AI học theo thói quen của bạn',
+    description:
+      'AI tự ghi nhớ cách bạn sửa, chọn và đánh giá gợi ý để lần sau viết hợp ý hơn. Chỉ áp dụng cho riêng bạn, không thay đổi hồ sơ Brand.',
+    reset: 'Đặt lại những gì AI đã học',
+    confirmTitle: 'Đặt lại những gì AI đã học?',
+    confirmDescription:
+      'AI sẽ quên thói quen của bạn ở mọi Brand trong Workspace này và học lại từ đầu. Hồ sơ Brand và bài viết không bị ảnh hưởng.',
+    confirm: 'Đặt lại',
+    cancel: 'Hủy',
+    done: 'Đã đặt lại. AI sẽ học lại từ những lần dùng tiếp theo.',
+    error: 'Không đặt lại được. Vui lòng thử lại.',
+  },
   settings: {
     title: 'Cài đặt Trợ lý AI',
     titleNeedsProfile: 'Cài đặt Trợ lý AI (chưa có hồ sơ Brand)',
-    description:
-      'Hồ sơ Brand giúp AI viết đúng giọng của bạn.',
+    description: 'Hồ sơ Brand giúp AI viết đúng giọng của bạn.',
     close: 'Đóng',
   },
   targets: {

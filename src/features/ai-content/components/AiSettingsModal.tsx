@@ -1,27 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { useApiErrorMessage } from '@/shared/hooks'
-import {
-  Button,
-  Form,
-  IconCheckCircle,
-  Modal,
-  SectionError,
-  Spin,
-  useToast,
-} from '@/shared/ui'
+import { Button, Form, IconCheckCircle, Modal, SectionError, Spin, useToast } from '@/shared/ui'
 import { useBrandAiProfile, useUpdateBrandAiProfile } from '../api'
 import { AiBadgeIcon } from './AiBadgeIcon'
+import { AiHabitsReset } from './AiHabitsReset'
 import { ProfileForm } from './ProfileForm'
 import { toProfileInput, type ProfileValues } from './profileValues'
 
 /** The chat's settings behind ⚙: the Brand profile every AI post is written from. */
-export function AiSettingsModal({
-  brandId,
-  onClose,
-}: {
-  brandId: string
-  onClose: () => void
-}) {
+export function AiSettingsModal({ brandId, onClose }: { brandId: string; onClose: () => void }) {
   const { t } = useTranslation('aiContent')
   const errorMessage = useApiErrorMessage('aiContent')
   const toast = useToast()
@@ -87,7 +74,14 @@ export function AiSettingsModal({
           onRetry={() => void profile.refetch()}
         />
       ) : (
-        <ProfileForm form={form} profile={profile.data} onFinish={(values) => void submit(values)} />
+        <>
+          <ProfileForm
+            form={form}
+            profile={profile.data}
+            onFinish={(values) => void submit(values)}
+          />
+          <AiHabitsReset brandId={brandId} />
+        </>
       )}
     </Modal>
   )

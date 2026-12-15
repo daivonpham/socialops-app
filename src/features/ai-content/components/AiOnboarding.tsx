@@ -49,20 +49,10 @@ function Message({
 
 /**
  * Shown once per Brand, before the chat: the AI reads the Page's posts and proposes a profile, the
- * customer corrects it, and confirming starts three sample suggestions in a new chat. Reading the
+ * customer corrects it and confirms, then the chat opens empty for them to write. Reading the
  * posts waits for a press, since it is a paid call and sends the posts to the AI.
  */
-export function AiOnboarding({
-  brandId,
-  pageId,
-  onFinished,
-}: {
-  brandId: string
-  /** The Page the samples are written for. */
-  pageId: string
-  /** With the chat holding the samples, or nothing when there are none. */
-  onFinished: (conversationId: string | null) => void
-}) {
+export function AiOnboarding({ brandId, onFinished }: { brandId: string; onFinished: () => void }) {
   const { t } = useTranslation('aiContent')
   const errorMessage = useApiErrorMessage('aiContent')
   const toast = useToast()
@@ -72,7 +62,7 @@ export function AiOnboarding({
   const confirm = useConfirmAiOnboarding()
   const [form] = Form.useForm<ProfileValues>()
   const [manual, setManual] = useState(false)
-  // The same answer sent again keeps its key, so a lost reply cannot start the samples twice.
+  // The same answer sent again keeps its key, so a lost reply is not taken as a second answer.
   const sent = useRef<{ key: string; values: string } | null>(null)
   const state = onboarding.data?.state
   const suggestion = suggest.data ?? onboarding.data?.suggestion ?? null
@@ -80,7 +70,7 @@ export function AiOnboarding({
   const busy = suggest.isPending || skip.isPending || confirm.isPending
 
   useEffect(() => {
-    if (state === 'done') onFinished(null)
+    if (state === 'done') onFinished()
   }, [state, onFinished])
 
   const read = async () => {
@@ -98,30 +88,20 @@ export function AiOnboarding({
       toast.error({ title: errorMessage(error, t('onboarding.skipError')) })
       return
     }
-    onFinished(null)
+    onFinished()
   }
 
   const submit = async (values: ProfileValues) => {
-    const defaults = [
-      t('onboarding.topicBrand'),
-      t('onboarding.topicProduct'),
-      t('onboarding.topicTip'),
-    ]
-    const topics = [...(suggestion?.ideas ?? []), ...defaults].slice(0, 3)
-    const input = { ...toProfileInput(values), socialAccountId: pageId, topics }
+    const input = toProfileInput(values)
     const serialized = JSON.stringify(input)
     if (sent.current?.values !== serialized)
       sent.current = { key: crypto.randomUUID(), values: serialized }
     try {
-      const { conversationId } = await confirm.mutateAsync({
-        brandId,
-        idempotencyKey: sent.current.key,
-        ...input,
-      })
-      onFinished(conversationId)
+      await confirm.mutateAsync({ brandId, idempotencyKey: sent.current.key, ...input })
+      onFinished()
     } catch (error) {
       toast.error({ title: errorMessage(error, t('onboarding.confirmError')) })
-      if (isApiErrorCode(error, 'AI_ONBOARDING_DONE')) onFinished(null)
+      if (isApiErrorCode(error, 'AI_ONBOARDING_DONE')) onFinished()
     }
   }
 

@@ -13,6 +13,7 @@ import {
   getAiTemplates,
   getBrandAiProfile,
   postAiSuggestion,
+  resetAiHabits,
   skipAiOnboarding,
   suggestAiProfile,
   startAiGeneration,
@@ -95,6 +96,8 @@ export function useUpdateBrandAiProfile() {
       queryClient.invalidateQueries({ queryKey: AI_CONTENT_QUERY_KEYS.root(brandId) }),
   })
 }
+
+export const useResetAiHabits = () => useMutation({ mutationFn: resetAiHabits })
 
 export function useAiOnboarding(brandId: string) {
   return useQuery({

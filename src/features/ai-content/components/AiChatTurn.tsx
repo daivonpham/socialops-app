@@ -1108,11 +1108,7 @@ function AnswerBody({
   const errorMessage = useApiErrorMessage('aiContent')
   const unfinished = turn.status === 'queued' || turn.status === 'running'
   // Checked captions end the stream.
-  const live = useAiLiveText(
-    brandId,
-    turn.id,
-    unfinished && !turn.partial?.captions,
-  )
+  const live = useAiLiveText(brandId, turn.id, unfinished && !turn.partial?.captions)
 
   let body: ReactNode
   if (unfinished && turn.partial?.captions)

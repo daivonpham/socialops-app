@@ -45,6 +45,11 @@ export async function updateBrandAiProfile({
     .data.data
 }
 
+/** Forgets what the AI learned of the caller in the Brand's Workspace. */
+export async function resetAiHabits(brandId: string) {
+  await apiClient.delete(`${base(brandId)}/habits`)
+}
+
 export async function getAiOnboarding(brandId: string) {
   return (await apiClient.get<CommonApiResponse<AiOnboarding>>(`${base(brandId)}/onboarding`)).data
     .data
@@ -68,13 +73,9 @@ export async function confirmAiOnboarding({
   idempotencyKey,
   ...input
 }: ConfirmAiOnboardingInput & { brandId: string; idempotencyKey: string }) {
-  return (
-    await apiClient.post<CommonApiResponse<{ conversationId: string }>>(
-      `${base(brandId)}/onboarding/confirm`,
-      input,
-      { headers: { 'Idempotency-Key': idempotencyKey } },
-    )
-  ).data.data
+  await apiClient.post(`${base(brandId)}/onboarding/confirm`, input, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
 }
 
 /** The key stays the same for one press, so a repeated request starts one generation. */

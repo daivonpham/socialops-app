@@ -23,6 +23,7 @@ const AVAILABLE: AiAvailability = {
     { id: 'page-a', name: 'Page A', platform: 'facebook' },
     { id: 'page-b', name: 'Page B', platform: 'facebook' },
   ],
+  unpostablePages: [],
   hasProfile: true,
   needsOnboarding: false,
   historyDays: 30,
@@ -161,6 +162,33 @@ describe('AiAssistant', () => {
     mockApi(availability)
     renderButton()
     await waitFor(() => expect(screen.queryByRole('button')).not.toBeInTheDocument())
+  })
+
+  it('offers to connect an account when there is none, and leaves to connect it', async () => {
+    mockApi({ pages: [] })
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+
+    expect(within(dialog).getByText('Connect an account to start')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Connect TikTok' })).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Connect Facebook' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('says why connected Pages take no post, and tells a member whom to ask', async () => {
+    mockApi({
+      pages: [],
+      canManageChannels: false,
+      unpostablePages: [{ id: 'page-c', name: 'Coffee House', platform: 'facebook' }],
+    })
+    const { user } = renderButton()
+    const dialog = await openDialog(user)
+
+    expect(within(dialog).getByText('Cannot post to Coffee House yet')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/Ask a Workspace admin to connect it again/),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Facebook/ })).not.toBeInTheDocument()
   })
 
   it('starts a new chat, follows the turn and offers the suggestion with its actions', async () => {
@@ -1443,13 +1471,12 @@ describe('AiAssistant', () => {
       tonePreset: 'friendly',
       toneNotes: null,
       preferredWords: ['bold'],
-      ideas: ['Idea 1', 'Idea 2', 'Idea 3'],
     }
 
-    it('proposes a profile, then starts the samples and opens their chat', async () => {
-      let confirmed: { topics?: string[]; socialAccountId?: string; industry?: string } = {}
+    it('proposes a profile, then saves it and opens an empty chat', async () => {
+      let confirmed: Record<string, unknown> = {}
       let reads = 0
-      mockApi({ needsOnboarding: true }, () => chat([turn({ usedBestPosts: true })]))
+      mockApi({ needsOnboarding: true })
       server.use(
         onboardingApi('ready'),
         http.post('*/brands/brand-1/ai/onboarding/suggest', () => {
@@ -1458,7 +1485,7 @@ describe('AiAssistant', () => {
         }),
         http.post('*/brands/brand-1/ai/onboarding/confirm', async ({ request }) => {
           confirmed = (await request.json()) as typeof confirmed
-          return HttpResponse.json({ data: { conversationId: 'conv-1' } })
+          return new HttpResponse(null, { status: 204 })
         }),
       )
       const { user } = renderButton()
@@ -1468,17 +1495,13 @@ describe('AiAssistant', () => {
       expect(reads).toBe(0)
       await user.click(within(dialog).getByRole('button', { name: 'Read my posts' }))
       expect(await within(dialog).findByDisplayValue('Coffee')).toBeInTheDocument()
-      await user.click(
-        within(dialog).getByRole('button', { name: 'Confirm and create 3 suggestions' }),
-      )
+      await user.click(within(dialog).getByRole('button', { name: 'Confirm profile' }))
+      // Nothing is written for the customer: they start the chat themselves.
       expect(
-        await within(dialog).findByText('Written in the style of your best-performing posts.'),
+        await within(dialog).findByLabelText('What do you want to post about?'),
       ).toBeInTheDocument()
-      expect(confirmed).toMatchObject({
-        industry: 'Coffee',
-        socialAccountId: 'page-a',
-        topics: ['Idea 1', 'Idea 2', 'Idea 3'],
-      })
+      expect(confirmed).toMatchObject({ industry: 'Coffee' })
+      expect(confirmed).not.toHaveProperty('topics')
     })
 
     it('skips to the chat and tells the API, so it does not come back', async () => {
@@ -1510,28 +1533,21 @@ describe('AiAssistant', () => {
       expect(await within(dialog).findByText('Tell AI about your Brand')).toBeInTheDocument()
     })
 
-    it('asks for the profile on a Page with too few posts, and uses general topics', async () => {
-      let topics: string[] = []
-      mockApi({ needsOnboarding: true }, () => chat([turn()]))
+    it('asks for the profile on a Page with too few posts', async () => {
+      let confirmed = false
+      mockApi({ needsOnboarding: true })
       server.use(
         onboardingApi('few_posts'),
-        http.post('*/brands/brand-1/ai/onboarding/confirm', async ({ request }) => {
-          topics = ((await request.json()) as { topics: string[] }).topics
-          return HttpResponse.json({ data: { conversationId: 'conv-1' } })
+        http.post('*/brands/brand-1/ai/onboarding/confirm', () => {
+          confirmed = true
+          return new HttpResponse(null, { status: 204 })
         }),
       )
       const { user } = renderButton()
       const dialog = await openDialog(user)
-      await user.click(
-        await within(dialog).findByRole('button', { name: 'Confirm and create 3 suggestions' }),
-      )
-      await waitFor(() =>
-        expect(topics).toEqual([
-          'Introduce our brand',
-          'Introduce a standout product or service',
-          'Share a useful tip for customers',
-        ]),
-      )
+      expect(await within(dialog).findByText('Tell AI about your Brand')).toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: 'Confirm profile' }))
+      await waitFor(() => expect(confirmed).toBe(true))
     })
   })
 

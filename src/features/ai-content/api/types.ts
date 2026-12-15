@@ -16,6 +16,8 @@ export type AiAvailability = {
   canManageChannels: boolean
   /** Facebook Pages and TikTok accounts; the dialog shows those of the network it was opened for. */
   pages: Array<{ id: string; name: string; platform: AiPlatform; avatarUrl?: string }>
+  /** Connected, but no post can go there: the Facebook user who connected them may only see insights. */
+  unpostablePages: Array<{ id: string; name: string; platform: AiPlatform; avatarUrl?: string }>
   hasProfile: boolean
   /** No Brand profile yet, and the first-run screen was neither skipped nor finished. */
   needsOnboarding: boolean
@@ -58,17 +60,12 @@ export type BrandAiProfile = {
 export type UpdateBrandAiProfileInput = Omit<BrandAiProfile, 'updatedAt'>
 
 /** The profile the AI proposes from the Page's posts, with three topics for the samples. */
-export type AiProfileSuggestion = Omit<BrandAiProfile, 'updatedAt' | 'bannedWords'> & {
-  ideas: string[]
-}
+export type AiProfileSuggestion = Omit<BrandAiProfile, 'updatedAt' | 'bannedWords'>
 export type AiOnboarding = {
   state: 'done' | 'syncing' | 'few_posts' | 'ready'
   suggestion: AiProfileSuggestion | null
 }
-export type ConfirmAiOnboardingInput = UpdateBrandAiProfileInput & {
-  socialAccountId: string
-  topics: string[]
-}
+export type ConfirmAiOnboardingInput = UpdateBrandAiProfileInput
 
 export type StartAiGenerationInput = {
   /** May be on several networks: the AI then splits the request into a post per group. */
