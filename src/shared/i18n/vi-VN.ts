@@ -69,6 +69,7 @@ export const commonViVN = {
     quickRange: 'Khoảng nhanh',
     days: '{{count}} ngày',
     lastDays: '{{count}} ngày qua',
+    today: 'Hôm nay',
     compare: 'So sánh',
     noCompare: 'Không so sánh',
     previousPeriod: 'Kỳ trước',

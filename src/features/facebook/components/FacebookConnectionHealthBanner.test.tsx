@@ -11,6 +11,8 @@ const page = (overrides: Partial<FacebookPageDto>): FacebookPageDto => ({
   category: '',
   followersCount: 10,
   health: 'connected',
+  canPublish: true,
+  canComment: true,
   reconnectBy: null,
   lastSyncedAt: '2026-10-24T00:00:00.000Z',
   ...overrides,

@@ -38,8 +38,8 @@ import { PublishingCard } from '../components/PublishingCard'
 import { TopContentCard } from '../components/TopContentCard'
 import { buildHighlights } from '../model/highlights'
 
-const DEFAULT_FILTERS = { range: '28d', since: '', until: '', compare: 'previous' }
-const RANGES: DateRange[] = ['7d', '28d', '30d', '90d']
+const DEFAULT_FILTERS = { range: '30d', since: '', until: '', compare: 'previous' }
+const RANGES: DateRange[] = ['7d', '28d', '30d', '60d', '90d']
 
 /**
  * The Brand across every platform, counted the same way. Loads in two steps: the summary (daily
@@ -57,7 +57,7 @@ export default function AllPlatformsPage() {
   const counts = useSocialAccountCounts(brandId)
   const connectedTotal = (counts.data?.facebook ?? 0) + (counts.data?.tiktok ?? 0)
 
-  const range = (RANGES.includes(filters.range as DateRange) ? filters.range : '28d') as DateRange
+  const range = (RANGES.includes(filters.range as DateRange) ? filters.range : '30d') as DateRange
   const query: OverviewQuery = useMemo(
     () => ({
       range,

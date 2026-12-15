@@ -37,7 +37,7 @@ import { FacebookGrantNoticeModal, FacebookLostPagesModal } from '../components/
 import { ManageFacebookPagesDrawer } from '../components/ManageFacebookPagesDrawer'
 import { FacebookPostsTab } from '../components/FacebookPostsTab'
 import { FacebookPageSwitcher } from '../components/FacebookPageSwitcher'
-import { FacebookFirstSync, FacebookSyncBanner } from '../components/FacebookSyncStatus'
+import { FacebookSyncBanner } from '../components/FacebookSyncStatus'
 import { FacebookDashboard } from '../components/dashboard/FacebookDashboard'
 import { FACEBOOK_ACCESS } from '../config/facebook-access'
 import { CodedError, parseErrorCode } from '@/shared/api/errors'
@@ -45,7 +45,7 @@ import { CodedError, parseErrorCode } from '@/shared/api/errors'
 const DEFAULT_FILTERS = {
   tab: 'overview',
   pageId: 'all',
-  range: '28d',
+  range: '30d',
   since: '',
   until: '',
   compare: 'previous',
@@ -295,23 +295,21 @@ export default function FacebookPage() {
           />
         </div>
       </div>
-      <FacebookFirstSync brandId={brandId} pageIds={shownPageIds}>
-        {tab === 'overview' ? (
-          <FacebookDashboard
-            brandId={brandId}
-            query={query}
-            pages={visiblePages}
-            onSelectPage={(pageId) => setFilters({ pageId })}
-          />
-        ) : (
-          <FacebookPostsTab
-            brandId={brandId}
-            query={query}
-            contentType={contentType}
-            onClearContentType={() => setFilters({ contentType: 'all' })}
-          />
-        )}
-      </FacebookFirstSync>
+      {tab === 'overview' ? (
+        <FacebookDashboard
+          brandId={brandId}
+          query={query}
+          pages={visiblePages}
+          onSelectPage={(pageId) => setFilters({ pageId })}
+        />
+      ) : (
+        <FacebookPostsTab
+          brandId={brandId}
+          query={query}
+          contentType={contentType}
+          onClearContentType={() => setFilters({ contentType: 'all' })}
+        />
+      )}
       <ManageFacebookPagesDrawer
         brandId={brandId}
         integration={{ ...data, pages: visiblePages }}

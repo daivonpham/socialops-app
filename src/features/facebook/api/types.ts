@@ -2,7 +2,7 @@ export type FacebookConnectionState = 'disconnected' | 'connected'
 export type FacebookPageHealth =
   'connected' | 'token_expiring' | 'token_expired' | 'permission_missing' | 'disconnected'
 export type FacebookTab = 'overview' | 'posts'
-export type DateRange = '7d' | '28d' | '30d' | '90d'
+export type DateRange = '7d' | '28d' | '30d' | '60d' | '90d'
 
 export type FacebookPageDto = {
   id: string
@@ -14,6 +14,10 @@ export type FacebookPageDto = {
   health: FacebookPageHealth
   /** Deadline to connect Facebook again; set while health is token_expiring. */
   reconnectBy?: string | null
+  /** Whether the connected Facebook user's role on the Page allows posting. */
+  canPublish: boolean
+  /** Whether that role allows commenting as the Page (Community activity). */
+  canComment: boolean
   lastSyncedAt: string
 }
 

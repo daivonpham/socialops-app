@@ -29,6 +29,17 @@ import {
 import { HEALTH_TONE } from '../model/status'
 import { refreshAllAvailability } from '../model/sync-refresh'
 
+/**
+ * What the connected Facebook user's role on a working Page does not allow. A Page that lost
+ * access already says so through its health, so nothing is added there.
+ */
+function role(page: FacebookPageDto): 'viewOnly' | 'noComment' | null {
+  if (page.health !== 'connected' && page.health !== 'token_expiring') return null
+  if (!page.canPublish) return 'viewOnly'
+  if (!page.canComment) return 'noComment'
+  return null
+}
+
 export function ManageFacebookPagesDrawer({
   brandId,
   integration,
@@ -88,6 +99,10 @@ export function ManageFacebookPagesDrawer({
   // Re-validate the existing grant first; only fall back to Facebook OAuth when the
   // stored connection can no longer see the Page. An expiring grant can only be renewed by
   // logging in to Facebook again, so it goes straight to OAuth.
+  const roleText = (page: FacebookPageDto, part: 'tag' | 'hint') => {
+    const limit = role(page)
+    return limit ? t(`role.${limit}.${part}`) : null
+  }
   const reconnect = (page: FacebookPageDto) =>
     page.health === 'token_expiring'
       ? onAddPage()
@@ -172,6 +187,9 @@ export function ManageFacebookPagesDrawer({
                         <StatusTag tone={HEALTH_TONE[page.health]}>
                           {t(`health.${page.health}`)}
                         </StatusTag>
+                        {roleText(page, 'tag') ? (
+                          <StatusTag tone="warning">{roleText(page, 'tag')}</StatusTag>
+                        ) : null}
                       </div>
                       <p className="mt-1 text-caption text-text-tertiary">
                         {page.username ? `@${page.username} · ` : ''}
@@ -181,6 +199,11 @@ export function ManageFacebookPagesDrawer({
                       {page.health === 'permission_missing' ? (
                         <p className="mt-1 text-caption text-error-700">
                           {t('tokenHealth.permissionHint')}
+                        </p>
+                      ) : null}
+                      {roleText(page, 'hint') ? (
+                        <p className="mt-1 text-caption text-warning-700">
+                          {roleText(page, 'hint')}
                         </p>
                       ) : null}
                       {page.health === 'token_expiring' && page.reconnectBy ? (
@@ -249,7 +272,11 @@ export function ManageFacebookPagesDrawer({
                 pageToDisconnect &&
                 disconnectPage.mutate(
                   { brandId, pageId: pageToDisconnect.id },
-                  { onSuccess: () => setPageToDisconnect(null) },
+                  {
+                    onSuccess: () => setPageToDisconnect(null),
+                    onError: (error) =>
+                      toast.error({ title: errorMessage(error, t('connection.disconnectError')) }),
+                  },
                 )
               }
             >
@@ -280,6 +307,8 @@ export function ManageFacebookPagesDrawer({
                     setIsDisconnectAllConfirmationOpen(false)
                     onClose()
                   },
+                  onError: (error) =>
+                    toast.error({ title: errorMessage(error, t('connection.disconnectError')) }),
                 })
               }
             >

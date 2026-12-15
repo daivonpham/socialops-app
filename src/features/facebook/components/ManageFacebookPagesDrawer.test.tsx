@@ -23,6 +23,8 @@ const page = (id: string): FacebookPageDto => ({
   category: '',
   followersCount: 1,
   health: 'connected',
+  canPublish: true,
+  canComment: true,
   lastSyncedAt: '',
 })
 const sync = (pageId: string, refreshAvailableAt: string | null = null) => ({
@@ -81,5 +83,22 @@ describe('ManageFacebookPagesDrawer', () => {
     syncPages.value = [sync('a', new Date(Date.now() + 18 * 60_000).toISOString()), sync('b')]
     open([page('a'), page('b')], false)
     expect(refreshButton()).toBeEnabled()
+  })
+
+  it('says what the connected account cannot do on a working Page', () => {
+    open(
+      [
+        { ...page('a'), canPublish: false, canComment: false },
+        { ...page('b'), canComment: false },
+        { ...page('c'), health: 'permission_missing', canPublish: false },
+      ],
+      false,
+    )
+    expect(screen.getAllByText(/role\.viewOnly\.tag|chỉ xem số liệu|insights only/i)).toHaveLength(
+      1,
+    )
+    expect(
+      screen.getAllByText(/role\.noComment\.tag|không bình luận được|cannot comment/i),
+    ).toHaveLength(1)
   })
 })

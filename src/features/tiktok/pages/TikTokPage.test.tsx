@@ -155,7 +155,7 @@ describe('TikTokPage', () => {
     const query = asked.at(-1)!
     expect(Object.fromEntries(query)).toMatchObject({
       accountId: 'all',
-      range: '28d',
+      range: '30d',
       compare: 'previous',
     })
   })
@@ -163,7 +163,7 @@ describe('TikTokPage', () => {
   it('falls back to every account when the address names one that is not connected', async () => {
     renderPage('/platforms/tiktok/overview?accountId=someone-else&range=999d')
     await screen.findAllByText(/^12\.3K$/)
-    expect(Object.fromEntries(asked.at(-1)!)).toMatchObject({ accountId: 'all', range: '28d' })
+    expect(Object.fromEntries(asked.at(-1)!)).toMatchObject({ accountId: 'all', range: '30d' })
   })
 
   it('asks for one account’s figures when the address picks it', async () => {
@@ -206,15 +206,16 @@ describe('TikTokPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows the first sync instead of zeros until an account has data', async () => {
+  it('keeps the figures on screen during the first sync and says it is running', async () => {
     integration.accounts = integration.accounts.map((item) => ({
       ...item,
       sync: { ...item.sync, status: 'syncing', lastSyncedAt: null },
     }))
     renderPage()
     expect(await screen.findByText('Getting your TikTok figures')).toBeInTheDocument()
-    expect(screen.getAllByText('0 of 2 accounts ready').length).toBeGreaterThan(0)
-    expect(asked).toHaveLength(0)
+    expect(screen.getByText(/0 of 2 accounts ready/)).toBeInTheDocument()
+    // Nobody waits on the sync: the dashboard is asked for straight away.
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0))
   })
 
   it('lists, searches and opens videos in the videos tab', async () => {

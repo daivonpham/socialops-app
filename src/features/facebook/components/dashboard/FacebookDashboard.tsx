@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useApiErrorMessage } from '@/shared/hooks'
 import { SectionError, Spin } from '@/shared/ui'
 import {
   useFacebookDashboard,
@@ -31,6 +32,7 @@ export function FacebookDashboard({
   onSelectPage: (pageId: string) => void
 }) {
   const { t } = useTranslation('facebook')
+  const errorMessage = useApiErrorMessage('facebook')
   const dashboard = useFacebookDashboard(brandId, query)
   const compare = query.compare === 'previous'
 
@@ -43,7 +45,7 @@ export function FacebookDashboard({
   if (dashboard.isError || !dashboard.data)
     return (
       <SectionError
-        title={t('common.loadError')}
+        title={errorMessage(dashboard.error, t('common.loadError'))}
         retryLabel={t('common.retry')}
         onRetry={() => void dashboard.refetch()}
       />

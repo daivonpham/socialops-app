@@ -80,16 +80,13 @@ export const tiktokViVN = {
   sync: {
     firstTitle: 'Đang lấy số liệu TikTok',
     firstDescription:
-      'SocialOps đang đọc hồ sơ và các video của tài khoản vừa kết nối. Việc này mất khoảng một phút.',
+      'Đang đọc hồ sơ và video của tài khoản vừa kết nối, thường mất một vài phút. Số liệu trên trang sẽ tự cập nhật khi đồng bộ xong.',
     historyNote:
       'TikTok không lưu số liệu theo ngày, nên số liệu theo ngày bắt đầu từ {{date}}, khi SocialOps bắt đầu ghi nhận.',
     failedTitle_one: '{{count}} tài khoản chưa đồng bộ được',
     failedTitle_other: '{{count}} tài khoản chưa đồng bộ được',
     failedDescription: 'SocialOps sẽ tự thử lại. Lỗi gần nhất: {{error}}.',
     progress: 'Đã xong {{done}}/{{total}} tài khoản',
-    accountDone: 'Đã xong',
-    accountSyncing: 'Đang đồng bộ',
-    accountRetrying: 'Đang thử lại',
     refresh: 'Làm mới',
     refreshing: 'Đang làm mới…',
     refreshed: 'Đang làm mới số liệu TikTok.',

@@ -1,7 +1,7 @@
 export const OVERVIEW_PLATFORMS = ['facebook', 'tiktok'] as const
 export type OverviewPlatform = (typeof OVERVIEW_PLATFORMS)[number]
 
-export type OverviewRange = '7d' | '28d' | '30d' | '90d'
+export type OverviewRange = '7d' | '28d' | '30d' | '60d' | '90d'
 
 export type OverviewQuery = {
   range: OverviewRange

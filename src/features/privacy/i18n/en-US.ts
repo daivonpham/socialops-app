@@ -47,6 +47,7 @@ export const privacyEnUS = {
 - pages_read_engagement and pages_read_user_content: read the Page's posts, reactions and comments to show them in SocialOps.
 - read_insights: read Page and post statistics for the dashboards and reports.
 - pages_manage_engagement (optional): post the first comment you write under your own post.
+- business_management (optional): find the Pages you manage through a Business portfolio when you grant access to all Pages.
 
 We store the Page name, ID and picture, an encrypted Page access token, the Page's posts and their statistics. Facebook data is used only to provide these features to the workspace that connected the Page. It is not sold, not used for advertising and not used to train AI models.`,
       },

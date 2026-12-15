@@ -66,7 +66,7 @@ export type TikTokCreatorInfoDto = {
   publicPostingPending?: boolean
 }
 
-export type TikTokRange = '7d' | '28d' | '30d' | '90d'
+export type TikTokRange = '7d' | '28d' | '30d' | '60d' | '90d'
 
 export type TikTokQuery = {
   accountId: string

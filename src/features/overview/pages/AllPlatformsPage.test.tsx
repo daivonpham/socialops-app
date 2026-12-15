@@ -283,7 +283,7 @@ describe('AllPlatformsPage', () => {
   const kpiCard = async (name: string): Promise<HTMLElement> =>
     (await screen.findByRole('heading', { name, level: 3 })).closest('section')!
 
-  it('shows the Brand figures with each platform’s part, for the last 28 days', async () => {
+  it('shows the Brand figures with each platform’s part, for the last 30 days', async () => {
     renderPage()
     const views = await kpiCard('Views')
     expect(within(views).getByText('20.0K')).toBeInTheDocument()
@@ -296,7 +296,7 @@ describe('AllPlatformsPage', () => {
     expect(within(rate).getByText('3.00%')).toBeInTheDocument()
     expect(within(rate).getByText('8.63%')).toBeInTheDocument()
     expect(within(await kpiCard('Net followers')).getByText('+75')).toBeInTheDocument()
-    expect(Object.fromEntries(summaryQueries[0]!)).toEqual({ range: '28d', compare: 'previous' })
+    expect(Object.fromEntries(summaryQueries[0]!)).toEqual({ range: '30d', compare: 'previous' })
   })
 
   it('asks for the content details only once the summary is in', async () => {

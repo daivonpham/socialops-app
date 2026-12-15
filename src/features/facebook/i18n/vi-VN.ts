@@ -103,6 +103,7 @@ export const facebookViVN = {
     reconnecting: 'Đang kết nối lại…',
     disconnectPage: 'Ngắt kết nối Trang',
     disconnectAll: 'Ngắt kết nối Facebook',
+    disconnectError: 'Chưa ngắt kết nối được. Hãy thử lại.',
     disconnectPageTitle: 'Ngắt kết nối Trang này?',
     disconnectPageDescription:
       'SocialOps sẽ dừng đồng bộ insight và xuất bản tới {{page}}. Báo cáo hiện có vẫn được giữ.',
@@ -135,6 +136,16 @@ export const facebookViVN = {
     permission_missing: 'Thiếu quyền',
     disconnected: 'Đã ngắt kết nối',
   },
+  role: {
+    viewOnly: {
+      tag: 'Chỉ xem số liệu',
+      hint: 'Tài khoản Facebook đã kết nối chỉ có quyền xem số liệu, chưa đăng bài được. Nhờ quản trị viên Trang cấp quyền Nội dung rồi kết nối lại.',
+    },
+    noComment: {
+      tag: 'Không bình luận được',
+      hint: 'Đăng bài được nhưng chưa đăng được bình luận đầu tiên. Nhờ quản trị viên Trang cấp quyền Hoạt động cộng đồng rồi kết nối lại.',
+    },
+  },
   grant: {
     noticeTitle: 'Tick lại các Trang đang dùng',
     noticeDescription:
@@ -151,8 +162,7 @@ export const facebookViVN = {
   tokenHealth: {
     pausedTitle_one: '{{count}} Trang cần kết nối lại Facebook',
     pausedTitle_other: '{{count}} Trang cần kết nối lại Facebook',
-    pausedDescription:
-      'SocialOps không còn truy cập được {{pages}} nên tạm dừng đồng bộ số liệu và đăng bài lên các Trang này. Hãy kết nối lại.',
+    pausedDescription: 'Đã tạm dừng đồng bộ và đăng bài cho {{pages}}.',
     permissionHint:
       'Facebook chưa cho SocialOps truy cập Trang này. Bấm Kết nối lại và tick chọn Trang trong hộp thoại Facebook. Nếu Trang không có trong danh sách, tài khoản Facebook của bạn chưa có quyền trên Trang: nhờ quản trị viên Trang cấp quyền Nội dung và Thông tin chi tiết.',
     expiringTitle: 'Kết nối Facebook sẽ hết hạn vào {{date}}',
@@ -376,13 +386,13 @@ export const facebookViVN = {
   initialSync: {
     title: 'Đang đồng bộ dữ liệu từ Facebook',
     description:
-      'SocialOps đang lấy bài viết và số liệu 12 tháng qua. Lần đầu thường mất vài phút, số liệu sẽ tự hiện khi xong. Bạn có thể rời trang này.',
+      'Đang lấy bài viết và số liệu 30 ngày gần nhất, thường mất vài phút. Số liệu trên trang sẽ tự cập nhật khi đồng bộ xong.',
     progress: 'Đã xong {{done}}/{{total}} Trang',
-    pageSyncing: 'Đang đồng bộ',
-    pageRetrying: 'Facebook chưa phản hồi, đang tự thử lại',
-    pageDone: 'Đã xong',
     bannerTitle: 'Đang đồng bộ dữ liệu cho {{pages}}',
     bannerDescription: 'Số liệu đang hiện có thể chưa đầy đủ và sẽ tự cập nhật khi đồng bộ xong.',
+    historyTitle: 'Đang lấy thêm số liệu cũ cho {{pages}}',
+    historyDescription:
+      'Đã có số liệu từ {{date}}. Số liệu cũ hơn, tối đa 12 tháng, đang được lấy dần trong nền.',
   },
   postColumns: {
     mediaViews: 'Lượt xem',

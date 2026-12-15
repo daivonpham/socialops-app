@@ -219,7 +219,7 @@ export const planningViVN = {
     firstComment: 'Bình luận đầu tiên',
     firstCommentFailed: {
       permission:
-        'Bài đã đăng nhưng chưa bình luận được: Trang chưa cấp quyền bình luận. Hãy kết nối lại Trang để cấp quyền.',
+        'Bài đã đăng nhưng chưa bình luận được: tài khoản Facebook đã kết nối chưa có quyền bình luận trên Trang. Nhờ quản trị viên Trang cấp quyền Hoạt động cộng đồng rồi kết nối lại.',
       other: 'Bài đã đăng nhưng chưa bình luận được. Bạn có thể tự bình luận trên Facebook.',
     },
     tiktokPhase: {

@@ -21,6 +21,8 @@ const ALL_PAGES: FacebookPageDto[] = [
     category: 'Coffee shop',
     followersCount: 48200,
     health: 'connected',
+    canPublish: true,
+    canComment: true,
     lastSyncedAt: '2026-08-21T08:45:00+07:00',
   },
   {
@@ -30,6 +32,8 @@ const ALL_PAGES: FacebookPageDto[] = [
     category: 'Food & beverage',
     followersCount: 19600,
     health: 'connected',
+    canPublish: true,
+    canComment: true,
     lastSyncedAt: '2026-08-21T08:42:00+07:00',
   },
   {
@@ -39,6 +43,8 @@ const ALL_PAGES: FacebookPageDto[] = [
     category: 'Community',
     followersCount: 12700,
     health: 'permission_missing',
+    canPublish: true,
+    canComment: true,
     lastSyncedAt: '2026-08-20T19:10:00+07:00',
   },
   {
@@ -48,6 +54,8 @@ const ALL_PAGES: FacebookPageDto[] = [
     category: 'Clothing brand',
     followersCount: 34600,
     health: 'connected',
+    canPublish: true,
+    canComment: true,
     lastSyncedAt: '2026-08-21T08:32:00+07:00',
   },
   {
@@ -57,6 +65,8 @@ const ALL_PAGES: FacebookPageDto[] = [
     category: 'Retail',
     followersCount: 8900,
     health: 'connected',
+    canPublish: true,
+    canComment: true,
     lastSyncedAt: '2026-08-21T08:30:00+07:00',
   },
   {
@@ -66,6 +76,8 @@ const ALL_PAGES: FacebookPageDto[] = [
     category: 'Health & beauty',
     followersCount: 25100,
     health: 'connected',
+    canPublish: true,
+    canComment: true,
     lastSyncedAt: '2026-08-21T08:20:00+07:00',
   },
   {
@@ -75,6 +87,8 @@ const ALL_PAGES: FacebookPageDto[] = [
     category: 'Wellness center',
     followersCount: 14100,
     health: 'token_expiring',
+    canPublish: true,
+    canComment: true,
     lastSyncedAt: '2026-08-20T18:20:00+07:00',
   },
 ]

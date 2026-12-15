@@ -76,16 +76,13 @@ export const tiktokEnUS = {
   sync: {
     firstTitle: 'Getting your TikTok figures',
     firstDescription:
-      'SocialOps is reading the profile and videos of the connected accounts. This takes a minute.',
+      'Reading the profile and videos of the connected accounts, usually a few minutes. The figures here update on their own once the sync is done.',
     historyNote:
       'TikTok keeps no daily history, so figures by day start on {{date}}, when SocialOps began recording them.',
     failedTitle_one: '{{count}} account could not be synced',
     failedTitle_other: '{{count}} accounts could not be synced',
     failedDescription: 'SocialOps will try again automatically. Last error: {{error}}.',
     progress: '{{done}} of {{total}} accounts ready',
-    accountDone: 'Ready',
-    accountSyncing: 'Syncing',
-    accountRetrying: 'Retrying',
     refresh: 'Refresh now',
     refreshing: 'Refreshing…',
     refreshed: 'TikTok figures are being refreshed.',

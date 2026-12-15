@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FaArrowUpRightFromSquare, FaPlay } from 'react-icons/fa6'
 import { useTranslation } from 'react-i18next'
+import { useApiErrorMessage } from '@/shared/hooks'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { formatDateTime, formatNumber, type AppLocale } from '@/shared/i18n'
 import {
@@ -63,6 +64,7 @@ export function FacebookPostsTab({
   onClearContentType: () => void
 }) {
   const { t, i18n } = useTranslation('facebook')
+  const errorMessage = useApiErrorMessage('facebook')
   const locale = i18n.resolvedLanguage as AppLocale
   const navigate = useNavigate()
   const formatDuration = useFormatDuration()
@@ -226,7 +228,7 @@ export function FacebookPostsTab({
         <SectionSkeleton rows={6} />
       ) : posts.isError ? (
         <SectionError
-          title={t('common.loadError')}
+          title={errorMessage(posts.error, t('common.loadError'))}
           retryLabel={t('common.retry')}
           onRetry={() => void posts.refetch()}
         />

@@ -50,6 +50,7 @@ export const privacyViVN = {
 - pages_read_engagement và pages_read_user_content: đọc bài viết, cảm xúc và bình luận của Trang để hiển thị trong SocialOps.
 - read_insights: đọc số liệu thống kê của Trang và bài viết cho bảng điều khiển và báo cáo.
 - pages_manage_engagement (không bắt buộc): đăng bình luận đầu tiên bạn viết dưới bài của chính bạn.
+- business_management (không bắt buộc): tìm các Trang bạn quản lý qua Business portfolio khi bạn cấp quyền cho tất cả Trang.
 
 Chúng tôi lưu tên, ID và ảnh của Trang, mã truy cập Trang đã mã hóa, các bài viết của Trang và số liệu của chúng. Dữ liệu Facebook chỉ dùng để cung cấp các tính năng trên cho workspace đã kết nối Trang. Dữ liệu không được bán, không dùng cho quảng cáo và không dùng để huấn luyện mô hình AI.`,
       },

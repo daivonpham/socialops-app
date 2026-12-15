@@ -14,6 +14,8 @@ export type DateRangePickerProps = {
   placeholder?: [string, string]
   /** The last day that can be picked, as `YYYY-MM-DD`; later days are greyed out. */
   maxDate?: string
+  /** The most days a range may span; days further from the one picked first are greyed out. */
+  maxDays?: number
   'aria-label'?: string
 }
 

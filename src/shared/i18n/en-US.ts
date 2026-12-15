@@ -66,6 +66,7 @@ export const commonEnUS = {
     quickRange: 'Quick range',
     days: '{{count}} days',
     lastDays: 'Last {{count}} days',
+    today: 'Today',
     compare: 'Compare',
     noCompare: 'No comparison',
     previousPeriod: 'Previous period',

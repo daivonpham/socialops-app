@@ -29,18 +29,14 @@ import {
 import { ManageTikTokAccountsDrawer } from '../components/ManageTikTokAccountsDrawer'
 import { TikTokConnectionHealthBanner } from '../components/TikTokConnectionHealthBanner'
 import { TikTokDisconnected } from '../components/TikTokDisconnected'
-import {
-  TikTokFirstSync,
-  TikTokSyncBanner,
-  useRefreshOnTikTokSync,
-} from '../components/TikTokSyncStatus'
+import { TikTokSyncBanner, useRefreshOnTikTokSync } from '../components/TikTokSyncStatus'
 import { TikTokVideosTab } from '../components/TikTokVideosTab'
 import { TikTokDashboard } from '../components/dashboard/TikTokDashboard'
 
 const DEFAULT_FILTERS = {
   tab: 'overview',
   accountId: 'all',
-  range: '28d',
+  range: '30d',
   since: '',
   until: '',
   compare: 'previous',
@@ -143,9 +139,9 @@ export default function TikTokPage() {
       : 'all'
   const query: TikTokQuery = {
     accountId,
-    range: (['7d', '28d', '30d', '90d'].includes(filters.range)
+    range: (['7d', '28d', '30d', '60d', '90d'].includes(filters.range)
       ? filters.range
-      : '28d') as TikTokRange,
+      : '30d') as TikTokRange,
     since: filters.since || undefined,
     until: filters.until || undefined,
     compare: filters.compare,
@@ -228,18 +224,16 @@ export default function TikTokPage() {
           />
         </div>
       </div>
-      <TikTokFirstSync accounts={shown}>
-        {tab === 'overview' ? (
-          <TikTokDashboard
-            brandId={brandId}
-            query={query}
-            accounts={accounts}
-            onSelectAccount={(next) => setFilters({ accountId: next })}
-          />
-        ) : (
-          <TikTokVideosTab brandId={brandId} query={query} />
-        )}
-      </TikTokFirstSync>
+      {tab === 'overview' ? (
+        <TikTokDashboard
+          brandId={brandId}
+          query={query}
+          accounts={accounts}
+          onSelectAccount={(next) => setFilters({ accountId: next })}
+        />
+      ) : (
+        <TikTokVideosTab brandId={brandId} query={query} />
+      )}
       <ManageTikTokAccountsDrawer
         brandId={brandId}
         integration={data}

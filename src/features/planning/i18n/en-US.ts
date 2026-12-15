@@ -217,7 +217,7 @@ export const planningEnUS = {
     firstComment: 'First comment',
     firstCommentFailed: {
       permission:
-        'The post is published but the comment was not: the Page has not allowed commenting. Reconnect the Page to allow it.',
+        'The post is published but the comment was not: the connected Facebook account cannot comment on the Page. Ask a Page admin for Community activity access, then reconnect.',
       other: 'The post is published but the comment was not. You can comment on Facebook yourself.',
     },
     tiktokPhase: {

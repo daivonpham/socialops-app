@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { FilterDropdown } from '../FilterDropdown'
 import { DateRangePicker, Select, Tabs, type DateRangeValue } from '../primitives'
 
-export type AnalyticsRange = '7d' | '28d' | '30d' | '90d'
+/** The longest range the statistics are read over. */
+const MAX_RANGE_DAYS = 366
+
+export type AnalyticsRange = '7d' | '28d' | '30d' | '60d' | '90d'
 
 /**
  * Period filter of a statistics screen: quick ranges, a date range and a filter menu holding the
@@ -48,12 +51,17 @@ export function AnalyticsFilters({
   ]
   const value: DateRangeValue =
     since && until ? [since, until] : lastDays(Number(range.slice(0, -1)))
-  const quickRanges = ['7d', '28d', '90d'] as const
+  // Longer ranges take long to load; a longer one is still a few steps away in the dates.
+  const quickRanges = ['7d', '30d', '60d'] as const
   const quickRange = since && until ? undefined : quickRanges.find((item) => item === range)
-  const presets = [7, 14, 28, 30, 90].map((days) => ({
-    label: t('analytics.lastDays', { count: days }),
-    value: lastDays(days),
-  }))
+  const today = dayjs().format('YYYY-MM-DD')
+  const presets = [
+    { label: t('analytics.today'), value: [today, today] as DateRangeValue },
+    ...[7, 14, 28, 30, 60].map((days) => ({
+      label: t('analytics.lastDays', { count: days }),
+      value: lastDays(days),
+    })),
+  ]
 
   return (
     // Phone: the quick ranges share a row with Filters and the dates take the next. From 768px
@@ -76,12 +84,14 @@ export function AnalyticsFilters({
         value={value}
         presets={presets}
         // A day that has not begun has no data yet.
-        maxDate={dayjs().format('YYYY-MM-DD')}
+        maxDate={today}
+        // As far as the statistics reach in one go.
+        maxDays={MAX_RANGE_DAYS}
         onChange={(dates) => {
           if (!dates) return
           const days = dayjs(dates[1]).diff(dayjs(dates[0]), 'day') + 1
           const nextRange: AnalyticsRange =
-            days === 7 || days === 28 || days === 90 ? `${days}d` : '30d'
+            days === 7 || days === 30 || days === 60 ? `${days}d` : '30d'
           onChange({ range: nextRange, since: dates[0], until: dates[1] })
         }}
       />

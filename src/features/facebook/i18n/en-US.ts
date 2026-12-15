@@ -100,6 +100,7 @@ export const facebookEnUS = {
     reconnecting: 'Reconnecting…',
     disconnectPage: 'Disconnect Page',
     disconnectAll: 'Disconnect Facebook',
+    disconnectError: 'Could not disconnect. Try again.',
     disconnectPageTitle: 'Disconnect this Page?',
     disconnectPageDescription:
       'SocialOps will stop syncing insights and publishing to {{page}}. Existing reports stay available.',
@@ -132,6 +133,16 @@ export const facebookEnUS = {
     permission_missing: 'Permission missing',
     disconnected: 'Disconnected',
   },
+  role: {
+    viewOnly: {
+      tag: 'Insights only',
+      hint: 'The connected Facebook account can only view insights, so it cannot post. Ask a Page admin for Content access, then reconnect.',
+    },
+    noComment: {
+      tag: 'Cannot comment',
+      hint: 'Posting works but the first comment cannot be posted. Ask a Page admin for Community activity access, then reconnect.',
+    },
+  },
   grant: {
     noticeTitle: 'Tick the Pages already in use',
     noticeDescription:
@@ -148,8 +159,7 @@ export const facebookEnUS = {
   tokenHealth: {
     pausedTitle_one: '{{count}} Page needs Facebook reconnected',
     pausedTitle_other: '{{count}} Pages need Facebook reconnected',
-    pausedDescription:
-      'SocialOps can no longer reach {{pages}}, so it paused syncing and publishing for them. Connect again.',
+    pausedDescription: 'Syncing and publishing are paused for {{pages}}.',
     permissionHint:
       'Facebook has not allowed SocialOps to access this Page. Click Reconnect and tick this Page in the Facebook dialog. If the Page is not listed, your Facebook account has no access to it: ask a Page admin for Content and Insights access.',
     expiringTitle: 'Facebook connection expires on {{date}}',
@@ -373,14 +383,14 @@ export const facebookEnUS = {
   initialSync: {
     title: 'Syncing your data from Facebook',
     description:
-      'SocialOps is fetching the last 12 months of posts and figures. The first sync usually takes a few minutes, and the numbers appear on their own when it is done. You can leave this page.',
+      'Fetching the last 30 days of posts and figures, usually a few minutes. The figures here update on their own once the sync is done.',
     progress: '{{done}} of {{total}} Pages done',
-    pageSyncing: 'Syncing',
-    pageRetrying: 'Facebook has not answered yet, retrying',
-    pageDone: 'Done',
     bannerTitle: 'Syncing data for {{pages}}',
     bannerDescription:
       'The figures shown may be incomplete and update on their own when the sync is done.',
+    historyTitle: 'Fetching older figures for {{pages}}',
+    historyDescription:
+      'Figures are in from {{date}}. Older ones, up to 12 months back, are being fetched in the background.',
   },
   postColumns: {
     mediaViews: 'Views',
