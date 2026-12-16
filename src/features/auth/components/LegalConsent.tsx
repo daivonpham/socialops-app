@@ -1,6 +1,5 @@
-import { Link } from 'react-router-dom'
 import { Trans } from 'react-i18next'
-import { LEGAL_ROUTES } from '@/features/privacy'
+import { LEGAL_URLS } from '@/features/privacy'
 
 const linkClass = 'text-text-secondary underline underline-offset-2 hover:text-text-primary'
 
@@ -12,8 +11,8 @@ export function LegalConsent() {
         ns="auth"
         i18nKey="legal.consent"
         components={{
-          terms: <Link to={LEGAL_ROUTES.TERMS} className={linkClass} />,
-          privacy: <Link to={LEGAL_ROUTES.PRIVACY} className={linkClass} />,
+          terms: <a href={LEGAL_URLS.TERMS} className={linkClass} />,
+          privacy: <a href={LEGAL_URLS.PRIVACY} className={linkClass} />,
         }}
       />
     </p>

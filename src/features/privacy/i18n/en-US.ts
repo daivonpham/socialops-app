@@ -28,7 +28,7 @@ export const privacyEnUS = {
     sections: {
       controller: {
         title: 'Who is responsible for your data',
-        body: 'SocialOps is operated by {{operator}}, an individual, who decides how your personal data is processed. Contact: {{email}}, {{phone}}.',
+        body: '{{operator}} operates SocialOps and decides how your personal data is processed. Contact: {{email}}, {{phone}}.',
       },
       dataCollected: {
         title: 'Data we collect',

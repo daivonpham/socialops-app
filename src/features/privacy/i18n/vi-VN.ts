@@ -31,7 +31,7 @@ export const privacyViVN = {
     sections: {
       controller: {
         title: 'Ai chịu trách nhiệm về dữ liệu của bạn',
-        body: 'SocialOps do cá nhân {{operator}} vận hành, là bên quyết định việc xử lý dữ liệu cá nhân của bạn. Liên hệ: {{email}}, {{phone}}.',
+        body: '{{operator}} là đơn vị vận hành SocialOps và là bên quyết định việc xử lý dữ liệu cá nhân của bạn. Liên hệ: {{email}}, {{phone}}.',
       },
       dataCollected: {
         title: 'Dữ liệu chúng tôi thu thập',

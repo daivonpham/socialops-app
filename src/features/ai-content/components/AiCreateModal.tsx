@@ -1076,8 +1076,9 @@ export function AiCreateModal({
                         {t('attach.dropHere')}
                       </div>
                     ) : null}
+                    {/* One account is simply the one posted to: no picker, the field stays for its value. */}
                     {editing ? null : (
-                      <Form.Item name="pageIds" noStyle>
+                      <Form.Item name="pageIds" noStyle hidden={availability.pages.length === 1}>
                         <TargetsField
                           pages={availability.pages}
                           open={targetsOpen}

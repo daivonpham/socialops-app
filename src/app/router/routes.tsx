@@ -263,7 +263,8 @@ const routes: RouteObject[] = [
     path: ROUTES.PRIVACY,
     handle: handle({ auth: 'public' }),
     lazy: async () => ({
-      Component: (await import('@/features/privacy/pages/PrivacyPolicyPage')).default,
+      Component: (await import('@/features/privacy/pages/ExternalLegalRedirectPage'))
+        .PrivacyRedirectPage,
     }),
     hydrateFallbackElement: bootFallback,
   },
@@ -271,7 +272,8 @@ const routes: RouteObject[] = [
     path: ROUTES.TERMS,
     handle: handle({ auth: 'public' }),
     lazy: async () => ({
-      Component: (await import('@/features/privacy/pages/TermsPage')).default,
+      Component: (await import('@/features/privacy/pages/ExternalLegalRedirectPage'))
+        .TermsRedirectPage,
     }),
     hydrateFallbackElement: bootFallback,
   },

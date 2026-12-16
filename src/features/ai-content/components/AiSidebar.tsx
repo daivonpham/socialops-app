@@ -83,6 +83,7 @@ function SettingsButton({
 function GettingStarted({
   hasProfile,
   pagesPicked,
+  soleAccount,
   historyDays,
   onProfile,
   onPages,
@@ -90,6 +91,8 @@ function GettingStarted({
 }: {
   hasProfile: boolean
   pagesPicked: boolean
+  /** With one account there is nothing to pick: it is simply the one posted to. */
+  soleAccount: boolean
   historyDays: number
   onProfile: () => void
   onPages: () => void
@@ -98,7 +101,7 @@ function GettingStarted({
   const { t } = useTranslation('aiContent')
   const steps = [
     { key: 'profile', done: hasProfile, onClick: onProfile },
-    { key: 'pages', done: pagesPicked, onClick: onPages },
+    ...(soleAccount ? [] : [{ key: 'pages' as const, done: pagesPicked, onClick: onPages }]),
     { key: 'request', done: false, onClick: onRequest },
   ] as const
   return (
@@ -828,7 +831,8 @@ export function AiSidebar({
       ) : chats.length === 0 ? (
         <GettingStarted
           hasProfile={hasProfile}
-          pagesPicked={pages.length === 1 || pageIds.length > 0}
+          pagesPicked={pageIds.length > 0}
+          soleAccount={pages.length === 1}
           historyDays={historyDays}
           onProfile={() => onOpenSettings()}
           onPages={onPickPages}
