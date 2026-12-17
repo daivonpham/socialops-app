@@ -107,7 +107,14 @@ export function TopBar({
           >
             <Logo size="sm" />
             {inWorkspace ? null : (
-              <span className="text-label-lg font-semibold text-text-primary">SocialOps</span>
+              <span
+                className={
+                  'text-label-lg font-semibold text-text-primary ' +
+                  (desktopSidebarExpanded ? '' : 'lg:hidden')
+                }
+              >
+                SocialOps
+              </span>
             )}
           </Link>
           {inWorkspace ? (
