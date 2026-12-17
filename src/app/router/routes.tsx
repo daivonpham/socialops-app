@@ -3,17 +3,27 @@ import {
   createBrowserRouter,
   generatePath,
   Navigate,
+  useLocation,
   useParams,
   type RouteObject,
 } from 'react-router-dom'
 import type { AppNavigationKey } from '@/app/i18n/en-US'
 import { PLATFORMS } from '@/features/social-accounts'
 import { PERMISSIONS } from '@/shared/permissions'
-import { IconAllPlatforms, IconMembers, IconReports, IconSettings, Spin } from '@/shared/ui'
+import {
+  IconAllPlatforms,
+  IconInvoice,
+  IconMembers,
+  IconPlan,
+  IconProfile,
+  IconReports,
+  IconWorkspaces,
+  Spin,
+} from '@/shared/ui'
 import { ROUTES } from './paths'
 import { AuthBoundary } from './guards'
 
-export type NavSection = 'top' | 'summary' | 'main'
+export type NavSection = 'top' | 'summary' | 'main' | 'account' | 'billing'
 
 /**
  * Nav metadata and required access live ON the route (`handle`) — the sidebar
@@ -104,16 +114,6 @@ const layoutChildren: RouteObject[] = [
     handle: handle({ requires: [PERMISSIONS.PUBLISHING_PUBLISH.key] }),
   },
   {
-    path: ROUTES.CHANGE_PASSWORD,
-    element: <Navigate to={`${ROUTES.PROFILE}?tab=password`} replace />,
-  },
-  {
-    path: ROUTES.PROFILE,
-    lazy: async () => ({
-      Component: (await import('@/features/profile/pages/ProfilePage')).default,
-    }),
-  },
-  {
     path: ROUTES.REPORTS,
     lazy: async () => ({
       Component: (await import('@/features/reports/pages/ReportsPage')).default,
@@ -147,16 +147,74 @@ const layoutChildren: RouteObject[] = [
       requires: [PERMISSIONS.MEMBERS_VIEW.key],
     }),
   },
-  {
-    path: ROUTES.SETTINGS,
-    lazy: placeholderPage,
-    handle: handle({
-      nav: { labelKey: 'navigation.settings', section: 'main', order: 30, icon: <IconSettings /> },
-      requires: [PERMISSIONS.SETTINGS_VIEW.key],
-    }),
-  },
   { path: '*', element: <Navigate to={ROUTES.ALL_PLATFORMS} replace /> },
 ]
+
+/**
+ * The account area, with its own layout and sidebar. New settings screens go here, under the
+ * section they belong to.
+ */
+const accountChildren: RouteObject[] = [
+  { index: true, element: <Navigate to={ROUTES.PROFILE} replace /> },
+  {
+    path: ROUTES.PROFILE,
+    lazy: async () => ({
+      Component: (await import('@/features/profile/pages/ProfilePage')).default,
+    }),
+    handle: handle({
+      nav: {
+        labelKey: 'navigation.profile',
+        section: 'account',
+        order: 10,
+        icon: <IconProfile />,
+      },
+    }),
+  },
+  {
+    path: ROUTES.WORKSPACES,
+    lazy: async () => ({
+      Component: (await import('@/features/workspaces/pages/WorkspacesPage')).default,
+    }),
+    handle: handle({
+      nav: {
+        labelKey: 'navigation.workspaces',
+        section: 'account',
+        order: 20,
+        icon: <IconWorkspaces />,
+      },
+    }),
+  },
+  {
+    path: ROUTES.PLAN,
+    lazy: async () => ({
+      Component: (await import('@/features/plans/pages/PlanPage')).default,
+    }),
+    handle: handle({
+      nav: { labelKey: 'navigation.plan', section: 'billing', order: 10, icon: <IconPlan /> },
+    }),
+  },
+  {
+    path: ROUTES.INVOICES,
+    lazy: async () => ({
+      Component: (await import('@/features/plans/pages/InvoicesPage')).default,
+    }),
+    handle: handle({
+      nav: {
+        labelKey: 'navigation.invoices',
+        section: 'billing',
+        order: 20,
+        icon: <IconInvoice />,
+      },
+    }),
+  },
+  { path: '*', element: <Navigate to={ROUTES.PROFILE} replace /> },
+]
+
+/** Sends an old address to the new one with its query. */
+function MovedTo({ path }: { path: string }) {
+  const { search } = useLocation()
+  return <Navigate to={path + search} replace />
+}
 
 function PlatformDefaultRedirect() {
   const { platform } = useParams<{ platform: string }>()
@@ -184,7 +242,7 @@ export type NavEntry = {
 
 /** Walks the route tree to build nav entries for one section (sorted by order). */
 export function getNavEntries(section: NavSection): NavEntry[] {
-  return layoutChildren
+  return [...layoutChildren, ...accountChildren]
     .flatMap((route) => {
       const routeHandle = route.handle as AppRouteHandle | undefined
       if (!route.path || !routeHandle?.nav || routeHandle.nav.section !== section) return []
@@ -307,6 +365,19 @@ const routes: RouteObject[] = [
       Component: (await import('@/features/tiktok/pages/TikTokCallbackPage')).default,
     }),
     hydrateFallbackElement: bootFallback,
+  },
+  {
+    path: ROUTES.CHANGE_PASSWORD,
+    element: <Navigate to={`${ROUTES.PROFILE}?tab=password`} replace />,
+  },
+  { path: ROUTES.OLD_PROFILE, element: <MovedTo path={ROUTES.PROFILE} /> },
+  { path: ROUTES.OLD_PLAN, element: <MovedTo path={ROUTES.PLAN} /> },
+  {
+    path: ROUTES.ACCOUNT,
+    handle: handle({ auth: 'required' }),
+    lazy: async () => ({ Component: (await import('@/app/layouts/AccountLayout')).default }),
+    hydrateFallbackElement: bootFallback,
+    children: accountChildren,
   },
   {
     path: ROUTES.ROOT,

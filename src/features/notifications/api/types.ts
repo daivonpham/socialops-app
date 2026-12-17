@@ -14,6 +14,10 @@ export type NotificationType =
   | 'credits.low'
   | 'credits.out'
   | 'publish.failed'
+  | 'plan.changed'
+  | 'plan.over_limit'
+  | 'plan.over_limit_reminder'
+  | 'plan.locked'
 
 /**
  * One notification. `data` holds what its text needs, captured when it happened; what it holds
@@ -22,7 +26,7 @@ export type NotificationType =
 export type AppNotification = {
   id: string
   type: NotificationType
-  /** Null only for an invitation, sent before the person joined. */
+  /** Null for an invitation, sent before the person joined, and for the person's own plan. */
   workspaceId: string | null
   brandId: string | null
   data: Record<string, unknown>

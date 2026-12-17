@@ -12,6 +12,7 @@ import {
   Dropdown,
   IconHelp,
   IconMenu,
+  IconPlan,
   IconProfile,
   IconSignOut,
   Logo,
@@ -31,12 +32,15 @@ const topNav = getNavEntries('top')
  * horizontal padding follows the page gutters of §6.1.
  */
 export function TopBar({
+  area = 'workspace',
   onOpenSidebar,
   desktopSidebarExpanded = true,
   onPreviewOpen,
   onPreviewClose,
   onStartTour,
 }: {
+  /** The account area is outside any Workspace: no switchers and no platform screens. */
+  area?: 'workspace' | 'account'
   onOpenSidebar?: () => void
   desktopSidebarExpanded?: boolean
   onPreviewOpen?: () => void
@@ -45,6 +49,8 @@ export function TopBar({
   onStartTour?: () => void
 }) {
   const { t } = useTranslation('app')
+  const { user } = useAuth()
+  const inWorkspace = area === 'workspace'
   const overviewMatch = useMatch(ROUTES.PLATFORM_OVERVIEW)
   const planningMatch = useMatch({ path: ROUTES.PLATFORM_PLANNING, end: false })
   const platformParam = overviewMatch?.params.platform ?? planningMatch?.params.platform
@@ -97,30 +103,43 @@ export function TopBar({
           <Link
             to={ROUTES.ROOT}
             aria-label={t('topbar.home')}
-            className="shrink-0 rounded-sm outline-none focus-visible:focus-ring"
+            className="flex shrink-0 items-center gap-2 rounded-sm outline-none focus-visible:focus-ring"
           >
             <Logo size="sm" />
+            {inWorkspace ? null : (
+              <span className="text-label-lg font-semibold text-text-primary">SocialOps</span>
+            )}
           </Link>
-          <div
-            data-tour="workspace"
-            className={desktopSidebarExpanded ? 'hidden min-w-0 flex-1 lg:block' : 'hidden'}
-          >
-            <WorkspaceSwitcher />
-          </div>
+          {inWorkspace ? (
+            <div
+              data-tour="workspace"
+              className={desktopSidebarExpanded ? 'hidden min-w-0 flex-1 lg:block' : 'hidden'}
+            >
+              <WorkspaceSwitcher />
+            </div>
+          ) : null}
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-2 px-4 py-2 md:gap-3 md:px-5">
-          <div data-tour="brand" className="hidden min-w-0 md:block">
-            <BrandSwitcher />
-          </div>
-          <div className="flex-1" />
-          <nav
-            aria-label={t('topbar.primaryNavigation')}
-            data-tour="pages"
-            className="hidden items-center gap-1 lg:flex"
-          >
-            {platformNav}
-          </nav>
+          {inWorkspace ? (
+            <>
+              <div data-tour="brand" className="hidden min-w-0 md:block">
+                <BrandSwitcher />
+              </div>
+              <div className="flex-1" />
+              <nav
+                aria-label={t('topbar.primaryNavigation')}
+                data-tour="pages"
+                className="hidden items-center gap-1 lg:flex"
+              >
+                {platformNav}
+              </nav>
+            </>
+          ) : (
+            <p className="min-w-0 flex-1 truncate text-label-md text-text-primary">
+              {user?.displayName ?? user?.email}
+            </p>
+          )}
           <span data-tour="notifications" className="flex">
             <NotificationBell />
           </span>
@@ -159,6 +178,10 @@ function AccountMenu({ onStartTour }: { onStartTour?: () => void }) {
       navigate(ROUTES.PROFILE)
       return
     }
+    if (key === 'plan') {
+      navigate(ROUTES.PLAN)
+      return
+    }
     if (key === 'tour') {
       onStartTour?.()
       return
@@ -177,6 +200,7 @@ function AccountMenu({ onStartTour }: { onStartTour?: () => void }) {
       onSelect={selectItem}
       items={[
         { key: 'profile', label: t('account.profile'), icon: <IconProfile /> },
+        { key: 'plan', label: t('account.plan'), icon: <IconPlan /> },
         ...(onStartTour ? [{ key: 'tour', label: t('tour.replay'), icon: <IconHelp /> }] : []),
         { type: 'divider' },
         ...localeItems,

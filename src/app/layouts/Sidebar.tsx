@@ -7,7 +7,7 @@ import { PlatformNavList } from '@/features/social-accounts'
 import { useWorkspaces, WorkspaceSwitcher } from '@/features/workspaces'
 import { allOf, usePermissions } from '@/shared/permissions'
 import { useActiveBrand, useActiveWorkspace } from '@/shared/scope'
-import { Divider, NavItem, SectionLabel, Spin } from '@/shared/ui'
+import { Divider, IconArrowLeftSmall, NavItem, SectionLabel, Spin } from '@/shared/ui'
 import { hasWorkspaceRouteAccess } from '@/app/router/workspace-access'
 
 const summaryNav = getNavEntries('summary')
@@ -40,7 +40,7 @@ export function Sidebar({
   const isPlanning = Boolean(useMatch({ path: ROUTES.PLATFORM_PLANNING, end: false }))
   const platformPath = isPlanning ? ROUTES.PLATFORM_PLANNING : ROUTES.PLATFORM_OVERVIEW
   const canSee = (entry: NavEntry) => {
-    if (entry.path === ROUTES.MEMBERS || entry.path === ROUTES.SETTINGS)
+    if (entry.path === ROUTES.MEMBERS)
       return (entry.requires ?? []).every((permission) => hasWorkspaceRouteAccess(role, permission))
     return brandId === null || !entry.requires || allOf(granted, entry.requires)
   }
@@ -58,6 +58,16 @@ export function Sidebar({
       onMouseEnter={onPreviewOpen}
       onMouseLeave={onPreviewClose}
     >
+      <div data-tour={inDrawer ? undefined : 'area'}>
+        <NavItem
+          to={ROUTES.ACCOUNT}
+          icon={<IconArrowLeftSmall />}
+          label={t('sections.account')}
+          collapsed={collapsed}
+        />
+      </div>
+      <Divider className="my-1" />
+
       {showScopeControls ? (
         <>
           <div className="grid gap-2 pb-2">

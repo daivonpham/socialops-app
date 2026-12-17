@@ -4,6 +4,7 @@ import { useToast } from '@/shared/ui'
 import { useActiveBrand, useActiveWorkspace } from '@/shared/scope'
 import { BRAND_QUERY_KEYS, type BrandDto, useCreateBrand, useUploadBrandAvatar } from '../api'
 import { BrandFormModal, type BrandFormSubmit } from './BrandFormModal'
+import { PlanLimitModal, usePlanFull, useRefreshPlan } from '@/features/plans'
 import { useApiErrorMessage } from '@/shared/hooks'
 
 export function CreateBrandModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -14,6 +15,8 @@ export function CreateBrandModal({ open, onClose }: { open: boolean; onClose: ()
   const { workspaceId } = useActiveWorkspace()
   const { selectBrand } = useActiveBrand()
   const createBrand = useCreateBrand()
+  const planFull = usePlanFull('brands')
+  const refreshPlan = useRefreshPlan()
   const uploadAvatar = useUploadBrandAvatar()
   const pending = createBrand.isPending || uploadAvatar.isPending
 
@@ -48,7 +51,12 @@ export function CreateBrandModal({ open, onClose }: { open: boolean; onClose: ()
     selectBrand(workspaceId, brand.id)
     toast.success({ title: t('toast.createSuccess') })
     onClose()
+    void refreshPlan()
   }
+
+  // A pending create keeps its form, even if it takes the last place.
+  if (planFull && !createBrand.isPending)
+    return <PlanLimitModal need="brands" open={open} onClose={close} />
 
   return (
     <BrandFormModal

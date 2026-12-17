@@ -11,6 +11,7 @@ import {
   IconFacebook,
   IconMembers,
   IconNotification,
+  IconPlan,
   IconPost,
   IconSparkles,
   IconTikTok,
@@ -54,6 +55,7 @@ const TONE_ICON: Record<NotificationTone, ReactNode> = {
   member: <IconMembers />,
   ai: <IconSparkles />,
   credits: <IconWarning />,
+  plan: <IconPlan />,
 }
 
 const TONE_CLASS: Record<NotificationTone, string> = {
@@ -63,6 +65,7 @@ const TONE_CLASS: Record<NotificationTone, string> = {
   member: 'bg-info-50 text-info-700',
   ai: 'bg-ai-50 text-ai-600',
   credits: 'bg-warning-50 text-warning-700',
+  plan: 'bg-brand-50 text-brand-700',
 }
 
 const GROUPS = ['today', 'yesterday', 'earlier'] as const

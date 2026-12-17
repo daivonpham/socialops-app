@@ -23,6 +23,7 @@ export const brandsViVN = {
     ariaLabel: 'Chuyển thương hiệu',
     selectPlaceholder: 'Chọn thương hiệu',
     manage: 'Quản lý thương hiệu',
+    locked: 'Tạm khoá vì vượt gói',
   },
   createModal: {
     title: 'Tạo thương hiệu',

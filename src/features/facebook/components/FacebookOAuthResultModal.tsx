@@ -11,6 +11,7 @@ import {
   StatusTag,
   useToast,
 } from '@/shared/ui'
+import { PlanUsageLine, usePlanRoom } from '@/features/plans'
 import { useAvailableFacebookPages, useSelectFacebookPages } from '../api'
 import { useApiErrorMessage } from '@/shared/hooks'
 
@@ -32,6 +33,8 @@ export function FacebookOAuthResultModal({
   const selectPages = useSelectFacebookPages(result?.brandId ?? null)
   const [selected, setSelected] = useState<string[]>([])
   const autoConnectedConnections = useRef(new Set<string>())
+  const room = usePlanRoom('channels')
+  const noMore = room !== null && selected.length >= room
   const pagesReady = !pages.isFetching && pages.isSuccess
   const selectablePages = pagesReady ? (pages.data?.filter((page) => !page.isConnected) ?? []) : []
 
@@ -127,32 +130,37 @@ export function FacebookOAuthResultModal({
       ) : null}
 
       {pagesReady && pages.data?.length ? (
-        <div className="grid max-h-80 gap-2 overflow-y-auto">
-          {pages.data.map((page) => (
-            <label
-              key={page.id}
-              className={`flex items-center gap-3 rounded-lg border border-border-subtle px-4 py-3 ${page.isConnected ? 'cursor-default bg-bg-surface-subtle' : 'cursor-pointer hover:bg-bg-surface-muted'}`}
-            >
-              <Checkbox
-                checked={selected.includes(page.id)}
-                disabled={page.isConnected}
-                onChange={({ target }) =>
-                  setSelected((current) =>
-                    target.checked ? [...current, page.id] : current.filter((id) => id !== page.id),
-                  )
-                }
-              />
-              <Avatar name={page.name} src={page.avatarUrl} size="md" />
-              <span className="min-w-0">
-                <strong className="block truncate text-label-md text-text-primary">
-                  {page.name}
-                </strong>
-              </span>
-              {page.isConnected ? (
-                <StatusTag tone="success">{t('oauth.alreadyConnected')}</StatusTag>
-              ) : null}
-            </label>
-          ))}
+        <div className="grid gap-3">
+          <PlanUsageLine item="channels" />
+          <div className="grid max-h-80 gap-2 overflow-y-auto">
+            {pages.data.map((page) => (
+              <label
+                key={page.id}
+                className={`flex items-center gap-3 rounded-lg border border-border-subtle px-4 py-3 ${page.isConnected ? 'cursor-default bg-bg-surface-subtle' : 'cursor-pointer hover:bg-bg-surface-muted'}`}
+              >
+                <Checkbox
+                  checked={selected.includes(page.id)}
+                  disabled={page.isConnected || (noMore && !selected.includes(page.id))}
+                  onChange={({ target }) =>
+                    setSelected((current) =>
+                      target.checked
+                        ? [...current, page.id]
+                        : current.filter((id) => id !== page.id),
+                    )
+                  }
+                />
+                <Avatar name={page.name} src={page.avatarUrl} size="md" />
+                <span className="min-w-0">
+                  <strong className="block truncate text-label-md text-text-primary">
+                    {page.name}
+                  </strong>
+                </span>
+                {page.isConnected ? (
+                  <StatusTag tone="success">{t('oauth.alreadyConnected')}</StatusTag>
+                ) : null}
+              </label>
+            ))}
+          </div>
         </div>
       ) : null}
     </Modal>

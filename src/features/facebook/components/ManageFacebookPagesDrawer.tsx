@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isApiErrorCode } from '@/shared/api/errors'
+import { PlanLockedTag, PlanUsageLine } from '@/features/plans'
 import { useApiErrorMessage } from '@/shared/hooks'
 import { formatDate, formatNumber, type AppLocale } from '@/shared/i18n'
 import {
@@ -46,6 +47,7 @@ export function ManageFacebookPagesDrawer({
   isOpen,
   onClose,
   onAddPage,
+  onReconnect,
   isAddingPage = false,
   canManage,
 }: {
@@ -54,6 +56,8 @@ export function ManageFacebookPagesDrawer({
   isOpen: boolean
   onClose: () => void
   onAddPage: () => void
+  /** A new Facebook login for Pages already here, which takes no more of the plan. */
+  onReconnect: () => void
   isAddingPage?: boolean
   /** Connecting and disconnecting; anyone who sees the numbers can still refresh them. */
   canManage: boolean
@@ -105,13 +109,13 @@ export function ManageFacebookPagesDrawer({
   }
   const reconnect = (page: FacebookPageDto) =>
     page.health === 'token_expiring'
-      ? onAddPage()
+      ? onReconnect()
       : reconnectPage.mutate(
           { brandId, pageId: page.id },
           {
             onSuccess: () =>
               toast.success({ title: t('connection.reconnected', { page: page.name }) }),
-            onError: onAddPage,
+            onError: onReconnect,
           },
         )
   const [pageToDisconnect, setPageToDisconnect] = useState<FacebookPageDto | null>(null)
@@ -137,6 +141,7 @@ export function ManageFacebookPagesDrawer({
                 <p className="mt-1 text-body-sm text-text-tertiary">
                   {t('connection.drawerDescription')}
                 </p>
+                <PlanUsageLine item="channels" />
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -187,6 +192,7 @@ export function ManageFacebookPagesDrawer({
                         <StatusTag tone={HEALTH_TONE[page.health]}>
                           {t(`health.${page.health}`)}
                         </StatusTag>
+                        <PlanLockedTag channelId={page.id} />
                         {roleText(page, 'tag') ? (
                           <StatusTag tone="warning">{roleText(page, 'tag')}</StatusTag>
                         ) : null}

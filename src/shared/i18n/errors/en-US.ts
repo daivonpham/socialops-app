@@ -86,6 +86,17 @@ export const errorsEnUS = {
     // Workspaces and invitations
     WORKSPACE_ACCESS_DENIED: 'You do not have access to this workspace.',
     WORKSPACE_SEAT_LIMIT_REACHED: 'This workspace has reached the members its plan allows.',
+    PLAN_WORKSPACE_LIMIT_REACHED:
+      'Your plan has no room for another Workspace. Upgrade to create more.',
+    PLAN_BRAND_LIMIT_REACHED:
+      'The plan has no room for another Brand. The Owner can upgrade it to create more.',
+    PLAN_CHANNEL_LIMIT_REACHED:
+      'The plan has no room for another channel. The Owner can upgrade it to connect more.',
+    PLAN_REPORT_EXPORT_NOT_INCLUDED: 'The current plan does not include exporting reports.',
+    PLAN_ITEM_LOCKED:
+      'This is locked: it is over the plan. The Owner can upgrade to open it again.',
+    PLAN_CHOICE_CLOSED: 'The time to choose what to keep is over.',
+    PLAN_CHOICE_INVALID: 'This choice does not fit the plan. Reload the page and choose again.',
     WORKSPACE_OWNER_REQUIRED: 'Only the workspace owner can do this.',
     OWNER_ROLE_PROTECTED: 'The owner role cannot be changed or removed.',
     OWNER_REQUIRED_FOR_FULL_ACCESS: 'Only the owner can grant or change full access.',

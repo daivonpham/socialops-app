@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PlanLockedTag, PlanUsageLine } from '@/features/plans'
 import { useApiErrorMessage } from '@/shared/hooks'
 import { formatDate, formatDateTime, formatNumber, type AppLocale } from '@/shared/i18n'
 import {
@@ -31,6 +32,7 @@ export function ManageTikTokAccountsDrawer({
   isOpen,
   onClose,
   onAddAccount,
+  onReconnect,
   isAddingAccount = false,
   canManage,
 }: {
@@ -39,6 +41,8 @@ export function ManageTikTokAccountsDrawer({
   isOpen: boolean
   onClose: () => void
   onAddAccount: () => void
+  /** A new TikTok login for an account already here, which takes no more of the plan. */
+  onReconnect: () => void
   isAddingAccount?: boolean
   /** Connecting and disconnecting; anyone who sees the numbers can still refresh them. */
   canManage: boolean
@@ -84,6 +88,7 @@ export function ManageTikTokAccountsDrawer({
                   {t('connection.connectedCount', { count: integration.accounts.length })}
                 </p>
                 <p className="mt-1 text-body-sm text-text-tertiary">{t('manage.description')}</p>
+                <PlanUsageLine item="channels" />
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -118,7 +123,7 @@ export function ManageTikTokAccountsDrawer({
                     canManage={canManage}
                     reconnecting={isAddingAccount}
                     syncing={refresh.isPending && refresh.variables === account.id}
-                    onReconnect={onAddAccount}
+                    onReconnect={onReconnect}
                     onSync={() => syncNow(account.id)}
                     onDisconnect={() => setToDisconnect(account)}
                   />
@@ -213,6 +218,7 @@ function AccountCard({
                   })
                 : t(`health.${account.health}`)}
             </StatusTag>
+            <PlanLockedTag channelId={account.id} />
           </div>
           {account.username ? (
             <p className="mt-1 text-caption text-text-tertiary">

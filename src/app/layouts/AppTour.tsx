@@ -9,6 +9,7 @@ import { usePermissions } from '@/shared/permissions'
 import { motion } from '@/shared/styles/tokens'
 import {
   IconAllPlatforms,
+  IconArrowLeftSmall,
   IconBarChart,
   IconBrandManagement,
   IconCalendar,
@@ -22,7 +23,6 @@ import {
   IconNotification,
   IconProfile,
   IconReports,
-  IconSettings,
   IconSidebarCollapse,
   IconSliders,
   IconSparkles,
@@ -40,6 +40,7 @@ type TourTarget =
   | 'pages'
   | 'notifications'
   | 'account'
+  | 'area'
   | 'summary'
   | 'platforms'
   | 'manage'
@@ -95,6 +96,7 @@ const STEPS: TourStepDef[] = [
     placement: 'bottomRight',
   },
   { key: 'account', icon: <IconProfile />, target: 'account', placement: 'bottomRight' },
+  { key: 'area', icon: <IconArrowLeftSmall />, target: 'area', placement: 'right' },
   {
     key: 'summary',
     icon: <IconAllPlatforms />,
@@ -115,7 +117,6 @@ const STEPS: TourStepDef[] = [
     points: [
       { key: 'tour.manage.points.reports', icon: <IconReports /> },
       { key: 'tour.manage.points.members', icon: <IconMembers /> },
-      { key: 'tour.manage.points.settings', icon: <IconSettings /> },
     ],
   },
   { key: 'collapse', icon: <IconSidebarCollapse />, target: 'collapse', placement: 'right' },

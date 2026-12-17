@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ToastProvider } from '@/shared/ui'
+import { renderRoutes } from '@/test/render'
 import { ManageFacebookPagesDrawer } from './ManageFacebookPagesDrawer'
 import type { FacebookIntegrationDto, FacebookPageDto } from '../api'
 
@@ -40,18 +40,22 @@ const sync = (pageId: string, refreshAvailableAt: string | null = null) => ({
 })
 
 const open = (pages: FacebookPageDto[], canManage: boolean) =>
-  render(
-    <ToastProvider>
-      <ManageFacebookPagesDrawer
-        brandId="brand"
-        integration={{ state: 'connected', pages } as FacebookIntegrationDto}
-        isOpen
-        onClose={() => undefined}
-        onAddPage={() => undefined}
-        canManage={canManage}
-      />
-    </ToastProvider>,
-  )
+  renderRoutes([
+    {
+      path: '/',
+      element: (
+        <ManageFacebookPagesDrawer
+          brandId="brand"
+          integration={{ state: 'connected', pages } as FacebookIntegrationDto}
+          isOpen
+          onClose={() => undefined}
+          onAddPage={() => undefined}
+          onReconnect={() => undefined}
+          canManage={canManage}
+        />
+      ),
+    },
+  ])
 
 const refreshButton = () =>
   screen.getByRole('button', { name: /(sync\.refresh|làm mới dữ liệu|refresh data)$/i })

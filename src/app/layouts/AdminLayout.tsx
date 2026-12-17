@@ -11,6 +11,7 @@ import {
   getPlanningEditPath,
   PLANNING_QUERY_KEYS,
 } from '@/features/planning'
+import { PlanNotice } from '@/features/plans'
 import { useActiveBrand, useActiveWorkspace } from '@/shared/scope'
 import { motion } from '@/shared/styles/tokens'
 import { Button, Drawer, IconSidebarCollapse, IconSidebarExpand } from '@/shared/ui'
@@ -140,14 +141,17 @@ export default function AdminLayout() {
               </div>
             </div>
           </div>
-          <main
-            data-popup-root
-            className="app-scrollbar relative min-w-0 flex-1 overflow-y-auto p-4 md:p-5 xl:p-6"
-          >
-            <RouteAccessGuard>
-              <Outlet />
-            </RouteAccessGuard>
-          </main>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <PlanNotice />
+            <main
+              data-popup-root
+              className="app-scrollbar relative min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:p-5 xl:p-6"
+            >
+              <RouteAccessGuard>
+                <Outlet />
+              </RouteAccessGuard>
+            </main>
+          </div>
         </div>
 
         <Drawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)}>

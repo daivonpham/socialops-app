@@ -18,6 +18,7 @@ export const notificationsViVN = {
   actions: {
     review: 'Duyệt bài',
     openPost: 'Mở bài',
+    choose: 'Chọn mục giữ lại',
     reconnect: 'Kết nối lại',
     reconnected: 'Đã kết nối lại.',
     reconnectError: 'Không kết nối lại được. Hãy thử lại ở màn quản lý tài khoản.',
@@ -96,6 +97,21 @@ export const notificationsViVN = {
       succeeded: { title: 'AI đã viết xong bài', body: 'Bài gợi ý cho {{brand}} đã sẵn sàng.' },
       replied: { title: 'AI đã trả lời', body: 'Trong cuộc trò chuyện của {{brand}}.' },
       failed: { title: 'AI không tạo được bài', body: 'Mở cuộc trò chuyện để thử lại.' },
+    },
+    plan: {
+      changed: { title: 'Đã đổi sang gói {{plan}}', body: 'Xem giới hạn và mức đã dùng.' },
+      over_limit: {
+        title: 'Đang vượt giới hạn gói {{plan}}',
+        body: 'Chọn mục giữ lại trước {{deadline, datetime}}.',
+      },
+      over_limit_reminder: {
+        title: 'Sắp hết hạn chọn mục giữ lại',
+        body: 'Sau {{deadline, datetime}}, phần vượt gói {{plan}} sẽ tạm khoá.',
+      },
+      locked: {
+        title: 'Một số mục đã tạm khoá',
+        body: 'Vượt gói {{plan}}. Không có gì bị xoá.',
+      },
     },
     credits: {
       low: { title: 'Sắp hết Credits', body: 'Đã dùng {{used}}/{{limit}} Credits tháng này.' },

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PlanLimitModal, usePlanFull } from '@/features/plans'
 import {
   Button,
   Dropdown,
@@ -27,6 +29,21 @@ export function ReportExportMenu({
   onExport: (format: ExportFormat) => void
 }) {
   const { t } = useTranslation('reports')
+  const notInPlan = usePlanFull('reportExport')
+  const [limitOpen, setLimitOpen] = useState(false)
+  if (notInPlan)
+    return (
+      <>
+        <Button
+          disabled={disabled}
+          icon={<IconDownload aria-hidden />}
+          onClick={() => setLimitOpen(true)}
+        >
+          {t('preview.export')}
+        </Button>
+        <PlanLimitModal need="reportExport" open={limitOpen} onClose={() => setLimitOpen(false)} />
+      </>
+    )
   return (
     <Dropdown
       placement="bottomRight"

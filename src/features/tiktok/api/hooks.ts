@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
+import { useRefreshPlan } from '@/features/plans'
 import { SOCIAL_ACCOUNT_QUERY_KEYS } from '@/features/social-accounts'
 import {
   disconnectTikTokAccount,
@@ -125,9 +126,11 @@ export function useConnectTikTok() {
 
 export function useDisconnectTikTokAccount(brandId: string | null) {
   const client = useQueryClient()
+  const refreshPlan = useRefreshPlan()
   return useMutation({
     mutationFn: (accountId: string) => disconnectTikTokAccount(brandId!, accountId),
     onSuccess: async () => {
+      void refreshPlan()
       await Promise.all([
         client.invalidateQueries({ queryKey: TIKTOK_QUERY_KEYS.root(brandId) }),
         client.invalidateQueries({ queryKey: SOCIAL_ACCOUNT_QUERY_KEYS.counts(brandId) }),

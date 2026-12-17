@@ -13,14 +13,16 @@ export type NotificationTarget =
     }
   | { kind: 'channels'; platform: NotificationPlatform }
   | { kind: 'members' }
+  | { kind: 'plan' }
   | { kind: 'none' }
 
 /** The one button a notification offers while it still waits on the person. */
 export type NotificationAction =
-  | { kind: 'open'; labelKey: 'actions.review' | 'actions.openPost' }
+  | { kind: 'open'; labelKey: 'actions.review' | 'actions.openPost' | 'actions.choose' }
   | { kind: 'reconnect'; platform: NotificationPlatform; accountIds: string[] }
 
-export type NotificationTone = 'approval' | 'channel' | 'member' | 'ai' | 'credits' | 'publish'
+export type NotificationTone =
+  'approval' | 'channel' | 'member' | 'ai' | 'credits' | 'publish' | 'plan'
 
 /** How a notification reads: `types.<key>.title` and `types.<key>.body` in this namespace. */
 export type NotificationView = {
@@ -166,6 +168,22 @@ export function notificationView(notification: AppNotification): NotificationVie
         platform: null,
         target: { kind: 'members' },
         action: null,
+      }
+    case 'plan.changed':
+    case 'plan.over_limit':
+    case 'plan.over_limit_reminder':
+    case 'plan.locked':
+      return {
+        tone: 'plan',
+        key: type,
+        // A time in milliseconds, so the translation writes the date the person's way.
+        params: {
+          plan: text(data, 'planName'),
+          deadline: new Date(text(data, 'deadline') || 0).getTime(),
+        },
+        platform: null,
+        target: { kind: 'plan' },
+        action: needsAction ? { kind: 'open', labelKey: 'actions.choose' } : null,
       }
   }
 }

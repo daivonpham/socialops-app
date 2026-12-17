@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { PlanLimitModal, usePlanFull } from '@/features/plans'
 import { SOCIAL_ACCOUNT_QUERY_KEYS } from '@/features/social-accounts'
 import { useApiErrorMessage, useUrlFilters } from '@/shared/hooks'
 import { hasPermission, usePermissions } from '@/shared/permissions'
@@ -60,6 +61,8 @@ export default function FacebookPage() {
   const { brandId } = useActiveBrand()
   const integration = useFacebookIntegration(brandId)
   const connect = useConnectFacebook()
+  const channelsFull = usePlanFull('channels')
+  const [planLimitOpen, setPlanLimitOpen] = useState(false)
   const { granted } = usePermissions()
   const [filters, setFilters] = useUrlFilters(DEFAULT_FILTERS)
   const [isPageManagerOpen, setIsPageManagerOpen] = useState(false)
@@ -136,8 +139,16 @@ export default function FacebookPage() {
     else startConnect()
   }
 
+  // Adding needs room in the plan; reconnecting what is already here does not.
+  const addPage = () => (channelsFull ? setPlanLimitOpen(true) : requestConnect())
+
   const oauthModal = (
     <>
+      <PlanLimitModal
+        need="channels"
+        open={planLimitOpen}
+        onClose={() => setPlanLimitOpen(false)}
+      />
       <FacebookOAuthResultModal
         result={oauthResult}
         onClose={() => setOauthResult(null)}
@@ -188,7 +199,7 @@ export default function FacebookPage() {
   if (!integration.data || integration.data.state === 'disconnected')
     return (
       <>
-        <FacebookDisconnected isConnecting={connect.isPending} onConnect={requestConnect} />
+        <FacebookDisconnected isConnecting={connect.isPending} onConnect={addPage} />
         {oauthModal}
       </>
     )
@@ -244,7 +255,7 @@ export default function FacebookPage() {
             pages={connectedPages}
             selectedPageId={selectedPageId}
             onPageChange={(pageId) => setFilters({ pageId })}
-            onAddPage={requestConnect}
+            onAddPage={addPage}
             canManagePages={canManageConnection}
           />
           <span className="relative inline-flex">
@@ -315,7 +326,8 @@ export default function FacebookPage() {
         integration={{ ...data, pages: visiblePages }}
         isOpen={isPageManagerOpen}
         onClose={() => setIsPageManagerOpen(false)}
-        onAddPage={requestConnect}
+        onAddPage={addPage}
+        onReconnect={requestConnect}
         isAddingPage={connect.isPending}
         canManage={canManageConnection}
       />

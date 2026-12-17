@@ -20,6 +20,7 @@ export const brandsEnUS = {
     ariaLabel: 'Switch brand',
     selectPlaceholder: 'Select brand',
     manage: 'Manage brands',
+    locked: 'Locked: over the plan',
   },
   createModal: {
     title: 'Create brand',

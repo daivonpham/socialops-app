@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { i18n } from '@/shared/i18n'
 import type { AppNotification } from '../api'
 import { dayGroup, notificationView, timeAgo } from './notification-view'
 
@@ -18,6 +19,16 @@ const notification = (
 })
 
 describe('notificationView', () => {
+  it('leads to the plan and gives its deadline as a time the translation can write', () => {
+    const view = notificationView(
+      notification('plan.over_limit', { planName: 'Pro', deadline: '2026-12-24T03:00:00.000Z' }),
+    )
+    expect(view.target).toEqual({ kind: 'plan' })
+    expect(
+      i18n.t('types.plan.over_limit.body', { ns: 'notifications', lng: 'en-US', ...view.params }),
+    ).toBe('Choose what to keep before 12/24/2026.')
+  })
+
   it('words a post without a caption on its own', () => {
     expect(notificationView(notification('approval.requested', { caption: '' })).key).toBe(
       'approval.requested_untitled',

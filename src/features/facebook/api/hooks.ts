@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRefreshPlan } from '@/features/plans'
 import { SOCIAL_ACCOUNT_QUERY_KEYS, type SocialAccountCounts } from '@/features/social-accounts'
 import type { CommonApiResponse } from '@/shared/api/types'
 import {
@@ -145,9 +146,11 @@ function useFacebookMutation<TVariables>(
   brandId: string | null,
 ) {
   const client = useQueryClient()
+  const refreshPlan = useRefreshPlan()
   return useMutation({
     mutationFn,
     onSuccess: async (response) => {
+      void refreshPlan()
       const payload = (response as CommonApiResponse<unknown>).data
       const pages =
         payload && typeof payload === 'object' && 'pages' in payload ? payload.pages : undefined
@@ -199,10 +202,12 @@ export function useAvailableFacebookPages(brandId: string | null, connectionId: 
 }
 
 export function useSelectFacebookPages(brandId: string | null) {
+  const refreshPlan = useRefreshPlan()
   const client = useQueryClient()
   return useMutation({
     mutationFn: (input: SelectFacebookPagesInput) => selectFacebookPages(input),
     onSuccess: () => {
+      void refreshPlan()
       void Promise.all([
         client.invalidateQueries({ queryKey: FACEBOOK_QUERY_KEYS.integration(brandId) }),
         client.invalidateQueries({ queryKey: SOCIAL_ACCOUNT_QUERY_KEYS.counts(brandId) }),

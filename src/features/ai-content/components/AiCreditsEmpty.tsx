@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { PlanUpgradeLink } from '@/features/plans'
 import assistantRobot from '@/assets/ai/assistant-robot.svg'
 import { IconCalendar } from '@/shared/ui'
 
@@ -39,6 +40,7 @@ export function AiCreditsEmpty({
         <p className="mt-1 text-body-sm text-text-secondary">
           {t(`credits.empty.${whose}.description`)}
         </p>
+        {whose === 'workspace' ? <PlanUpgradeLink /> : null}
       </div>
       <span className="relative hidden shrink-0 items-center gap-2 rounded-full border border-ai-200 bg-bg-surface px-3 py-1 text-label-sm text-ai-700 shadow-xs sm:inline-flex">
         <IconCalendar aria-hidden />

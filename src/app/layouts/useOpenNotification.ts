@@ -48,6 +48,8 @@ export function useOpenNotification() {
       navigate(generatePath(ROUTES.PLATFORM_OVERVIEW, { platform: target.platform }))
     } else if (target.kind === 'members') {
       navigate(ROUTES.MEMBERS)
+    } else if (target.kind === 'plan') {
+      navigate(ROUTES.PLAN)
     }
   }
 }

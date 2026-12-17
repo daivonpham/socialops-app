@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBrands } from '@/features/brands'
+import { PlanUsageLine } from '@/features/plans'
 import { useAuth } from '@/shared/auth'
 import { useActiveWorkspace } from '@/shared/scope'
 import {
@@ -237,6 +238,9 @@ export default function MembersPage() {
             accessOptions={accessOptions.data}
             brandNames={brandNames}
           />
+          <div className="mt-3">
+            <PlanUsageLine item="members" />
+          </div>
         </SettingsSection>
       ) : null}
 

@@ -15,6 +15,7 @@ export const notificationsEnUS = {
   actions: {
     review: 'Review',
     openPost: 'Open post',
+    choose: 'Choose',
     reconnect: 'Reconnect',
     reconnected: 'Reconnected.',
     reconnectError: 'Could not reconnect. Try again from the account manager.',
@@ -90,6 +91,24 @@ export const notificationsEnUS = {
       succeeded: { title: 'AI finished a post', body: 'Your suggestion for {{brand}} is ready.' },
       replied: { title: 'AI answered', body: 'In your chat for {{brand}}.' },
       failed: { title: 'AI could not make the post', body: 'Open the chat to try again.' },
+    },
+    plan: {
+      changed: {
+        title: 'You are now on the {{plan}} plan',
+        body: 'See its limits and your usage.',
+      },
+      over_limit: {
+        title: 'Over the limits of the {{plan}} plan',
+        body: 'Choose what to keep before {{deadline, datetime}}.',
+      },
+      over_limit_reminder: {
+        title: 'Little time left to choose what to keep',
+        body: 'After {{deadline, datetime}}, what is over the {{plan}} plan is locked.',
+      },
+      locked: {
+        title: 'Some items are now locked',
+        body: 'Over the {{plan}} plan. Nothing was deleted.',
+      },
     },
     credits: {
       low: { title: 'Credits running low', body: '{{used}} of {{limit}} used this month.' },

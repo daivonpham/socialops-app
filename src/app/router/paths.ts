@@ -1,6 +1,8 @@
 import { AUTH_ROUTES } from '@/features/auth/config/auth.routes'
 import { FACEBOOK_ROUTES } from '@/features/facebook/config/facebook.routes'
 import { TIKTOK_ROUTES } from '@/features/tiktok/config/tiktok.routes'
+import { PLANS_ROUTES } from '@/features/plans/config/plans.routes'
+import { WORKSPACES_ROUTES } from '@/features/workspaces/config/workspaces.routes'
 import { LEGAL_ROUTES } from '@/features/privacy/config/legal'
 
 /** Single source of route paths — never hard-code path strings elsewhere. */
@@ -25,7 +27,10 @@ export const ROUTES = {
   /** Google consent for Sheets exports returns here (in a popup) via the API. */
   GOOGLE_SHEETS_CALLBACK: '/auth/google-sheets/callback',
   CHANGE_PASSWORD: AUTH_ROUTES.CHANGE_PASSWORD,
-  PROFILE: '/profile',
+  /** Everything about the person and what they pay for, outside any Workspace. */
+  ACCOUNT: '/account',
+  PROFILE: '/account/profile',
+  WORKSPACES: WORKSPACES_ROUTES.LIST,
   ALL_PLATFORMS: '/all-platforms',
   PLATFORM: '/platforms/:platform',
   PLATFORM_OVERVIEW: '/platforms/:platform/overview',
@@ -40,5 +45,9 @@ export const ROUTES = {
   REPORTS_NEW: '/reports/new',
   REPORTS_DETAIL: '/reports/:reportId',
   MEMBERS: '/members',
-  SETTINGS: '/settings',
+  PLAN: PLANS_ROUTES.PLAN,
+  INVOICES: PLANS_ROUTES.INVOICES,
+  /** Where these screens were before; emails already sent still link to `/plan`. */
+  OLD_PROFILE: '/profile',
+  OLD_PLAN: '/plan',
 } as const

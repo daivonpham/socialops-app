@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { useActiveBrand, useActiveWorkspace } from '@/shared/scope'
 import { getBrands } from '@/features/brands'
 import { Button, Dropdown, IconCaretUpDown, IconPlus, IconSettingsOutline, Spin } from '@/shared/ui'
 import { useWorkspaces } from '../api'
 import { CreateWorkspaceModal } from './CreateWorkspaceModal'
-import { ManageWorkspacesModal } from './ManageWorkspacesModal'
+import { WORKSPACES_ROUTES } from '../config/workspaces.routes'
 
 export function WorkspaceSwitcher() {
   const { t } = useTranslation('workspaces')
@@ -13,7 +14,7 @@ export function WorkspaceSwitcher() {
   const { selectBrand } = useActiveBrand()
   const { data: workspaces, isPending } = useWorkspaces()
   const [createOpen, setCreateOpen] = useState(false)
-  const [manageOpen, setManageOpen] = useState(false)
+  const navigate = useNavigate()
 
   if (isPending) return <Spin size="sm" />
 
@@ -49,7 +50,7 @@ export function WorkspaceSwitcher() {
           trailingAction: {
             label: t('switcher.manage'),
             icon: <IconSettingsOutline />,
-            onClick: () => setManageOpen(true),
+            onClick: () => navigate(WORKSPACES_ROUTES.LIST),
           },
         }}
       >
@@ -68,7 +69,6 @@ export function WorkspaceSwitcher() {
         </Button>
       </Dropdown>
       <CreateWorkspaceModal open={createOpen} onClose={() => setCreateOpen(false)} />
-      <ManageWorkspacesModal open={manageOpen} onClose={() => setManageOpen(false)} />
     </>
   )
 }

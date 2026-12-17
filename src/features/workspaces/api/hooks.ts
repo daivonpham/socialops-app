@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRefreshPlan } from '@/features/plans'
 import {
   createWorkspace,
   deleteWorkspace,
@@ -51,7 +52,8 @@ export function useUpdateWorkspace() {
 }
 
 export function useDeleteWorkspace() {
-  return useMutation({ mutationFn: deleteWorkspace })
+  const refreshPlan = useRefreshPlan()
+  return useMutation({ mutationFn: deleteWorkspace, onSuccess: () => void refreshPlan() })
 }
 
 export function useWorkspaceMembers(workspaceId: string | null, page: number) {
@@ -80,11 +82,13 @@ export function useUpdateMemberAiCredits() {
 }
 
 export function useUpdateWorkspaceMember() {
-  return useMutation({ mutationFn: updateWorkspaceMember })
+  const refreshPlan = useRefreshPlan()
+  return useMutation({ mutationFn: updateWorkspaceMember, onSuccess: () => void refreshPlan() })
 }
 
 export function useDeleteWorkspaceMember() {
-  return useMutation({ mutationFn: deleteWorkspaceMember })
+  const refreshPlan = useRefreshPlan()
+  return useMutation({ mutationFn: deleteWorkspaceMember, onSuccess: () => void refreshPlan() })
 }
 
 export function useLeaveWorkspace() {
@@ -104,7 +108,8 @@ export function useRevokeWorkspaceMemberBrand() {
 }
 
 export function useInviteWorkspaceMember() {
-  return useMutation({ mutationFn: inviteWorkspaceMember })
+  const refreshPlan = useRefreshPlan()
+  return useMutation({ mutationFn: inviteWorkspaceMember, onSuccess: () => void refreshPlan() })
 }
 
 export function useMemberAccessOptions(workspaceId: string | null, enabled = true) {

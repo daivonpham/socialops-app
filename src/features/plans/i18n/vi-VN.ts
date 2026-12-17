@@ -1,0 +1,87 @@
+import type { TranslationShape } from '@/shared/i18n'
+import type { plansEnUS } from './en-US'
+
+export const plansViVN = {
+  planName: 'Gói {{name}}',
+  retry: 'Thử lại',
+  loadError: 'Không tải được thông tin gói.',
+  items: {
+    workspaces: 'Workspace',
+    brands: 'Thương hiệu',
+    channels: 'Kênh',
+    members: 'Thành viên',
+    credits: 'Credits mỗi tháng',
+    reportExport: 'Xuất báo cáo',
+  },
+  invoices: {
+    title: 'Hoá đơn',
+    description: 'Hoá đơn của các gói bạn đã thanh toán.',
+    empty: 'Chưa có hoá đơn',
+    emptyDescription: 'Hoá đơn sẽ hiện ở đây sau khi bạn thanh toán một gói.',
+  },
+  page: {
+    title: 'Gói của tôi',
+    description: 'Xem gói đang dùng và mức sử dụng của bạn.',
+    current: 'Đang dùng',
+    perMonth: '/ tháng',
+    creditsReset: 'Credits được cấp lại ngày {{date}}. Phần chưa dùng không cộng dồn.',
+    unlimited: 'Không giới hạn',
+    used: 'Đã dùng {{used}} trên {{limit}}',
+    noAi: 'Không có',
+    compareTitle: 'Các gói',
+    compareError: 'Không tải được danh sách gói.',
+    included: 'Có',
+    notIncluded: 'Không có',
+    upgrade: 'Nâng gói',
+    change: 'Đổi sang gói này',
+    contactHint: 'Mở trang liên hệ, chúng tôi sẽ đổi gói giúp bạn.',
+  },
+  limit: {
+    title: {
+      workspaces: 'Gói đã đủ số Workspace',
+      brands: 'Gói đã đủ số thương hiệu',
+      channels: 'Gói đã đủ số kênh',
+      members: 'Gói đã đủ số thành viên',
+      reportExport: 'Gói này chưa có xuất báo cáo',
+    },
+    used: 'Gói {{plan}} cho phép {{limit}}, bạn đang dùng {{used}}.',
+    notIncluded: 'Gói {{plan}} chỉ xem và lưu báo cáo, chưa xuất được ra tệp.',
+    more: 'Gói {{plan}} cho phép {{limit}}.',
+    moreUnlimited: 'Gói {{plan}} không giới hạn.',
+    moreIncluded: 'Gói {{plan}} có xuất báo cáo.',
+    askOwner: 'Hãy nhờ chủ sở hữu Workspace nâng gói.',
+    see: 'Xem các gói',
+    close: 'Đóng',
+  },
+  line: {
+    used: '{{item}} trong gói: {{used}}/{{limit}}',
+    see: 'Xem các gói',
+  },
+  keep: {
+    title: 'Chọn mục giữ lại',
+    description:
+      'Bạn có đến {{date}} để chọn. Sau đó, mục không được chọn sẽ tạm khoá: vẫn xem được nhưng không đăng bài hay cập nhật số liệu. Không có gì bị xoá.',
+    fill: 'Nếu gói còn chỗ, mục được tạo trước sẽ tự giữ thêm.',
+    over: 'Hãy bỏ chọn bớt cho vừa gói.',
+    save: 'Lưu lựa chọn',
+    saved: 'Đã lưu lựa chọn.',
+    error: 'Không lưu được lựa chọn.',
+    loadError: 'Không tải được danh sách Workspace.',
+    lockedTitle: 'Có mục đang tạm khoá',
+    lockedDescription:
+      'Bạn đang dùng nhiều hơn gói {{plan}} cho phép. Không có gì bị xoá. Nâng gói hoặc xoá bớt mục không cần, phần còn lại sẽ tự mở.',
+    locked: 'Tạm khoá',
+    empty: 'Chưa có thương hiệu',
+  },
+  notice: {
+    grace: 'Bạn đang dùng nhiều hơn gói {{plan}} cho phép. Hãy chọn mục giữ lại trước {{date}}.',
+    choose: 'Chọn mục giữ lại',
+    locked: 'Một số mục đang tạm khoá vì vượt gói {{plan}}.',
+    see: 'Xem gói của tôi',
+    workspaceLocked: 'Workspace này đang tạm khoá vì vượt gói. Hãy nhờ chủ sở hữu nâng gói.',
+    brandLocked:
+      'Thương hiệu này đang tạm khoá vì Workspace vượt gói. Hãy nhờ chủ sở hữu nâng gói.',
+  },
+  locked: 'Tạm khoá',
+  lockedHint: 'Vượt gói nên chưa đăng bài hay cập nhật số liệu được cho tới khi nâng gói.',
+} as const satisfies TranslationShape<typeof plansEnUS>

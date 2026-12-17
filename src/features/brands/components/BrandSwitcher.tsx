@@ -6,11 +6,13 @@ import {
   Button,
   Dropdown,
   IconCaretUpDown,
+  IconLock,
   IconPlus,
   IconSettingsOutline,
   Spin,
 } from '@/shared/ui'
 import { useBrands } from '../api'
+import { useWorkspacePlan } from '@/features/plans'
 import { useWorkspaces } from '@/features/workspaces'
 import { CreateBrandModal } from './CreateBrandModal'
 import { ManageBrandsModal } from './ManageBrandsModal'
@@ -21,6 +23,7 @@ export function BrandSwitcher() {
   const { brandId, selectBrand } = useActiveBrand()
   const { data: brands, isPending } = useBrands(workspaceId)
   const { data: workspaces } = useWorkspaces()
+  const lockedBrandIds = useWorkspacePlan(workspaceId).data?.lockedBrandIds ?? []
   const [createOpen, setCreateOpen] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
 
@@ -44,7 +47,14 @@ export function BrandSwitcher() {
         searchPlaceholder={t('switcher.searchPlaceholder')}
         items={(brands ?? []).map((brand) => ({
           key: brand.id,
-          label: brand.name,
+          label: lockedBrandIds.includes(brand.id) ? (
+            <span className="inline-flex items-center gap-2">
+              {brand.name}
+              <IconLock aria-label={t('switcher.locked')} className="text-warning-700" />
+            </span>
+          ) : (
+            brand.name
+          ),
           searchText: brand.name,
           icon: (
             <Avatar

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Button, Form, Input, Modal, useToast } from '@/shared/ui'
 import { useActiveWorkspace } from '@/shared/scope'
 import { WORKSPACE_QUERY_KEYS, type WorkspaceDto, useCreateWorkspace } from '../api'
+import { PlanLimitModal, usePlanFull, useRefreshPlan } from '@/features/plans'
 import { useApiErrorMessage } from '@/shared/hooks'
 
 type Values = { name: string }
@@ -15,6 +16,8 @@ export function CreateWorkspaceModal({ open, onClose }: { open: boolean; onClose
   const toast = useToast()
   const { setWorkspace } = useActiveWorkspace()
   const createWorkspace = useCreateWorkspace()
+  const planFull = usePlanFull('workspaces')
+  const refreshPlan = useRefreshPlan()
 
   const close = () => {
     if (createWorkspace.isPending) return
@@ -36,7 +39,12 @@ export function CreateWorkspaceModal({ open, onClose }: { open: boolean; onClose
     toast.success({ title: t('toast.createSuccess') })
     form.resetFields()
     onClose()
+    void refreshPlan()
   }
+
+  // A pending create keeps its form, even if it takes the last place.
+  if (planFull && !createWorkspace.isPending)
+    return <PlanLimitModal need="workspaces" open={open} onClose={close} />
 
   return (
     <Modal open={open} title={t('createModal.title')} width={440} onClose={close} footer={null}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { PlanLimitModal, usePlanFull } from '@/features/plans'
 import { SOCIAL_ACCOUNT_QUERY_KEYS } from '@/features/social-accounts'
 import { CodedError, parseErrorCode } from '@/shared/api/errors'
 import { useApiErrorMessage, useUrlFilters } from '@/shared/hooks'
@@ -52,6 +53,8 @@ export default function TikTokPage() {
   const { brandId } = useActiveBrand()
   const integration = useTikTokIntegration(brandId)
   const connect = useConnectTikTok()
+  const channelsFull = usePlanFull('channels')
+  const [planLimitOpen, setPlanLimitOpen] = useState(false)
   const { granted } = usePermissions()
   const [filters, setFilters] = useUrlFilters(DEFAULT_FILTERS)
   const [isManagerOpen, setIsManagerOpen] = useState(false)
@@ -100,6 +103,12 @@ export default function TikTokPage() {
       onError: (error) => toast.error({ title: errorMessage(error, t('oauth.startError')) }),
     })
 
+  // Adding needs room in the plan; reconnecting what is already here does not.
+  const addAccount = () => (channelsFull ? setPlanLimitOpen(true) : startConnect())
+  const planLimit = (
+    <PlanLimitModal need="channels" open={planLimitOpen} onClose={() => setPlanLimitOpen(false)} />
+  )
+
   if (!brandId)
     return (
       <div className="py-16">
@@ -122,11 +131,14 @@ export default function TikTokPage() {
     )
   if (!integration.data || integration.data.state === 'disconnected')
     return (
-      <TikTokDisconnected
-        canConnect={canManage}
-        isConnecting={connect.isPending}
-        onConnect={startConnect}
-      />
+      <>
+        <TikTokDisconnected
+          canConnect={canManage}
+          isConnecting={connect.isPending}
+          onConnect={addAccount}
+        />
+        {planLimit}
+      </>
     )
 
   const data = integration.data
@@ -174,7 +186,7 @@ export default function TikTokPage() {
             ariaLabel={t('connection.accountSwitcherLabel')}
             addLabel={canManage ? t('connection.addAccount') : undefined}
             onChange={(next) => setFilters({ accountId: next })}
-            onAdd={startConnect}
+            onAdd={addAccount}
           />
           <span className="relative inline-flex">
             <Button
@@ -239,10 +251,12 @@ export default function TikTokPage() {
         integration={data}
         isOpen={isManagerOpen}
         onClose={() => setIsManagerOpen(false)}
-        onAddAccount={startConnect}
+        onAddAccount={addAccount}
+        onReconnect={startConnect}
         isAddingAccount={connect.isPending}
         canManage={canManage}
       />
+      {planLimit}
     </div>
   )
 }

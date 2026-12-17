@@ -11,11 +11,16 @@ export const appViVN = {
     planning: 'Lập kế hoạch',
     reports: 'Báo cáo',
     members: 'Thành viên',
-    settings: 'Cài đặt',
+    profile: 'Hồ sơ',
+    workspaces: 'Workspace',
+    plan: 'Gói hiện tại',
+    invoices: 'Hoá đơn',
   },
   sections: {
     summary: 'Tổng quan',
     platforms: 'Nền tảng',
+    account: 'Tài khoản',
+    billing: 'Thanh toán',
   },
   placeholder: {
     comingSoon: 'Sắp ra mắt',
@@ -84,6 +89,10 @@ export const appViVN = {
       title: 'Tài khoản',
       description: 'Hồ sơ, mật khẩu, ngôn ngữ và nút xem lại hướng dẫn này.',
     },
+    area: {
+      title: 'Tài khoản của bạn',
+      description: 'Hồ sơ, Workspace, gói và hoá đơn đều nằm trong này.',
+    },
     summary: {
       title: 'Tất cả nền tảng',
       description: 'Số liệu gộp của mọi kênh để so sánh nhanh.',
@@ -99,7 +108,6 @@ export const appViVN = {
       points: {
         reports: 'Báo cáo: xem và xuất số liệu',
         members: 'Thành viên: mời và phân quyền',
-        settings: 'Cài đặt: thiết lập workspace',
       },
     },
     collapse: {
@@ -118,7 +126,9 @@ export const appViVN = {
   },
   account: {
     menu: 'Menu tài khoản',
+    back: 'Về ứng dụng',
     profile: 'Trang cá nhân',
+    plan: 'Gói của tôi',
     changePassword: 'Đổi mật khẩu',
     languageOption: 'Ngôn ngữ: {{language}}',
     signOut: 'Đăng xuất',

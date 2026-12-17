@@ -8,11 +8,16 @@ export const appEnUS = {
     planning: 'Planning',
     reports: 'Reports',
     members: 'Members',
-    settings: 'Settings',
+    profile: 'Profile',
+    workspaces: 'Workspaces',
+    plan: 'Current plan',
+    invoices: 'Invoices',
   },
   sections: {
     summary: 'Overview',
     platforms: 'Platforms',
+    account: 'Account',
+    billing: 'Billing',
   },
   placeholder: {
     comingSoon: 'Coming soon',
@@ -81,6 +86,10 @@ export const appEnUS = {
       title: 'Account',
       description: 'Profile, password, language and a way back to this tour.',
     },
+    area: {
+      title: 'Your account',
+      description: 'Your profile, workspaces, plan and invoices are all in here.',
+    },
     summary: {
       title: 'All platforms',
       description: 'Numbers from every channel together, for a quick comparison.',
@@ -96,7 +105,6 @@ export const appEnUS = {
       points: {
         reports: 'Reports: view and export numbers',
         members: 'Members: invite people and set roles',
-        settings: 'Settings: set up the workspace',
       },
     },
     collapse: {
@@ -115,7 +123,9 @@ export const appEnUS = {
   },
   account: {
     menu: 'Account menu',
+    back: 'Back to the app',
     profile: 'Personal profile',
+    plan: 'My plan',
     changePassword: 'Change password',
     languageOption: 'Language: {{language}}',
     signOut: 'Sign out',

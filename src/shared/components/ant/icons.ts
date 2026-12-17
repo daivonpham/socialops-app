@@ -101,6 +101,7 @@ export {
 } from 'react-icons/fi'
 export { FiUploadCloud as IconUploadCloud } from 'react-icons/fi'
 export { FcGoogle as IconGoogle } from 'react-icons/fc'
+export { HiArrowSmallLeft as IconArrowLeftSmall } from 'react-icons/hi2'
 export { HiCheck as IconCheckSolid } from 'react-icons/hi'
 export {
   LuMessageSquare as IconChat,
@@ -117,6 +118,9 @@ export {
   LuFileText as IconNote,
   LuLayers as IconLayersLine,
   LuShieldCheck as IconShieldCheck,
+  LuCrown as IconPlan,
+  LuReceiptText as IconInvoice,
+  LuLock as IconLock,
 } from 'react-icons/lu'
 export {
   RxPlusCircled as IconPlusCircle,

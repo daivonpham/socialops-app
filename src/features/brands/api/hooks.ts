@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useRefreshPlan } from '@/features/plans'
 import {
   completeBrandOnboarding,
   createBrand,
@@ -42,7 +43,8 @@ export function useUpdateBrand() {
 }
 
 export function useDeleteBrand() {
-  return useMutation({ mutationFn: deleteBrand })
+  const refreshPlan = useRefreshPlan()
+  return useMutation({ mutationFn: deleteBrand, onSuccess: () => void refreshPlan() })
 }
 
 export function useUploadBrandAvatar() {
@@ -53,5 +55,7 @@ export function useUploadBrandAvatar() {
 }
 
 export function useCompleteBrandOnboarding() {
-  return useMutation({ mutationFn: completeBrandOnboarding })
+  // It ends with the first Brand made, or skipped.
+  const refreshPlan = useRefreshPlan()
+  return useMutation({ mutationFn: completeBrandOnboarding, onSuccess: () => void refreshPlan() })
 }

@@ -43,8 +43,9 @@ Chỉ đọc phần cần cho việc đang làm, không đọc toàn bộ source
 ## Bản đồ source
 
 - `src/app/`: shell, router (`router/paths.ts`, `routes.tsx`), providers, i18n gốc (`i18n/resources.ts` đăng ký namespace).
+- Hai khu: làm việc trong Workspace (`AdminLayout`) và tài khoản (`AccountLayout`, `/account/*`: hồ sơ, Workspace, gói, hoá đơn). Màn cài đặt mới đặt ở khu tài khoản: thêm route vào `accountChildren` trong `routes.tsx`, thanh bên tự có mục.
 - `src/features/<tên>/`: `api/` (`service.ts`, `hooks.ts`, `types.ts`), `components/`, `pages/`, `i18n/{vi-VN,en-US}.ts`, `index.ts`.
-  - Features: `auth`, `brands`, `workspaces`, `overview`, `facebook`, `tiktok`, `social-accounts`, `planning`, `reports`, `google`, `profile`, `privacy`, `ai-content` (nút "Tạo bằng AI" cạnh nút tạo bài ở Planning, hồ sơ AI của Brand), `notifications` (chuông ở header: lời mời đang chờ và thông báo mọi Workspace, cập nhật qua SSE).
+  - Features: `auth`, `brands`, `workspaces`, `overview`, `facebook`, `tiktok`, `social-accounts`, `planning`, `reports`, `google`, `profile`, `privacy`, `ai-content` (nút "Tạo bằng AI" cạnh nút tạo bài ở Planning, hồ sơ AI của Brand), `notifications` (chuông ở header: lời mời đang chờ và thông báo mọi Workspace, cập nhật qua SSE), `plans` (trang `/account/plan`, hộp thoại khi gói hết chỗ; chỗ nào thêm thứ tính vào gói thì dùng `usePlanFull` và `useRefreshPlan`).
 - `src/shared/ui/`: primitives (`primitives/`), `DataTable`, `charts`, `AsyncState`… Mọi UI và icon import từ `@/shared/ui`.
 - `src/shared/`: `api` (http client, `errors.ts` đọc lỗi API), `auth`, `permissions`, `scope` (workspace/brand), `hooks`, `lib`, `styles/tokens.ts`.
 

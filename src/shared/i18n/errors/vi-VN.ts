@@ -82,6 +82,13 @@ export const errorsViVN = {
     // Workspaces and invitations
     WORKSPACE_ACCESS_DENIED: 'Bạn không có quyền truy cập workspace này.',
     WORKSPACE_SEAT_LIMIT_REACHED: 'Workspace đã đủ số thành viên gói cho phép.',
+    PLAN_WORKSPACE_LIMIT_REACHED: 'Gói của bạn đã đủ số Workspace. Hãy nâng gói để tạo thêm.',
+    PLAN_BRAND_LIMIT_REACHED: 'Gói đã đủ số thương hiệu. Chủ sở hữu cần nâng gói để tạo thêm.',
+    PLAN_CHANNEL_LIMIT_REACHED: 'Gói đã đủ số kênh. Chủ sở hữu cần nâng gói để kết nối thêm.',
+    PLAN_REPORT_EXPORT_NOT_INCLUDED: 'Gói hiện tại chưa có xuất báo cáo.',
+    PLAN_ITEM_LOCKED: 'Mục này đang tạm khoá vì vượt gói. Chủ sở hữu cần nâng gói để mở lại.',
+    PLAN_CHOICE_CLOSED: 'Đã hết thời gian chọn mục giữ lại.',
+    PLAN_CHOICE_INVALID: 'Lựa chọn chưa vừa gói. Hãy tải lại trang rồi chọn lại.',
     WORKSPACE_OWNER_REQUIRED: 'Chỉ chủ sở hữu workspace mới làm được việc này.',
     OWNER_ROLE_PROTECTED: 'Không thể đổi hoặc xóa vai trò chủ sở hữu.',
     OWNER_REQUIRED_FOR_FULL_ACCESS: 'Chỉ chủ sở hữu mới cấp hoặc đổi được Toàn bộ quyền.',
