@@ -46,7 +46,9 @@ export const ROUTES = {
   REPORTS_DETAIL: '/reports/:reportId',
   MEMBERS: '/members',
   PLAN: PLANS_ROUTES.PLAN,
+  CHECKOUT: PLANS_ROUTES.CHECKOUT,
   INVOICES: PLANS_ROUTES.INVOICES,
+  PAYMENT: PLANS_ROUTES.PAYMENT,
   /** Where these screens were before; emails already sent still link to `/plan`. */
   OLD_PROFILE: '/profile',
   OLD_PLAN: '/plan',

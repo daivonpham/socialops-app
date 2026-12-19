@@ -28,8 +28,8 @@ export const errorsEnUS = {
     AI_AGENT_NOT_CONFIGURED: 'AI is not set up yet.',
     AI_PROVIDER_UNAVAILABLE: 'The AI service is busy. Try again in a few minutes.',
     AI_PROVIDER_FAILED: 'The AI service could not complete this request.',
-    AI_QUOTA_EXCEEDED: 'This workspace has used its AI Credits for this month.',
-    AI_MEMBER_QUOTA_EXCEEDED: 'Your share of Credits for this month is used up.',
+    AI_QUOTA_EXCEEDED: 'This workspace has used its AI Credits for this period.',
+    AI_MEMBER_QUOTA_EXCEEDED: 'Your share of Credits for this period is used up.',
     AI_PLAN_DISABLED: 'Your current plan does not include AI.',
     AI_PLAN_SEATS_EXCEEDED:
       'This workspace has more members than its plan allows, so only the owner can use AI for now.',
@@ -95,6 +95,14 @@ export const errorsEnUS = {
     PLAN_REPORT_EXPORT_NOT_INCLUDED: 'The current plan does not include exporting reports.',
     PLAN_ITEM_LOCKED:
       'This is locked: it is over the plan. The Owner can upgrade to open it again.',
+    PAYMENT_CLOSED: 'Plans cannot be bought in the app yet. Contact SocialOps.',
+    PAYMENT_PLAN_UNAVAILABLE: 'This plan cannot be bought now.',
+    PAYMENT_PRICE_CHANGED: 'The amount has just changed. Check it before you pay.',
+    PAYMENT_ORDER_OPEN: 'Another order is being prepared. Try again in a few minutes.',
+    PAYMENT_ALREADY_RECEIVED:
+      'We already received money for the previous order. Do not pay again; check your plan.',
+    PAYMENT_PROVIDER_UNAVAILABLE:
+      'The payment provider is not answering. Try again in a few minutes.',
     PLAN_CHOICE_CLOSED: 'The time to choose what to keep is over.',
     PLAN_CHOICE_INVALID: 'This choice does not fit the plan. Reload the page and choose again.',
     WORKSPACE_OWNER_REQUIRED: 'Only the workspace owner can do this.',

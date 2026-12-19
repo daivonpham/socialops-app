@@ -1422,8 +1422,8 @@ describe('AiAssistant', () => {
   })
 
   it.each([
-    ['AI_QUOTA_EXCEEDED', 'Your AI assistant is out of energy this month'],
-    ['AI_MEMBER_QUOTA_EXCEEDED', 'You have used your Credits for this month'],
+    ['AI_QUOTA_EXCEEDED', 'Your AI assistant is out of energy'],
+    ['AI_MEMBER_QUOTA_EXCEEDED', 'You have used your Credits'],
   ])('shows the out-of-Credits card for %s, with when they renew', async (code, title) => {
     mockApi()
     server.use(

@@ -9,11 +9,11 @@ export const aiContentViVN = {
     empty: {
       renews: 'Làm mới {{date}}',
       workspace: {
-        title: 'Trợ lý AI đã hết năng lượng tháng này',
+        title: 'Trợ lý AI đã hết năng lượng',
         description: 'Workspace đã dùng hết Credits. Trợ lý sẽ trở lại khi Credits được làm mới.',
       },
       member: {
-        title: 'Bạn đã dùng hết Credits của mình tháng này',
+        title: 'Bạn đã dùng hết Credits của mình',
         description:
           'Workspace vẫn còn Credits nhưng phần của bạn đã hết. Hãy nhờ chủ Workspace cấp thêm, hoặc đợi đến kỳ làm mới.',
       },

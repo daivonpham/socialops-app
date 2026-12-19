@@ -50,6 +50,8 @@ export function useOpenNotification() {
       navigate(ROUTES.MEMBERS)
     } else if (target.kind === 'plan') {
       navigate(ROUTES.PLAN)
+    } else if (target.kind === 'payment') {
+      navigate(generatePath(ROUTES.PAYMENT, { orderId: target.orderId }))
     }
   }
 }

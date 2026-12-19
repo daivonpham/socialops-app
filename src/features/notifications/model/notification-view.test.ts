@@ -19,6 +19,20 @@ const notification = (
 })
 
 describe('notificationView', () => {
+  it('shows a type this copy of the app does not know as a plain row instead of breaking', () => {
+    const view = notificationView(
+      notification('plan.someday' as AppNotification['type'], { workspaceName: 'Acme' }),
+    )
+    expect(view).toMatchObject({
+      tone: 'other',
+      key: 'other',
+      target: { kind: 'none' },
+      action: null,
+    })
+    expect(view.params.workspace).toBe('Acme')
+    expect(i18n.t('types.other.title', { ns: 'notifications', lng: 'vi-VN' })).toBe('Thông báo mới')
+  })
+
   it('leads to the plan and gives its deadline as a time the translation can write', () => {
     const view = notificationView(
       notification('plan.over_limit', { planName: 'Pro', deadline: '2026-12-24T03:00:00.000Z' }),

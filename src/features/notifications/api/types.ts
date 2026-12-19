@@ -18,6 +18,11 @@ export type NotificationType =
   | 'plan.over_limit'
   | 'plan.over_limit_reminder'
   | 'plan.locked'
+  | 'plan.expiring'
+  | 'plan.expired'
+  | 'payment.applied'
+  | 'payment.review'
+  | 'payment.refunded'
 
 /**
  * One notification. `data` holds what its text needs, captured when it happened; what it holds

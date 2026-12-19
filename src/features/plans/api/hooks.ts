@@ -1,12 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useActiveWorkspace } from '@/shared/scope'
 import {
+  cancelPayment,
+  createPayment,
   getMyPlan,
   getMyPlanItems,
+  getPayment,
+  getPaymentOffers,
+  getPayments,
   getPlanOptions,
   getWorkspacePlan,
   keepPlanItems,
 } from './service'
+import type { PaymentOrder } from './types'
+
+export { getInvoiceUrl } from './service'
 
 export const PLAN_QUERY_KEYS = {
   /** Invalidate this after anything that counts towards a plan is added or removed. */
@@ -60,4 +68,63 @@ export function useKeepPlanItems() {
 export function useRefreshPlan() {
   const client = useQueryClient()
   return () => client.invalidateQueries({ queryKey: PLAN_QUERY_KEYS.all() })
+}
+
+const PAYMENT_QUERY_KEYS = {
+  all: ['payments'] as const,
+  offers: ['payments', 'offers'] as const,
+  list: ['payments', 'list'] as const,
+  detail: (id: string) => ['payments', 'detail', id] as const,
+}
+
+/** Someone with the code open waits for the app to notice; late money is worth a slower look. */
+const POLL_MS: Partial<Record<PaymentOrder['state'], number>> = {
+  waiting: 4_000,
+  checking: 4_000,
+  expired: 20_000,
+}
+
+export function usePaymentOffers() {
+  return useQuery({ queryKey: PAYMENT_QUERY_KEYS.offers, queryFn: getPaymentOffers })
+}
+
+export function usePayments() {
+  return useQuery({ queryKey: PAYMENT_QUERY_KEYS.list, queryFn: getPayments })
+}
+
+export function usePayment(id: string) {
+  return useQuery({
+    queryKey: PAYMENT_QUERY_KEYS.detail(id),
+    queryFn: () => getPayment(id),
+    refetchInterval: ({ state }) => (state.data && POLL_MS[state.data.state]) ?? false,
+    refetchOnWindowFocus: true,
+  })
+}
+
+export function useCreatePayment() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: createPayment,
+    onSuccess: (order) => client.setQueryData(PAYMENT_QUERY_KEYS.detail(order.id), order),
+    // A refused order means what was shown no longer holds.
+    onSettled: () => client.invalidateQueries({ queryKey: PAYMENT_QUERY_KEYS.offers }),
+  })
+}
+
+export function useCancelPayment() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: cancelPayment,
+    onSettled: () => client.invalidateQueries({ queryKey: PAYMENT_QUERY_KEYS.all }),
+  })
+}
+
+/** Once an order moved on: what plans cost now, and the history. */
+export function useRefreshPayments() {
+  const client = useQueryClient()
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: PAYMENT_QUERY_KEYS.offers }),
+      client.invalidateQueries({ queryKey: PAYMENT_QUERY_KEYS.list }),
+    ])
 }

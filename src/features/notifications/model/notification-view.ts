@@ -14,15 +14,19 @@ export type NotificationTarget =
   | { kind: 'channels'; platform: NotificationPlatform }
   | { kind: 'members' }
   | { kind: 'plan' }
+  | { kind: 'payment'; orderId: string }
   | { kind: 'none' }
 
 /** The one button a notification offers while it still waits on the person. */
 export type NotificationAction =
-  | { kind: 'open'; labelKey: 'actions.review' | 'actions.openPost' | 'actions.choose' }
+  | {
+      kind: 'open'
+      labelKey: 'actions.review' | 'actions.openPost' | 'actions.choose' | 'actions.renew'
+    }
   | { kind: 'reconnect'; platform: NotificationPlatform; accountIds: string[] }
 
 export type NotificationTone =
-  'approval' | 'channel' | 'member' | 'ai' | 'credits' | 'publish' | 'plan'
+  'approval' | 'channel' | 'member' | 'ai' | 'credits' | 'publish' | 'plan' | 'other'
 
 /** How a notification reads: `types.<key>.title` and `types.<key>.body` in this namespace. */
 export type NotificationView = {
@@ -45,6 +49,9 @@ const number = (data: Record<string, unknown>, key: string): number => {
   const value = data[key]
   return typeof value === 'number' ? value : 0
 }
+
+/** Payments are always in đồng. */
+const VND = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 const platformOf = (value: string): NotificationPlatform =>
   value === 'tiktok' ? 'tiktok' : 'facebook'
@@ -184,6 +191,46 @@ export function notificationView(notification: AppNotification): NotificationVie
         platform: null,
         target: { kind: 'plan' },
         action: needsAction ? { kind: 'open', labelKey: 'actions.choose' } : null,
+      }
+    case 'plan.expiring':
+    case 'plan.expired':
+      return {
+        tone: 'plan',
+        key: type,
+        params: {
+          plan: text(data, 'planName'),
+          next: text(data, 'nextPlanName'),
+          until: new Date(text(data, 'paidUntil') || 0).getTime(),
+        },
+        platform: null,
+        target: { kind: 'plan' },
+        action: needsAction ? { kind: 'open', labelKey: 'actions.renew' } : null,
+      }
+    case 'payment.applied':
+    case 'payment.review':
+    case 'payment.refunded':
+      return {
+        tone: 'plan',
+        key: type,
+        params: {
+          plan: text(data, 'planName'),
+          code: text(data, 'code'),
+          amount: VND.format(number(data, 'amount')),
+          until: new Date(text(data, 'paidUntil') || 0).getTime(),
+        },
+        platform: null,
+        target: { kind: 'payment', orderId: text(data, 'orderId') },
+        action: null,
+      }
+    // A type newer than this copy of the app, sent before the page was reloaded.
+    default:
+      return {
+        tone: 'other',
+        key: 'other',
+        params: common,
+        platform: null,
+        target: { kind: 'none' },
+        action: null,
       }
   }
 }

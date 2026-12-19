@@ -49,7 +49,6 @@ export function TopBar({
   onStartTour?: () => void
 }) {
   const { t } = useTranslation('app')
-  const { user } = useAuth()
   const inWorkspace = area === 'workspace'
   const overviewMatch = useMatch(ROUTES.PLATFORM_OVERVIEW)
   const planningMatch = useMatch({ path: ROUTES.PLATFORM_PLANNING, end: false })
@@ -143,9 +142,8 @@ export function TopBar({
               </nav>
             </>
           ) : (
-            <p className="min-w-0 flex-1 truncate text-label-md text-text-primary">
-              {user?.displayName ?? user?.email}
-            </p>
+            // The account area names no one here: the avatar on the right is enough.
+            <div className="flex-1" />
           )}
           <span data-tour="notifications" className="flex">
             <NotificationBell />

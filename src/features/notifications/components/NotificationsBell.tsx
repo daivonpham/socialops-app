@@ -56,6 +56,7 @@ const TONE_ICON: Record<NotificationTone, ReactNode> = {
   ai: <IconSparkles />,
   credits: <IconWarning />,
   plan: <IconPlan />,
+  other: <IconNotification />,
 }
 
 const TONE_CLASS: Record<NotificationTone, string> = {
@@ -66,6 +67,7 @@ const TONE_CLASS: Record<NotificationTone, string> = {
   ai: 'bg-ai-50 text-ai-600',
   credits: 'bg-warning-50 text-warning-700',
   plan: 'bg-brand-50 text-brand-700',
+  other: 'bg-bg-surface-subtle text-text-tertiary',
 }
 
 const GROUPS = ['today', 'yesterday', 'earlier'] as const

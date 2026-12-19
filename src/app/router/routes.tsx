@@ -194,6 +194,18 @@ const accountChildren: RouteObject[] = [
     }),
   },
   {
+    path: ROUTES.CHECKOUT,
+    lazy: async () => ({
+      Component: (await import('@/features/plans/pages/CheckoutPage')).default,
+    }),
+  },
+  {
+    path: ROUTES.PAYMENT,
+    lazy: async () => ({
+      Component: (await import('@/features/plans/pages/PaymentPage')).default,
+    }),
+  },
+  {
     path: ROUTES.INVOICES,
     lazy: async () => ({
       Component: (await import('@/features/plans/pages/InvoicesPage')).default,

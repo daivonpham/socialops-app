@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { renderRoutes, scopeValue } from '@/test/render'
 import { server } from '@/test/server'
-import type { MyPlan, PlanOption, PlanWorkspaceItem, WorkspacePlan } from './api'
+import type { MyPlan, PaymentOffers, PlanOption, PlanWorkspaceItem, WorkspacePlan } from './api'
 import { PlanLimitModal } from './components/PlanLimitModal'
 import { PlanNotice } from './components/PlanNotice'
 import type { PlanNeed } from './model/plan'
@@ -70,11 +70,22 @@ function mockApi(mine: Partial<MyPlan> = {}, workspace: Partial<WorkspacePlan> =
         data: {
           plan: free,
           usage: { workspaces: 1, brands: 1, channels: 2, members: 1, credits: 12 },
+          paidUntil: null,
           creditsResetAt: '2026-12-31T17:00:00.000Z',
           state: 'ok',
           enforceAt: null,
           ...mine,
         } satisfies MyPlan,
+      }),
+    ),
+    http.get('*/api/payments/offers', () =>
+      HttpResponse.json({
+        data: {
+          open: false,
+          openOrderId: null,
+          renewFrom: null,
+          quotes: [],
+        } satisfies PaymentOffers,
       }),
     ),
     http.get('*/api/plans/mine/items', () => HttpResponse.json({ data: ITEMS })),
@@ -119,10 +130,15 @@ describe('PlanLimitModal', () => {
 })
 
 describe('PlanNotice', () => {
-  it('warns the Owner while there is time to choose, and stays away otherwise', async () => {
+  it('stays away while the Owner still has time to choose, and warns once something is locked', async () => {
     mockApi({ state: 'grace', enforceAt: '2026-12-24T03:00:00.000Z' })
+    const { unmount } = renderRoutes([{ path: '/', element: <PlanNotice /> }], { scope })
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(screen.queryByText(/Choose what to keep/)).not.toBeInTheDocument()
+    unmount()
+    mockApi({ state: 'locked' })
     renderRoutes([{ path: '/', element: <PlanNotice /> }], { scope })
-    expect(await screen.findByText(/Choose what to keep before 12\/24\/2026/)).toBeInTheDocument()
+    expect(await screen.findByText(/locked/)).toBeInTheDocument()
   })
 
   it('tells a member that the Brand is locked', async () => {

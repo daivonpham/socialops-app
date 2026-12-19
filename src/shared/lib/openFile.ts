@@ -77,6 +77,24 @@ export function openFile({
 }
 
 /**
+ * Saves a file made in this browser. On a phone it opens the share sheet, whose "Save image" puts a
+ * picture in the photo library, where banking apps look; a plain download would end up in Files.
+ */
+export async function saveLocalFile(file: File): Promise<void> {
+  if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] })
+      return
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+    }
+  }
+  const url = URL.createObjectURL(file)
+  download(url, file.name)
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/**
  * Saves a file under its name. A signed storage link is on another origin, where the browser
  * ignores `download`, so the bytes are fetched first (the bucket allows GET from the app); if that
  * fails, the file opens in a new tab, where it can still be saved.

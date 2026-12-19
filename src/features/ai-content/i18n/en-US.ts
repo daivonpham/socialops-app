@@ -6,11 +6,11 @@ export const aiContentEnUS = {
     empty: {
       renews: 'Renews {{date}}',
       workspace: {
-        title: 'Your AI assistant is out of energy this month',
+        title: 'Your AI assistant is out of energy',
         description: 'This workspace has used its Credits. The assistant returns when they renew.',
       },
       member: {
-        title: 'You have used your Credits for this month',
+        title: 'You have used your Credits',
         description:
           'The workspace still has Credits, but your share is used up. Ask the workspace owner for more, or wait until they renew.',
       },

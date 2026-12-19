@@ -16,6 +16,7 @@ export const notificationsEnUS = {
     review: 'Review',
     openPost: 'Open post',
     choose: 'Choose',
+    renew: 'Renew',
     reconnect: 'Reconnect',
     reconnected: 'Reconnected.',
     reconnectError: 'Could not reconnect. Try again from the account manager.',
@@ -28,6 +29,7 @@ export const notificationsEnUS = {
     viewer: 'Viewer',
   },
   types: {
+    other: { title: 'New notification', body: 'Reload the page to see the details.' },
     approval: {
       requested: { title: 'Post waiting for review', body: '{{actor}}: “{{caption}}”' },
       requested_untitled: {
@@ -109,12 +111,31 @@ export const notificationsEnUS = {
         title: 'Some items are now locked',
         body: 'Over the {{plan}} plan. Nothing was deleted.',
       },
+      expiring: {
+        title: 'Your {{plan}} plan ends soon',
+        body: 'It runs until {{until, datetime}}. Renewing adds on to it, so no day is lost.',
+      },
+      expired: {
+        title: 'Your {{plan}} plan has ended',
+        body: 'You are on the {{next}} plan. Nothing was deleted.',
+      },
+    },
+    payment: {
+      applied: {
+        title: 'Your {{plan}} plan is ready',
+        body: 'Payment received. It runs until {{until, datetime}}.',
+      },
+      review: {
+        title: 'We are checking your payment',
+        body: 'We received money for order {{code}}. Please do not pay again.',
+      },
+      refunded: { title: 'Refunded', body: 'Order {{code}}: we sent {{amount}} back.' },
     },
     credits: {
-      low: { title: 'Credits running low', body: '{{used}} of {{limit}} used this month.' },
+      low: { title: 'Credits running low', body: '{{used}} of {{limit}} used.' },
       out: {
         title: 'Out of Credits',
-        body: 'All {{limit}} used this month; new AI requests wait for next month.',
+        body: 'All {{limit}} used; new AI requests wait until they renew.',
       },
     },
   },

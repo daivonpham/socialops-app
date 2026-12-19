@@ -19,6 +19,7 @@ export const notificationsViVN = {
     review: 'Duyệt bài',
     openPost: 'Mở bài',
     choose: 'Chọn mục giữ lại',
+    renew: 'Gia hạn',
     reconnect: 'Kết nối lại',
     reconnected: 'Đã kết nối lại.',
     reconnectError: 'Không kết nối lại được. Hãy thử lại ở màn quản lý tài khoản.',
@@ -31,6 +32,7 @@ export const notificationsViVN = {
     viewer: 'Người xem',
   },
   types: {
+    other: { title: 'Thông báo mới', body: 'Tải lại trang để xem chi tiết.' },
     approval: {
       requested: { title: 'Bài chờ duyệt', body: '{{actor}}: “{{caption}}”' },
       requested_untitled: {
@@ -112,12 +114,31 @@ export const notificationsViVN = {
         title: 'Một số mục đã tạm khoá',
         body: 'Vượt gói {{plan}}. Không có gì bị xoá.',
       },
+      expiring: {
+        title: 'Gói {{plan}} sắp hết hạn',
+        body: 'Dùng tới {{until, datetime}}. Gia hạn sẽ nối tiếp, không mất ngày nào.',
+      },
+      expired: {
+        title: 'Gói {{plan}} đã hết hạn',
+        body: 'Bạn đang dùng gói {{next}}. Không có gì bị xoá.',
+      },
+    },
+    payment: {
+      applied: {
+        title: 'Gói {{plan}} đã sẵn sàng',
+        body: 'Đã nhận thanh toán. Dùng tới {{until, datetime}}.',
+      },
+      review: {
+        title: 'Đang kiểm tra thanh toán của bạn',
+        body: 'Đã nhận tiền cho đơn {{code}}. Vui lòng không chuyển lại.',
+      },
+      refunded: { title: 'Đã hoàn tiền', body: 'Đơn {{code}}: đã chuyển lại {{amount}}.' },
     },
     credits: {
-      low: { title: 'Sắp hết Credits', body: 'Đã dùng {{used}}/{{limit}} Credits tháng này.' },
+      low: { title: 'Sắp hết Credits', body: 'Đã dùng {{used}}/{{limit}} Credits.' },
       out: {
         title: 'Đã hết Credits',
-        body: 'Đã dùng hết {{limit}} Credits tháng này; yêu cầu AI mới phải chờ tháng sau.',
+        body: 'Đã dùng hết {{limit}} Credits; yêu cầu AI mới phải chờ lần cấp lại sau.',
       },
     },
   },
