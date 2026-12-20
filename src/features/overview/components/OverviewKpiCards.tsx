@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { AppLocale } from '@/shared/i18n'
 import { formatCompact, formatPercent, formatSigned } from '@/shared/lib/analyticsFormat'
 import {
-  ChangePill,
+  IconArrowDown,
   IconArrowUp,
   IconHeart,
   IconInfo,
@@ -81,22 +81,28 @@ function KpiCard({
 
   return (
     <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-border-subtle bg-bg-surface p-4 shadow-xs">
-      <header className="flex items-center gap-2">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-surface-subtle text-icon-sm text-text-secondary">
+      <div className="relative flex min-w-0 items-center gap-4">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-bg-surface-subtle text-icon-sm text-text-secondary shadow-xs">
           {icon}
         </span>
-        <h3 className="text-label-md text-text-secondary">{t(`kpis.${kpiKey}`)}</h3>
-        <Tooltip title={hint}>
-          <span className="inline-flex text-caption text-text-tertiary">
-            <IconInfo aria-label={hint} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="text-label-sm leading-snug text-text-tertiary">{t(`kpis.${kpiKey}`)}</h3>
+            <Tooltip title={hint}>
+              <span className="inline-flex text-caption text-text-tertiary">
+                <IconInfo aria-label={hint} />
+              </span>
+            </Tooltip>
+          </div>
+          <strong className="block truncate pr-16 text-heading-1 tabular-nums text-text-primary">
+            {format(kpi.value)}
+          </strong>
+        </div>
+        {compare ? (
+          <span className="absolute bottom-0 right-0">
+            <ChangeText change={kpi.change} locale={locale} />
           </span>
-        </Tooltip>
-      </header>
-      <div className="flex items-end justify-between gap-3">
-        <strong className="truncate text-heading-1 tabular-nums text-text-primary">
-          {format(kpi.value)}
-        </strong>
-        {compare ? <ChangePill change={kpi.change} locale={locale} /> : null}
+        ) : null}
       </div>
       {platforms.length > 1 ? (
         <div className="grid gap-2">
@@ -128,5 +134,21 @@ function KpiCard({
         </div>
       ) : null}
     </section>
+  )
+}
+
+/** The change against the previous period, as on a platform's statistics screen. */
+function ChangeText({ change, locale }: { change: number | null; locale: AppLocale }) {
+  if (change === null) return <span className="text-label-sm text-text-tertiary">—</span>
+  const positive = change >= 0
+  return (
+    <span
+      className={`flex items-center gap-1 text-label-sm ${positive ? 'text-success-700' : 'text-error-700'}`}
+    >
+      {positive ? <IconArrowUp aria-hidden /> : <IconArrowDown aria-hidden />}
+      <span className="tabular-nums">
+        {new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.abs(change))}%
+      </span>
+    </span>
   )
 }

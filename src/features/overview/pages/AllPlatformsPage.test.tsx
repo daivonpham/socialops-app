@@ -287,7 +287,7 @@ describe('AllPlatformsPage', () => {
     renderPage()
     const views = await kpiCard('Views')
     expect(within(views).getByText('20.0K')).toBeInTheDocument()
-    expect(within(views).getByText('↑ +42.5%')).toBeInTheDocument()
+    expect(within(views).getByText('42.5%')).toBeInTheDocument()
     expect(within(views).getByText('4,000')).toBeInTheDocument()
     expect(within(views).getByText('16.0K')).toBeInTheDocument()
     // A rate does not add up: each platform's own rate is shown.
