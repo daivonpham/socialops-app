@@ -8,7 +8,7 @@ import { PLAN_ITEMS, planLimit, planPrice } from '../model/plan'
 
 /** The plans on sale side by side, with the one in use marked. */
 export function PlanCompare({ current }: { current: PlanOption }) {
-  const { t } = useTranslation('plans')
+  const { t, i18n } = useTranslation('plans')
   const options = usePlanOptions()
   const offers = usePaymentOffers()
   if (options.isPending || offers.isPending)
@@ -25,11 +25,29 @@ export function PlanCompare({ current }: { current: PlanOption }) {
         onRetry={() => void options.refetch()}
       />
     )
+  const inUsd =
+    resolveLocale(i18n.language) !== 'vi-VN' && options.data.some((plan) => plan.priceUsd !== null)
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      {options.data.map((plan) => (
-        <PlanColumn key={plan.id} plan={plan} current={current} offers={offers.data} />
-      ))}
+    <div className="grid gap-3">
+      <div className="grid gap-4 md:grid-cols-3">
+        {options.data.map((plan) => (
+          <PlanColumn key={plan.id} plan={plan} current={current} offers={offers.data} />
+        ))}
+      </div>
+      {inUsd ? (
+        <p className="text-caption text-text-tertiary">
+          {t('page.usdNote')}{' '}
+          {/* ExchangeRate-API asks for this link wherever its rates are shown. */}
+          <a
+            href="https://www.exchangerate-api.com"
+            target="_blank"
+            rel="noopener"
+            className="underline underline-offset-2"
+          >
+            Rates By Exchange Rate API
+          </a>
+        </p>
+      ) : null}
     </div>
   )
 }

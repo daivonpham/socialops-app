@@ -46,6 +46,8 @@ export const plansEnUS = {
     upgrade: 'Upgrade',
     buy: 'Buy',
     renew: 'Renew',
+    usdNote:
+      'USD prices are converted from VND at the market rate and can move slightly. You pay in VND.',
     smaller: 'Available once your current plan ends',
     tooLittle: 'Under 2,000 ₫ left to pay, so it cannot be bought yet',
     paidUntil: 'Runs until {{date}}. You are never charged automatically.',

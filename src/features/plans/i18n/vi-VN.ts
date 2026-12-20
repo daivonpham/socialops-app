@@ -49,6 +49,8 @@ export const plansViVN = {
     upgrade: 'Nâng gói',
     buy: 'Mua gói',
     renew: 'Gia hạn',
+    usdNote:
+      'Giá USD quy đổi từ giá VND theo tỷ giá thị trường, có thể thay đổi nhẹ. Thanh toán bằng VND.',
     smaller: 'Mua được sau khi gói hiện tại hết hạn',
     tooLittle: 'Số tiền còn phải trả dưới 2.000 ₫ nên chưa nâng được',
     paidUntil: 'Dùng tới {{date}}. Không tự động trừ tiền.',
