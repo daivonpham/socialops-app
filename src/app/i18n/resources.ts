@@ -10,6 +10,7 @@ import { PRIVACY_I18N } from '@/features/privacy'
 import { REPORTS_I18N } from '@/features/reports'
 import { GOOGLE_I18N } from '@/features/google'
 import { AI_CONTENT_I18N } from '@/features/ai-content'
+import { AI_ADVISOR_I18N } from '@/features/ai-advisor'
 import { NOTIFICATIONS_I18N } from '@/features/notifications'
 import { PLANS_I18N } from '@/features/plans'
 import { commonEnUS, commonViVN, errorsEnUS, errorsViVN } from '@/shared/i18n'
@@ -32,6 +33,7 @@ export const defaultResources = {
   reports: REPORTS_I18N['en-US'],
   google: GOOGLE_I18N['en-US'],
   aiContent: AI_CONTENT_I18N['en-US'],
+  aiAdvisor: AI_ADVISOR_I18N['en-US'],
   notifications: NOTIFICATIONS_I18N['en-US'],
   plans: PLANS_I18N['en-US'],
 } as const
@@ -54,6 +56,7 @@ export const resources = {
     reports: REPORTS_I18N['vi-VN'],
     google: GOOGLE_I18N['vi-VN'],
     aiContent: AI_CONTENT_I18N['vi-VN'],
+    aiAdvisor: AI_ADVISOR_I18N['vi-VN'],
     notifications: NOTIFICATIONS_I18N['vi-VN'],
     plans: PLANS_I18N['vi-VN'],
   },

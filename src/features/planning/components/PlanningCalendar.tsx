@@ -54,7 +54,7 @@ import {
 import { PlanningCalendarEvent } from './PlanningCalendarEvent'
 import { PlanningCalendarStack } from './PlanningCalendarStack'
 import './planning-calendar.css'
-import { PHONE_QUERY, useApiErrorMessage, useMediaQuery } from '@/shared/hooks'
+import { useApiErrorMessage, useAppIsPhone } from '@/shared/hooks'
 import { hasPermission, usePermissions } from '@/shared/permissions'
 import { PLANNING_ACCESS } from '../config/planning-access'
 
@@ -125,7 +125,7 @@ export function PlanningCalendar({
   const fullCalendarView = calendarView === 'month' ? 'dayGridMonth' : 'timeGridWeek'
   // On a phone the month fits the width: each post is a status-coloured chip with its picture,
   // its details one tap away. The week keeps its width and scrolls sideways.
-  const phone = useMediaQuery(PHONE_QUERY)
+  const phone = useAppIsPhone()
   const compactMonth = phone && calendarView === 'month'
   const uses12HourClock = uses12HourTime(i18n.resolvedLanguage)
   const timeZone = getLocalTimeZone()

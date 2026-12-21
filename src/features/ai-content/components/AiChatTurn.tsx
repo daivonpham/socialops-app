@@ -47,7 +47,7 @@ import {
 import { AiGenerationProgress, AiWorking } from './AiGenerationProgress'
 import { turnDuration } from '../model/turnTime'
 import { PageCheckList } from './PageCheckList'
-import { isPastedFile, PastedCard, PastedTextModal } from './ComposerAttachments'
+import { isPastedFile, PastedHistoryCard } from './ComposerAttachments'
 import { PlatformMark } from './ComposerTargets'
 import {
   currentPlan,
@@ -333,41 +333,6 @@ function UserMessage({
         </>
       )}
     </div>
-  )
-}
-
-/** Text the customer pasted, as the card it was in the composer; it opens to read in a modal. */
-function PastedHistoryCard({ url, name }: { url: string; name: string }) {
-  const { t } = useTranslation('aiContent')
-  const [text, setText] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    let current = true
-    fetch(url)
-      .then((response) => {
-        if (!response.ok) throw new Error(String(response.status))
-        return response.text()
-      })
-      .then((body) => current && setText(body))
-      // The card still shows; the modal says the text could not be loaded.
-      .catch(() => current && setFailed(true))
-    return () => {
-      current = false
-    }
-  }, [url])
-  return (
-    <>
-      <button
-        type="button"
-        aria-label={t('attach.open', { name })}
-        onClick={() => setOpen(true)}
-        className="block rounded-lg text-start focus-visible:focus-ring"
-      >
-        <PastedCard text={text?.slice(0, 400) || t('attach.pasted')} />
-      </button>
-      {open ? <PastedTextModal text={text} failed={failed} onClose={() => setOpen(false)} /> : null}
-    </>
   )
 }
 

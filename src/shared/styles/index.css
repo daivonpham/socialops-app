@@ -14,6 +14,131 @@
 /* Tailwind 4 reads the JS config (which imports shared/styles/tokens.ts). */
 @config '../../../tailwind.config.ts';
 
+/* Screen sizes follow the room the app has. Usually that is the window; while a panel is docked
+   beside the app (the AI advisor), <html data-app-width="xs sm md…"> lists the sizes the room
+   left still reaches, so a page lays out for that room rather than the whole window. The values
+   are breakpoint in shared/styles/tokens.ts. max-* come widest first, as Tailwind orders them. */
+@custom-variant xs {
+  :where(html:not([data-app-width])) & {
+    @media (width >= 30rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width~='xs']) & {
+    @slot;
+  }
+}
+@custom-variant sm {
+  :where(html:not([data-app-width])) & {
+    @media (width >= 40rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width~='sm']) & {
+    @slot;
+  }
+}
+@custom-variant md {
+  :where(html:not([data-app-width])) & {
+    @media (width >= 48rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width~='md']) & {
+    @slot;
+  }
+}
+@custom-variant lg {
+  :where(html:not([data-app-width])) & {
+    @media (width >= 64rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width~='lg']) & {
+    @slot;
+  }
+}
+@custom-variant xl {
+  :where(html:not([data-app-width])) & {
+    @media (width >= 80rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width~='xl']) & {
+    @slot;
+  }
+}
+@custom-variant 2xl {
+  :where(html:not([data-app-width])) & {
+    @media (width >= 96rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width~='2xl']) & {
+    @slot;
+  }
+}
+@custom-variant max-2xl {
+  :where(html:not([data-app-width])) & {
+    @media (width < 96rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width]:not([data-app-width~='2xl'])) & {
+    @slot;
+  }
+}
+@custom-variant max-xl {
+  :where(html:not([data-app-width])) & {
+    @media (width < 80rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width]:not([data-app-width~='xl'])) & {
+    @slot;
+  }
+}
+@custom-variant max-lg {
+  :where(html:not([data-app-width])) & {
+    @media (width < 64rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width]:not([data-app-width~='lg'])) & {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  :where(html:not([data-app-width])) & {
+    @media (width < 48rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width]:not([data-app-width~='md'])) & {
+    @slot;
+  }
+}
+@custom-variant max-sm {
+  :where(html:not([data-app-width])) & {
+    @media (width < 40rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width]:not([data-app-width~='sm'])) & {
+    @slot;
+  }
+}
+@custom-variant max-xs {
+  :where(html:not([data-app-width])) & {
+    @media (width < 30rem) {
+      @slot;
+    }
+  }
+  :where(html[data-app-width]:not([data-app-width~='xs'])) & {
+    @slot;
+  }
+}
+
 @layer base {
   html {
     @apply bg-bg-page font-sans text-body-md text-text-primary antialiased;

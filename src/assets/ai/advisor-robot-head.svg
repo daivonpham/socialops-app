@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="808" height="696" viewBox="236 48 808 696" fill="none">
+  <title>Đầu robot tím với đôi mắt cười màu xanh ngọc</title>
+  <desc>Hình vector nền trong suốt, chỉ gồm đầu robot, hai tai và ăng-ten; dựng lại theo ảnh tham chiếu.</desc>
+  <defs>
+    <radialGradient id="ball" cx="0" cy="0" r="1" gradientTransform="translate(619 96) rotate(65) scale(110 107)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c46aff"/>
+      <stop offset=".32" stop-color="#a347fc"/>
+      <stop offset=".65" stop-color="#7d2cef"/>
+      <stop offset=".88" stop-color="#5915d9"/>
+      <stop offset="1" stop-color="#5b22db"/>
+    </radialGradient>
+    <linearGradient id="stem" x1="626" y1="204" x2="675" y2="207" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7540e9"/>
+      <stop offset=".45" stop-color="#8c4cf5"/>
+      <stop offset="1" stop-color="#5e20d6"/>
+    </linearGradient>
+    <linearGradient id="stemShade" x1="646" y1="187" x2="646" y2="228" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4e12ca" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#9559ff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="earLeft" cx="0" cy="0" r="1" gradientTransform="translate(280 471) rotate(18) scale(80 130)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f8f6ff"/>
+      <stop offset=".48" stop-color="#eeebfb"/>
+      <stop offset=".74" stop-color="#ded6f6"/>
+      <stop offset=".9" stop-color="#b59ae7"/>
+      <stop offset="1" stop-color="#9a76d7"/>
+    </radialGradient>
+    <radialGradient id="earRight" cx="0" cy="0" r="1" gradientTransform="translate(986 463) rotate(162) scale(77 141)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f6f4ff"/>
+      <stop offset=".48" stop-color="#efecfc"/>
+      <stop offset=".76" stop-color="#dfd7f6"/>
+      <stop offset=".91" stop-color="#baa1e7"/>
+      <stop offset="1" stop-color="#9270cd"/>
+    </radialGradient>
+    <radialGradient id="shell" cx="0" cy="0" r="1" gradientTransform="translate(580 355) rotate(77) scale(401 493)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".38" stop-color="#fbfaff"/>
+      <stop offset=".65" stop-color="#f3f0fd"/>
+      <stop offset=".84" stop-color="#e9e3f8"/>
+      <stop offset="1" stop-color="#ded4ef"/>
+    </radialGradient>
+    <linearGradient id="bezel" x1="640" y1="322" x2="640" y2="638" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c9bee6"/>
+      <stop offset=".25" stop-color="#dcd4f0"/>
+      <stop offset=".58" stop-color="#f4f0fd"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="587" y1="330" x2="688" y2="629" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2c2c53"/>
+      <stop offset=".45" stop-color="#202142"/>
+      <stop offset="1" stop-color="#111333"/>
+    </linearGradient>
+    <path id="head" d="M330 406C371 298 494 225 638 225C783 222 906 287 950 405C965 442 972 478 969 520C966 593 946 648 884 683C831 714 737 721 646 721C554 722 470 713 417 687C355 657 330 614 319 559C308 509 311 453 330 406Z"/>
+    <path id="visor" d="M380 486C380 394 489 330 638 330C783 327 897 386 904 477C912 569 852 624 690 629C561 635 450 615 407 564C389 543 380 516 380 486Z"/>
+  </defs>
+  <!-- Antenna and earpieces sit behind the single-piece head shell. -->
+  <g>
+    <path d="M630 185C632 198 627 212 625 228L672 228C669 212 665 199 667 185Z" fill="url(#stem)" stroke="#a77aed" stroke-opacity=".6" stroke-width="3"/>
+    <path d="M630 185C632 198 627 212 625 228L672 228C669 212 665 199 667 185Z" fill="url(#stemShade)"/>
+    <path d="M712 134C712 170 685 198 649 199C614 200 585 172 584 136C582 101 610 70 645 69C681 67 711 97 712 134Z" fill="url(#ball)" stroke="#b280ee" stroke-opacity=".72" stroke-width="3.2"/>
+    <path d="M335 407C290 405 258 442 257 493C254 548 280 596 330 603L358 590L360 423Z" fill="url(#earLeft)" stroke="#e3dcf4" stroke-opacity=".8" stroke-width="2"/>
+    <path d="M948 407C993 409 1021 447 1023 492C1027 541 1008 587 963 600L935 601L928 425Z" fill="url(#earRight)" stroke="#e7dff5" stroke-opacity=".8" stroke-width="2"/>
+    <use href="#head" fill="url(#shell)" stroke="#f6f2fe" stroke-opacity=".72" stroke-width="2"/>
+  </g>
+  <!-- Inset display rim, with a soft lavender upper edge and white lower lip. -->
+  <path d="M374 486C374 389 485 322 638 322C788 319 904 381 911 477C919 574 855 632 690 637C559 643 446 622 401 569C382 547 374 518 374 486Z" fill="url(#bezel)"/>
+  <use href="#visor" fill="url(#screen)" stroke="#626080" stroke-opacity=".36" stroke-width="2"/>
+  <!-- Cyan smile-shaped eyes are intentionally crisp, as in the reference. -->
+  <path d="M484 506C496 473 512 455 535 455C558 455 575 474 587 506M710 506C722 473 738 455 760 455C782 455 799 474 810 506" stroke="#00dce7" stroke-width="22.5" stroke-linecap="round"/>
+</svg>

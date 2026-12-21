@@ -13,7 +13,7 @@ import { useAuth } from '@/shared/auth'
 import { ClickWave, Tooltip } from '@/shared/ui'
 import { useAiAvailability, type AiPlatform, type AiSuggestionHandoff } from '../api'
 import launcherRobot from '@/assets/ai/assistant-launcher.svg'
-import { rememberOpenChat } from '../model/chatMemory'
+import { rememberDraft, rememberOpenChat } from '../model/chatMemory'
 import { AiCreateModal } from './AiCreateModal'
 
 /** What the chat opens with: the network and Page the screen is on, or a chat to show. */
@@ -21,6 +21,8 @@ export type AiAssistantOpen = {
   platform?: AiPlatform
   defaultPageId?: string
   chatId?: string | null
+  /** Starts a new chat with this request typed in, to send or change (the advisor's post ideas). */
+  message?: string
 }
 
 type AiAssistantContextValue = {
@@ -69,6 +71,10 @@ export function AiAssistantProvider({
     (options: AiAssistantOpen = {}) => {
       // The dialog opens on the chat it remembers, so a chat asked for becomes the remembered one.
       if (options.chatId && brandId) rememberOpenChat(user?.id, brandId, options.chatId)
+      if (options.message && brandId) {
+        rememberOpenChat(user?.id, brandId, null)
+        rememberDraft(user?.id, brandId, null, options.message)
+      }
       setOpened(options)
     },
     [brandId, user?.id],

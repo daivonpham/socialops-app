@@ -54,12 +54,16 @@ export const PASTE_AS_FILE_MIN_LINES = 15
 export const REQUEST_TEXT_MAX = 2000
 
 /** Whether pasted text becomes a card: long, many lines, or more than the box can still take. */
-export function pastesAsFile(text: string, alreadyTyped: number): boolean {
+export function pastesAsFile(
+  text: string,
+  alreadyTyped: number,
+  boxMax: number = REQUEST_TEXT_MAX,
+): boolean {
   if (!text.trim()) return false
   return (
     text.length >= PASTE_AS_FILE_MIN_CHARS ||
     text.split('\n').length >= PASTE_AS_FILE_MIN_LINES ||
-    alreadyTyped + text.length > REQUEST_TEXT_MAX
+    alreadyTyped + text.length > boxMax
   )
 }
 
@@ -72,9 +76,35 @@ function pastedFile(text: string): File {
   return new File([text], `pasted-${stamp}.txt`, { type: 'text/plain', lastModified: Date.now() })
 }
 
-const ACCEPT = [...Object.keys(MIME_BY_EXTENSION), ...OLD_OFFICE]
-  .map((extension) => `.${extension}`)
-  .join(',')
+/** What a composer takes, and where its files go. */
+export type AttachmentRules = {
+  max: number
+  /** The types it takes, by extension. */
+  types: Record<string, string>
+  fileMaxBytes: number
+  videoMaxBytes: number
+  upload: (
+    brandId: string,
+    file: File,
+    mimeType: string,
+    signal: AbortSignal,
+  ) => Promise<AiAttachment>
+  release: (brandId: string, attachmentId: string) => Promise<void>
+}
+
+/** The content AI's composer. */
+const CONTENT_RULES: AttachmentRules = {
+  max: ATTACHMENTS_MAX,
+  types: MIME_BY_EXTENSION,
+  fileMaxBytes: FILE_MAX_BYTES,
+  videoMaxBytes: VIDEO_MAX_BYTES,
+  upload: (brandId, file, mimeType, signal) =>
+    uploadAiAttachment(brandId, file, mimeType, { signal }),
+  release: releaseAiAttachment,
+}
+
+const acceptOf = (types: Record<string, string>) =>
+  [...Object.keys(types), ...OLD_OFFICE].map((extension) => `.${extension}`).join(',')
 
 export type Attachment = {
   id: string
@@ -128,7 +158,7 @@ const sameFile = (a: File, b: File): boolean =>
  * upload and lets the API delete it; closing the composer does the same for those not sent. Sent
  * files belong to the chat from then on, and go when it does.
  */
-export function useAttachments(brandId: string) {
+export function useAttachments(brandId: string, rules: AttachmentRules = CONTENT_RULES) {
   const { t } = useTranslation('aiContent')
   const toast = useToast()
   const errorMessage = useApiErrorMessage('aiContent')
@@ -144,9 +174,8 @@ export function useAttachments(brandId: string) {
     const controller = new AbortController()
     uploads.current.set(item.id, controller)
     patch(item.id, { status: 'uploading' })
-    uploadAiAttachment(brandId, item.file, item.mimeType, {
-      signal: controller.signal,
-    })
+    rules
+      .upload(brandId, item.file, item.mimeType, controller.signal)
       .then((uploaded) => patch(item.id, { status: 'ready', uploaded }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
@@ -160,7 +189,7 @@ export function useAttachments(brandId: string) {
 
   const discard = (item: Attachment) => {
     uploads.current.get(item.id)?.abort()
-    if (item.uploaded) void releaseAiAttachment(brandId, item.uploaded.id).catch(() => undefined)
+    if (item.uploaded) void rules.release(brandId, item.uploaded.id).catch(() => undefined)
     URL.revokeObjectURL(item.previewUrl)
   }
 
@@ -174,27 +203,27 @@ export function useAttachments(brandId: string) {
     // Files of requests still on their way do not count: the composer has its own.
     const current = itemsRef.current.filter((item) => !item.heldBy)
     const fresh = files.filter((file) => !current.some((item) => sameFile(item.file, file)))
-    const known = fresh.filter((file) => MIME_BY_EXTENSION[fileExtensionOf(file.name)])
+    const known = fresh.filter((file) => rules.types[fileExtensionOf(file.name)])
     const fitting = known.filter(
       (file) =>
         file.size <=
-        (MIME_BY_EXTENSION[fileExtensionOf(file.name)]!.startsWith('video/')
-          ? VIDEO_MAX_BYTES
-          : FILE_MAX_BYTES),
+        (rules.types[fileExtensionOf(file.name)]!.startsWith('video/')
+          ? rules.videoMaxBytes
+          : rules.fileMaxBytes),
     )
-    const room = Math.max(ATTACHMENTS_MAX - current.length, 0)
+    const room = Math.max(rules.max - current.length, 0)
     const taken = fitting.slice(0, room)
     const old = fresh.filter((file) => OLD_OFFICE.has(fileExtensionOf(file.name)))
     if (old.length) toast.warning({ title: t('attach.oldOffice') })
     if (known.length + old.length < fresh.length) toast.warning({ title: t('attach.unsupported') })
     if (fitting.length < known.length) toast.warning({ title: t('attach.tooLarge') })
     if (taken.length < fitting.length)
-      toast.warning({ title: t('attach.tooMany', { count: ATTACHMENTS_MAX }) })
+      toast.warning({ title: t('attach.tooMany', { count: rules.max }) })
     if (!taken.length) return
     const added: Attachment[] = taken.map((file) => ({
       id: crypto.randomUUID(),
       file,
-      mimeType: MIME_BY_EXTENSION[fileExtensionOf(file.name)]!,
+      mimeType: rules.types[fileExtensionOf(file.name)]!,
       previewUrl: URL.createObjectURL(file),
       status: 'uploading',
     }))
@@ -205,12 +234,12 @@ export function useAttachments(brandId: string) {
   /** Pasted text, as a text file that uploads like any other. */
   const addPasted = (text: string) => {
     const current = itemsRef.current
-    if (current.filter((item) => !item.heldBy).length >= ATTACHMENTS_MAX) {
-      toast.warning({ title: t('attach.tooMany', { count: ATTACHMENTS_MAX }) })
+    if (current.filter((item) => !item.heldBy).length >= rules.max) {
+      toast.warning({ title: t('attach.tooMany', { count: rules.max }) })
       return
     }
     const file = pastedFile(text)
-    if (file.size > FILE_MAX_BYTES) {
+    if (file.size > rules.fileMaxBytes) {
       toast.warning({ title: t('attach.tooLarge') })
       return
     }
@@ -268,7 +297,12 @@ export function useAttachments(brandId: string) {
     editPasted,
     remove,
     retry,
-    full: composer.length >= ATTACHMENTS_MAX,
+    full: composer.length >= rules.max,
+    /** Drops every file still in the composer, e.g. when another chat opens. */
+    clear: () => {
+      itemsRef.current.filter((item) => !item.heldBy).forEach(discard)
+      setItems((current) => current.filter((item) => item.heldBy))
+    },
     failed: composer.some((item) => item.status === 'failed'),
     /** Sent: the files leave the composer and finish uploading under the message in that chat. */
     hold: (chat: string) =>
@@ -338,20 +372,22 @@ function FileTypeIcon({ name }: { name: string }) {
 export function AttachButton({
   disabled,
   onPick,
+  rules = CONTENT_RULES,
 }: {
   disabled: boolean
   onPick: (files: File[]) => void
+  rules?: AttachmentRules
 }) {
   const { t } = useTranslation('aiContent')
   const input = useRef<HTMLInputElement>(null)
-  const label = disabled ? t('attach.full', { count: ATTACHMENTS_MAX }) : t('attach.add')
+  const label = disabled ? t('attach.full', { count: rules.max }) : t('attach.add')
   return (
     <>
       <input
         ref={input}
         type="file"
         multiple
-        accept={ACCEPT}
+        accept={acceptOf(rules.types)}
         className="hidden"
         tabIndex={-1}
         aria-hidden
@@ -596,5 +632,40 @@ export function PastedTextModal({
         autoSize={{ minRows: 10, maxRows: 20 }}
       />
     </Modal>
+  )
+}
+
+/** Text the customer pasted, as the card it was in the composer; it opens to read in a modal. */
+export function PastedHistoryCard({ url, name }: { url: string; name: string }) {
+  const { t } = useTranslation('aiContent')
+  const [text, setText] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    let current = true
+    fetch(url)
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status))
+        return response.text()
+      })
+      .then((body) => current && setText(body))
+      // The card still shows; the modal says the text could not be loaded.
+      .catch(() => current && setFailed(true))
+    return () => {
+      current = false
+    }
+  }, [url])
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t('attach.open', { name })}
+        onClick={() => setOpen(true)}
+        className="block rounded-lg text-start focus-visible:focus-ring"
+      >
+        <PastedCard text={text?.slice(0, 400) || t('attach.pasted')} />
+      </button>
+      {open ? <PastedTextModal text={text} failed={failed} onClose={() => setOpen(false)} /> : null}
+    </>
   )
 }

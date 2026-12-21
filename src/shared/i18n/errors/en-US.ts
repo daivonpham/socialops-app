@@ -39,6 +39,8 @@ export const errorsEnUS = {
     AI_ONBOARDING_DONE: 'This Brand has already had its sample suggestions.',
     AI_CONVERSATION_ANSWERING:
       'The AI is still answering your last message. Wait for it to finish, then send again.',
+    AI_ADVISOR_DAILY_LIMIT:
+      'You have asked the advisor many free questions today. Try again tomorrow.',
     AI_CAPTION_BANNED_WORDS:
       "The AI's captions still had a word the Brand profile bans. Change the request or the banned words, then try again.",
     AI_CONVERSATION_BUSY: 'The AI is still answering in this chat. Delete it once it is done.',

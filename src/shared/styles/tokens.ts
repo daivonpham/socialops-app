@@ -203,6 +203,9 @@ export const zIndex = {
   base: 0,
   sticky: 100,
   header: 200,
+  /** Panels that float over the page, like the AI advisor: under the menus, dialogs and image
+   *  previews they open themselves. */
+  panel: 400,
   dropdown: 500,
   popover: 600,
   tooltip: 700,

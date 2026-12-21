@@ -121,6 +121,12 @@ export {
   LuCrown as IconPlan,
   LuReceiptText as IconInvoice,
   LuLock as IconLock,
+  LuMinus as IconMinimize,
+  LuPlus as IconNewChat,
+  LuExternalLink as IconPopOut,
+  LuPanelRight as IconDockRight,
+  LuAppWindow as IconFloatWindow,
+  LuBotMessageSquare as IconAdvisor,
 } from 'react-icons/lu'
 export {
   RxPlusCircled as IconPlusCircle,
