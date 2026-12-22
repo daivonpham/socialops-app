@@ -97,3 +97,27 @@ export function startRect(viewport: { width: number; height: number }): PanelRec
     viewport,
   )
 }
+
+/** Chat asks the advisor; work has the content AI make and post (`AI_UNIFIED_ASSISTANT_PLAN.md`). */
+export type AssistantMode = 'chat' | 'work'
+
+const modeKey = (userId: string): string => `socialops.assistant-mode.${userId}`
+
+/** The mode last chosen, chat until one is. */
+export function readMode(userId: string | undefined): AssistantMode {
+  if (!userId) return 'chat'
+  try {
+    return window.localStorage.getItem(modeKey(userId)) === 'work' ? 'work' : 'chat'
+  } catch {
+    return 'chat'
+  }
+}
+
+export function rememberMode(userId: string | undefined, mode: AssistantMode): void {
+  if (!userId) return
+  try {
+    window.localStorage.setItem(modeKey(userId), mode)
+  } catch {
+    // Storage may be off; the chat then starts in chat mode.
+  }
+}

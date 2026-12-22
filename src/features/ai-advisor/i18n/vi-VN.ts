@@ -4,8 +4,18 @@ import type { aiAdvisorEnUS } from './en-US'
 export const aiAdvisorViVN: TranslationShape<typeof aiAdvisorEnUS> = {
   launcher: {
     label: 'Trợ lý AI',
-    advisor: 'Trợ lý',
-    content: 'Viết nội dung',
+    waiting: 'Đợi mình xíu nha',
+    answered: 'Mình trả lời xong rồi nè!',
+    made: 'Nội dung xong rồi nè!',
+    failed: 'Mình gặp trục trặc, bạn xem giúp nhé',
+    dismiss: 'Ẩn thông báo',
+  },
+  mode: {
+    label: 'Chế độ',
+    chat: 'Trò chuyện',
+    work: 'Tạo nội dung',
+    chatHint: 'Hỏi cách dùng, xem số liệu, xin tư vấn',
+    workHint: 'Viết caption, tạo ảnh và video, lên lịch đăng bài',
   },
   panel: {
     title: 'Trợ lý',
@@ -26,8 +36,6 @@ export const aiAdvisorViVN: TranslationShape<typeof aiAdvisorEnUS> = {
     popIn: 'Đưa về trang',
     popOutFailed: 'Trình duyệt chặn cửa sổ mới. Hãy cho phép popup rồi thử lại.',
     poppedOut: 'Trợ lý đang mở ở cửa sổ riêng.',
-    minimize: 'Thu nhỏ',
-    restore: 'Mở lại',
     close: 'Đóng',
     resize: 'Kéo để đổi kích thước',
     pin: 'Ghim',
@@ -38,6 +46,14 @@ export const aiAdvisorViVN: TranslationShape<typeof aiAdvisorEnUS> = {
     deleteDescription: 'Cuộc trò chuyện sẽ biến mất khỏi danh sách.',
     deleteError: 'Không xoá được cuộc trò chuyện.',
     saveError: 'Không lưu được thay đổi.',
+    unpinConfirm: 'Bỏ ghim',
+    unpinDescription:
+      'Cuộc trò chuyện này đã quá {{count}} ngày lưu, bỏ ghim thì nó sẽ biến mất khỏi danh sách.',
+    answering: 'AI đang trả lời',
+    kept: 'Cuộc trò chuyện được giữ {{count}} ngày sau tin nhắn cuối, cuộc đã ghim thì giữ đến khi bỏ ghim.',
+    notSent: 'Chưa gửi được',
+    settings: 'Cài đặt AI',
+    settingsNeedsProfile: 'Cài đặt AI: chưa có hồ sơ Brand',
   },
   empty: {
     title: 'Mình có thể giúp gì?',

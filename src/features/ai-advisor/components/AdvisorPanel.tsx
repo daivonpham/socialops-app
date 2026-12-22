@@ -9,12 +9,19 @@ import {
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import {
+  useAttachments,
+  useContentWork,
+  type AiAvailability,
+  type AiPlatform,
+  type AiSuggestionHandoff,
+} from '@/features/ai-content'
+import {
   IconAdvisor,
   IconClose,
+  IconSettingsOutline,
   IconNewChat,
   IconDockRight,
   IconFloatWindow,
-  IconMinimize,
   IconPopOut,
   useToast,
 } from '@/shared/ui'
@@ -24,11 +31,12 @@ import {
   clampDock as clampToWindow,
   fitRect,
   startRect,
+  type AssistantMode,
   type PanelLayout,
   type PanelRect,
 } from '../model/panelMemory'
 import { usePopout } from '../model/usePopout'
-import { AdvisorChat, useAdvisorDraft } from './AdvisorChat'
+import { AdvisorChat, useChatFiles } from './AdvisorChat'
 import { AdvisorChatActions, AdvisorChatListView, AdvisorChatTitle } from './AdvisorMenus'
 
 const MOBILE_QUERY = '(max-width: 767px)'
@@ -122,7 +130,8 @@ function resized(rect: PanelRect, edge: Edge, dx: number, dy: number): PanelRect
 
 /**
  * The advisor's window: floating anywhere on the page or docked on the right, both resizable,
- * minimised to a bar, full screen on a phone, or popped out into a window of its own.
+ * full screen on a phone, or popped out into a window of its own. Closed, it stays mounted out of
+ * sight: what is typed, uploading or on its way goes on.
  */
 export function AdvisorPanel({
   brandId,
@@ -131,26 +140,38 @@ export function AdvisorPanel({
   onLayout,
   conversationId,
   onConversation,
+  open,
   onClose,
-  minimized,
-  onMinimize,
+  onBusy,
   onAppLink,
-  onWritePost,
   onPoppedOut,
   onDockLive,
+  content,
+  mode,
+  onMode,
 }: {
   brandId: string
-  availability: AdvisorAvailability
+  /** Null while the advisor is off: the chat then only works. */
+  availability: AdvisorAvailability | null
   layout: PanelLayout
   onLayout: (layout: PanelLayout) => void
   conversationId: string | null
   onConversation: (id: string | null) => void
   onClose: () => void
-  /** Shrunk to a bar; the provider holds it, so a docked panel gives the page its room back. */
-  minimized: boolean
-  onMinimize: (minimized: boolean) => void
+  open: boolean
+  /** A request is on its way or being made, before the chat list knows of it. */
+  onBusy: (busy: boolean) => void
   onAppLink: (path: string) => void
-  onWritePost?: (brief: string) => void
+  /** The content AI's work mode; its availability is null where this person may not make posts. */
+  content: {
+    availability: AiAvailability | null
+    platform: AiPlatform
+    onOpenContent: (contentId: string, platform: AiPlatform) => void
+    onUseSuggestion: (suggestion: AiSuggestionHandoff) => void
+    onCreated: () => void
+  }
+  mode: AssistantMode
+  onMode: (mode: AssistantMode) => void
   /** Out in its own window: a docked panel then gives the page its room back. */
   onPoppedOut: (poppedOut: boolean) => void
   /** The docked width while it is being dragged, so the page makes way as it moves. */
@@ -160,10 +181,68 @@ export function AdvisorPanel({
   const toast = useToast()
   const mobile = useIsMobile()
   const chat = useAdvisorConversation(brandId, conversationId)
-  const draft = useAdvisorDraft(brandId, conversationId)
+  const chatFiles = useChatFiles(brandId, conversationId)
+  const workFiles = useAttachments(brandId)
+  const list = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLDivElement>(null)
+  const work = useContentWork({
+    brandId,
+    availability: content.availability,
+    platform: content.platform,
+    conversationId,
+    onConversation,
+    onConversationChange: onConversation,
+    attachments: workFiles,
+    list,
+    focusComposer: () => composer.current?.querySelector('textarea')?.focus(),
+    // Leaving for another screen closes the chat, unless it is in a window of its own.
+    onLeave: () => makeWay(),
+    onOpenContent: (contentId, platform) => {
+      makeWay()
+      content.onOpenContent(contentId, platform)
+    },
+    onUseSuggestion: (suggestion) => {
+      makeWay()
+      content.onUseSuggestion(suggestion)
+    },
+    onCreated: content.onCreated,
+  })
+  const newChat = useCallback(() => onConversation(null), [onConversation])
+  const historyDays = availability?.historyDays ?? content.availability?.historyDays ?? 30
+  // Without the advisor there is only work; without posting, only chat.
+  const shownMode: AssistantMode = !availability?.enabled ? 'work' : work.enabled ? mode : 'chat'
   const popout = usePopout(t('panel.title'))
+  const makeWay = () => {
+    if (!popout.container) onClose()
+  }
   const [listOpen, setListOpen] = useState(false)
-  const setMinimized = onMinimize
+
+  // Ctrl/Cmd+K opens the chat list, as in other AI chats.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return
+      event.preventDefault()
+      setListOpen(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  // Out of sight, the panel opens on its chat next time and plays nothing.
+  useEffect(() => {
+    if (open) return
+    setListOpen(false)
+    list.current?.querySelectorAll('video, audio').forEach((media) => {
+      ;(media as HTMLMediaElement).pause()
+    })
+  }, [open])
+
+  const busy = work.working || work.sending || work.waiting.some((item) => !item.failed)
+  useEffect(() => {
+    onBusy(busy)
+    return () => onBusy(false)
+  }, [busy, onBusy])
   // While dragging, the panel follows the pointer without saving every step.
   const [live, setLive] = useState<PanelRect | null>(null)
   const [liveDock, setLiveDock] = useState<number | null>(null)
@@ -228,7 +307,7 @@ export function AdvisorPanel({
         label={t('panel.newChat')}
         onClick={() => {
           setListOpen(false)
-          onConversation(null)
+          work.startNew()
         }}
       >
         <IconNewChat />
@@ -245,8 +324,27 @@ export function AdvisorPanel({
         <AdvisorChatActions
           brandId={brandId}
           chat={chat.data}
+          historyDays={historyDays}
           onDeleted={() => onConversation(null)}
         />
+      ) : null}
+      {work.enabled && !listOpen ? (
+        <span className="relative inline-flex">
+          <HeaderButton
+            label={
+              work.availability?.hasProfile ? t('panel.settings') : t('panel.settingsNeedsProfile')
+            }
+            onClick={work.openSettings}
+          >
+            <IconSettingsOutline />
+          </HeaderButton>
+          {work.availability?.hasProfile ? null : (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-ai-500"
+            />
+          )}
+        </span>
       ) : null}
       {!mobile && !poppedOut ? (
         layout.mode === 'float' ? (
@@ -276,11 +374,6 @@ export function AdvisorPanel({
           </HeaderButton>
         )
       ) : null}
-      {!mobile && !poppedOut ? (
-        <HeaderButton label={t('panel.minimize')} onClick={() => setMinimized(true)}>
-          <IconMinimize />
-        </HeaderButton>
-      ) : null}
       {/* Out in its own window, the window's own close button closes the advisor. */}
       {poppedOut ? null : (
         <HeaderButton label={t('panel.close')} onClick={onClose}>
@@ -290,28 +383,43 @@ export function AdvisorPanel({
     </header>
   )
 
-  const body = listOpen ? (
-    <AdvisorChatListView
-      brandId={brandId}
-      current={conversationId}
-      onSelect={(id) => {
-        onConversation(id)
-        setListOpen(false)
-      }}
-      onDeleted={(id) => {
-        if (id === conversationId) onConversation(null)
-      }}
-    />
-  ) : (
-    <AdvisorChat
-      brandId={brandId}
-      conversationId={conversationId}
-      availability={availability}
-      onConversation={onConversation}
-      onAppLink={onAppLink}
-      onWritePost={onWritePost}
-      draft={draft}
-    />
+  // The chat stays mounted under the list, so what is typed, attached or on its way stays too.
+  const body = (
+    <>
+      {listOpen ? (
+        <AdvisorChatListView
+          brandId={brandId}
+          historyDays={historyDays}
+          current={conversationId}
+          waiting={work.waiting}
+          onSelect={(id) => {
+            if (work.waiting.some((item) => item.id === id)) work.openWaiting(id)
+            else onConversation(id)
+            setListOpen(false)
+          }}
+          onDeleted={(id) => {
+            if (id === conversationId) onConversation(null)
+          }}
+        />
+      ) : null}
+      <div className={listOpen ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
+        <AdvisorChat
+          brandId={brandId}
+          conversationId={conversationId}
+          availability={availability}
+          onConversation={onConversation}
+          onConversationGone={newChat}
+          onAppLink={onAppLink}
+          mode={shownMode}
+          onMode={onMode}
+          work={work}
+          chatFiles={chatFiles}
+          workFiles={workFiles}
+          list={list}
+          composer={composer}
+        />
+      </div>
+    </>
   )
 
   if (popout.container)
@@ -341,30 +449,17 @@ export function AdvisorPanel({
       </>
     )
 
-  if (minimized && !mobile)
-    return (
-      <div className="fixed end-5 bottom-5 z-panel flex w-[300px] items-center gap-1 rounded-xl border border-border-subtle bg-bg-surface py-1 ps-3 pe-1 shadow-lg">
-        <IconAdvisor aria-hidden className="shrink-0 text-icon-md text-ai-600" />
-        <button
-          type="button"
-          onClick={() => setMinimized(false)}
-          className="min-w-0 flex-1 truncate rounded-md px-1 py-1 text-start text-label-md text-text-primary focus-visible:focus-ring"
-        >
-          {title}
-        </button>
-        <HeaderButton label={t('panel.restore')} onClick={() => setMinimized(false)}>
-          <IconFloatWindow />
-        </HeaderButton>
-        <HeaderButton label={t('panel.close')} onClick={onClose}>
-          <IconClose />
-        </HeaderButton>
-      </div>
-    )
+  // Hidden rather than taken out of layout, so the chat keeps its place and scrolls to new answers.
+  const outOfSight = {
+    inert: !open,
+    style: open ? undefined : ({ visibility: 'hidden' } as const),
+  }
 
   if (mobile)
     return (
       <section
         aria-label={t('panel.title')}
+        {...outOfSight}
         className="fixed inset-0 z-panel flex flex-col bg-bg-surface"
       >
         {header(false)}
@@ -377,7 +472,8 @@ export function AdvisorPanel({
     return (
       <section
         aria-label={t('panel.title')}
-        style={{ width }}
+        inert={!open}
+        style={{ width, ...outOfSight.style }}
         className="fixed end-0 top-0 bottom-0 z-panel flex flex-col border-s border-border-subtle bg-bg-surface shadow-lg"
       >
         <div
@@ -411,7 +507,14 @@ export function AdvisorPanel({
   return (
     <section
       aria-label={t('panel.title')}
-      style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+      inert={!open}
+      style={{
+        left: rect.x,
+        top: rect.y,
+        width: rect.width,
+        height: rect.height,
+        ...outOfSight.style,
+      }}
       className="fixed z-panel flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-surface shadow-lg"
     >
       {EDGES.map(({ edge, className }) => (

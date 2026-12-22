@@ -1,10 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { matchPath, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@/app/router/paths'
 import { RouteAccessGuard } from '@/app/router/guards'
 import { AiAdvisorProvider, AssistantLauncher, useAiAdvisor } from '@/features/ai-advisor'
-import { AiAssistantProvider, useAiAssistant } from '@/features/ai-content'
 import { BrandOnboardingModal } from '@/features/brands/components/BrandOnboardingModal'
 import {
   getPlanningCreatePath,
@@ -19,43 +18,6 @@ import { Sidebar } from './Sidebar'
 import { SidebarToggle } from './SidebarToggle'
 import { TopBar } from './TopBar'
 import { useDesktopSidebar } from './useDesktopSidebar'
-
-/** The advisor, able to hand a post idea to the content AI where this person may use it. */
-function AdvisorWithContent({
-  brandId,
-  children,
-}: {
-  brandId: string | null
-  children: ReactNode
-}) {
-  const navigate = useNavigate()
-  const content = useAiAssistant()
-  return (
-    <AiAdvisorProvider
-      brandId={brandId}
-      onAppLink={(path) => navigate(path)}
-      onWritePost={content?.available ? (brief) => content.open({ message: brief }) : undefined}
-    >
-      {children}
-    </AiAdvisorProvider>
-  )
-}
-
-/** The robot in the corner: the advisor or the content AI. */
-function AssistantCorner({ hidden, raised }: { hidden: boolean; raised: boolean }) {
-  const content = useAiAssistant()
-  return (
-    <AssistantLauncher
-      hidden={hidden}
-      raised={raised}
-      content={
-        content
-          ? { available: content.available, isOpen: content.isOpen, open: () => content.open() }
-          : undefined
-      }
-    />
-  )
-}
 
 /** Makes way on the right for the advisor while it is docked there. */
 function AdvisorDockSpace() {
@@ -103,9 +65,10 @@ export default function AdminLayout() {
   }, [tour.open, setSidebarOpen])
 
   return (
-    <AiAssistantProvider
+    <AiAdvisorProvider
       brandId={brandId}
       platform={platform}
+      onAppLink={(path) => navigate(path)}
       onOpenContent={(contentId, contentPlatform) =>
         navigate(getPlanningEditPath(contentPlatform, contentId))
       }
@@ -117,7 +80,7 @@ export default function AdminLayout() {
           void queryClient.invalidateQueries({ queryKey: PLANNING_QUERY_KEYS.root(brandId) })
       }}
     >
-      <AdvisorWithContent brandId={brandId}>
+      <>
         {/* The docked advisor takes its room from the whole shell, top bar included. */}
         <div className="flex h-screen bg-bg-surface text-text-primary">
           <div className="flex min-w-0 flex-1 flex-col">
@@ -160,11 +123,11 @@ export default function AdminLayout() {
             <Drawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)}>
               <Sidebar inDrawer showScopeControls />
             </Drawer>
-            <AssistantCorner hidden={tour.open} raised={onPostScreen} />
+            <AssistantLauncher hidden={tour.open} raised={onPostScreen} />
           </div>
           <AdvisorDockSpace />
         </div>
-      </AdvisorWithContent>
-    </AiAssistantProvider>
+      </>
+    </AiAdvisorProvider>
   )
 }

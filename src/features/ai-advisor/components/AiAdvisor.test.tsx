@@ -1,10 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderRoutes } from '@/test/render'
 import { server } from '@/test/server'
 import { i18n } from '@/shared/i18n'
+import type { AiAvailability } from '@/features/ai-content'
 import type { AdvisorAvailability, AdvisorConversation, AdvisorTurn } from '../api'
 import { AiAdvisorProvider } from './AdvisorProvider'
 import { AssistantLauncher } from './AssistantLauncher'
@@ -21,6 +22,22 @@ const AVAILABLE: AdvisorAvailability = {
   freeLeftToday: 50,
   historyDays: 30,
 }
+
+/** The content AI's state: whether this person may make posts here. */
+const content = (open: boolean): AiAvailability => ({
+  enabled: open,
+  canGenerate: open,
+  canPublishDirect: true,
+  canManageChannels: true,
+  pages: [{ id: 'page-a', name: 'Page A', platform: 'facebook' }],
+  unpostablePages: [],
+  hasProfile: true,
+  needsOnboarding: false,
+  historyDays: 30,
+  creditsRemaining: null,
+  creditsTotal: null,
+  creditsResetAt: '2027-01-01T00:00:00.000Z',
+})
 
 const answered = (overrides: Partial<AdvisorTurn> = {}): AdvisorTurn => ({
   id: 'turn-1',
@@ -45,18 +62,39 @@ const conversation = (turns: AdvisorTurn[]): AdvisorConversation => ({
   pending: false,
   pinnedAt: null,
   turns,
+  contentTurns: [],
   fullness: turns.length / 20,
 })
 
-function mockApi(availability: Partial<AdvisorAvailability> = {}) {
+function mockApi(availability: Partial<AdvisorAvailability> = {}, canWork = false) {
   const asked: unknown[] = []
   let turns: AdvisorTurn[] = []
   server.use(
     http.get('*/brands/brand-1/ai/advisor/availability', () =>
       HttpResponse.json({ data: { ...AVAILABLE, ...availability } }),
     ),
+    http.get('*/brands/brand-1/ai/availability', () =>
+      HttpResponse.json({ data: content(canWork) }),
+    ),
+    http.get('*/brands/brand-1/ai/templates', () => HttpResponse.json({ data: [] })),
+    http.get('*/brands/brand-1/ai/conversations', () => HttpResponse.json({ data: [] })),
+    // The same chat as seen by making posts: none made in it here.
+    http.get('*/brands/brand-1/ai/conversations/:id', ({ params }) =>
+      HttpResponse.json({
+        data: {
+          id: String(params.id),
+          title: 'Ideas?',
+          lastActivityAt: '2026-12-20T08:00:00.000Z',
+          pending: false,
+          pinnedAt: null,
+          turns: [],
+        },
+      }),
+    ),
     http.get('*/brands/brand-1/ai/advisor/conversations', () =>
-      HttpResponse.json({ data: turns.length ? [conversation(turns)] : [] }),
+      HttpResponse.json({
+        data: turns.length ? [{ ...conversation(turns), modes: ['chat'] }] : [],
+      }),
     ),
     http.get('*/brands/brand-1/ai/advisor/conversations/chat-1', () =>
       HttpResponse.json({ data: conversation(turns) }),
@@ -64,6 +102,7 @@ function mockApi(availability: Partial<AdvisorAvailability> = {}) {
     http.post('*/brands/brand-1/ai/advisor/messages', async ({ request }) => {
       const body = (await request.json()) as { message: string }
       asked.push(body)
+      await delay(50)
       turns = [...turns, answered({ id: `turn-${turns.length + 1}`, question: body.message })]
       return HttpResponse.json({ data: { id: 'turn-1', conversationId: 'chat-1' } })
     }),
@@ -71,27 +110,26 @@ function mockApi(availability: Partial<AdvisorAvailability> = {}) {
   return { asked }
 }
 
-function renderLauncher(content?: { available: boolean }) {
-  const openContent = vi.fn()
+function renderLauncher() {
   const onAppLink = vi.fn()
-  const onWritePost = vi.fn()
   renderRoutes([
     {
       path: '/',
       element: (
-        <AiAdvisorProvider brandId="brand-1" onAppLink={onAppLink} onWritePost={onWritePost}>
-          <AssistantLauncher
-            content={
-              content
-                ? { available: content.available, isOpen: false, open: openContent }
-                : undefined
-            }
-          />
+        <AiAdvisorProvider
+          brandId="brand-1"
+          platform="facebook"
+          onAppLink={onAppLink}
+          onOpenContent={vi.fn()}
+          onUseSuggestion={vi.fn()}
+          onCreated={vi.fn()}
+        >
+          <AssistantLauncher />
         </AiAdvisorProvider>
       ),
     },
   ])
-  return { openContent, onAppLink, onWritePost, user: userEvent.setup() }
+  return { onAppLink, user: userEvent.setup() }
 }
 
 describe('AI advisor', () => {
@@ -100,31 +138,25 @@ describe('AI advisor', () => {
     window.localStorage.clear()
   })
 
-  it('asks which AI to open when both are there', async () => {
-    mockApi()
-    const { user, openContent } = renderLauncher({ available: true })
-    // Until the advisor's state arrives, the robot opens the content AI alone.
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'AI assistant' })).toHaveAttribute(
-        'aria-haspopup',
-        'menu',
-      ),
-    )
-    await user.click(screen.getByRole('button', { name: 'AI assistant' }))
-    await user.click(await screen.findByRole('menuitem', { name: /Write content/ }))
-    expect(openContent).toHaveBeenCalled()
+  it('opens one panel at once, with a choice of chat or making posts when both are open', async () => {
+    mockApi({}, true)
+    const { user } = renderLauncher()
+    await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
+    expect(await screen.findByRole('radiogroup', { name: 'Mode' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Chat/ })).toBeChecked()
   })
 
-  it('opens the advisor at once when the content AI is not open to this person', async () => {
+  it('shows no choice of mode when this person may not make posts', async () => {
     mockApi()
-    const { user } = renderLauncher({ available: false })
+    const { user } = renderLauncher()
     await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
     expect(await screen.findByText('How can I help?')).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Mode' })).not.toBeInTheDocument()
   })
 
   it('stays hidden when neither AI is open to this person', async () => {
     mockApi({ enabled: false })
-    renderLauncher({ available: false })
+    renderLauncher()
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'AI assistant' })).not.toBeInTheDocument(),
     )
@@ -132,7 +164,7 @@ describe('AI advisor', () => {
 
   it('sends a question with the screen open, shows the answer and its actions', async () => {
     const { asked } = mockApi()
-    const { user, onAppLink, onWritePost } = renderLauncher({ available: false })
+    const { user, onAppLink } = renderLauncher()
     await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
     await user.type(await screen.findByLabelText('Ask the advisor…'), 'How do I schedule a post?')
     await user.keyboard('{Enter}')
@@ -141,13 +173,25 @@ describe('AI advisor', () => {
 
     await user.click(screen.getByRole('link', { name: 'Planning' }))
     expect(onAppLink).toHaveBeenCalledWith('/platforms/facebook/planning')
-    await user.click(screen.getByRole('button', { name: 'Write this post' }))
-    expect(onWritePost).toHaveBeenCalledWith('Morning coffee\n\nA post about the first cup')
+    // Making posts is not open to this person, so an idea offers no way to write it.
+    expect(screen.queryByRole('button', { name: 'Write this post' })).not.toBeInTheDocument()
+  })
+
+  it('takes a post idea into making posts, with the idea in the box', async () => {
+    mockApi({}, true)
+    const { user } = renderLauncher()
+    await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
+    await user.type(await screen.findByLabelText('Ask the advisor…'), 'Ideas?{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Write this post' }))
+    expect(screen.getByRole('radio', { name: /Create content/ })).toBeChecked()
+    expect(
+      screen.getByDisplayValue(/Morning coffee\s+A post about the first cup/),
+    ).toBeInTheDocument()
   })
 
   it('fills in the suggested follow-up with Tab', async () => {
     mockApi()
-    const { user } = renderLauncher({ available: false })
+    const { user } = renderLauncher()
     await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
     const box = await screen.findByLabelText('Ask the advisor…')
     await user.type(box, 'Hello{Enter}')
@@ -176,7 +220,7 @@ describe('AI advisor', () => {
       ),
     )
     Object.assign(URL, { createObjectURL: () => 'blob:preview', revokeObjectURL: vi.fn() })
-    const { user } = renderLauncher({ available: false })
+    const { user } = renderLauncher()
     await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
     const box = await screen.findByLabelText('Ask the advisor…')
     const clipboard = (text: string) => ({
@@ -208,17 +252,82 @@ describe('AI advisor', () => {
         return new HttpResponse(null, { status: 204 })
       }),
     )
-    const { user } = renderLauncher({ available: false })
+    const { user } = renderLauncher()
     await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
     await user.type(await screen.findByLabelText('Ask the advisor…'), 'Hello{Enter}')
     await screen.findByText('Morning coffee')
 
     await user.click(screen.getByRole('button', { name: 'Hello', expanded: false }))
     expect(await screen.findByLabelText('Search chats…')).toBeInTheDocument()
+    // The chat was used to ask, so it is tagged as a chat.
+    expect(screen.getByRole('button', { name: /^Hello\s*Chat/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Actions for Hello' }))
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
     expect(screen.getByRole('menuitem', { name: 'Pin' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Delete chat' }))
     await waitFor(() => expect(deleted).toBe('chat-1'))
+  })
+
+  it('has the robot say it is working, then that the answer is ready, and opens that chat', async () => {
+    mockApi()
+    let done = false
+    const turn = () =>
+      done
+        ? answered()
+        : answered({ status: 'running', answer: null, followUps: [], postIdeas: [] })
+    const chat = () => ({ ...conversation([turn()]), pending: !done })
+    server.use(
+      http.get('*/brands/brand-1/ai/advisor/conversations', () =>
+        HttpResponse.json({ data: [{ ...chat(), modes: ['chat'] }] }),
+      ),
+      http.get('*/brands/brand-1/ai/advisor/conversations/chat-1', () =>
+        HttpResponse.json({ data: chat() }),
+      ),
+    )
+    const { user } = renderLauncher()
+    expect(await screen.findByText("Hang on, I'm on it")).toBeInTheDocument()
+    done = true
+    await user.click(
+      await screen.findByRole('button', { name: /Your answer is ready!/ }, { timeout: 5000 }),
+    )
+    expect(await screen.findByText('Morning coffee')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    // Seen, so the robot has nothing more to say.
+    expect(await screen.findByRole('button', { name: 'AI assistant' })).toBeInTheDocument()
+    expect(screen.queryByText('Your answer is ready!')).not.toBeInTheDocument()
+  })
+
+  it('keeps what was typed when closed, with no way to minimise', async () => {
+    mockApi()
+    const { user } = renderLauncher()
+    await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
+    const box = await screen.findByLabelText('Ask the advisor…')
+    await user.type(box, 'Half a question')
+    expect(screen.queryByRole('button', { name: 'Minimize' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(box).not.toBeVisible()
+    await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
+    expect(box).toBeVisible()
+    expect(box).toHaveValue('Half a question')
+  })
+
+  it('shows the same Credits in both modes once an answer has taken some', async () => {
+    mockApi({}, true)
+    let left = 40
+    server.use(
+      http.get('*/brands/brand-1/ai/availability', () =>
+        HttpResponse.json({
+          data: { ...content(true), creditsRemaining: left, creditsTotal: 50 },
+        }),
+      ),
+    )
+    const { user } = renderLauncher()
+    await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
+    const box = await screen.findByLabelText('Ask the advisor…')
+    left = 39
+    await user.type(box, 'Hello{Enter}')
+    await screen.findByText('Morning coffee')
+    await user.click(screen.getByRole('radio', { name: /Create content/ }))
+    expect(await screen.findByText('39/50 Credits')).toBeInTheDocument()
   })
 })

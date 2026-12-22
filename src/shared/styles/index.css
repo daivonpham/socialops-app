@@ -16,125 +16,151 @@
 
 /* Screen sizes follow the room the app has. Usually that is the window; while a panel is docked
    beside the app (the AI advisor), <html data-app-width="xs sm md…"> lists the sizes the room
-   left still reaches, so a page lays out for that room rather than the whole window. The values
-   are breakpoint in shared/styles/tokens.ts. max-* come widest first, as Tailwind orders them. */
+   left still reaches, so a page lays out for that room rather than the whole window. Dialogs and
+   drawers cover the whole window whatever is docked, so inside them (and inside .app-viewport)
+   sizes stay the window's. The values are breakpoint in shared/styles/tokens.ts. max-* come
+   widest first, as Tailwind orders them. */
 @custom-variant xs {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width >= 30rem) {
       @slot;
     }
   }
-  :where(html[data-app-width~='xs']) & {
+  :where(html[data-app-width~='xs'])
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant sm {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width >= 40rem) {
       @slot;
     }
   }
-  :where(html[data-app-width~='sm']) & {
+  :where(html[data-app-width~='sm'])
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant md {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width >= 48rem) {
       @slot;
     }
   }
-  :where(html[data-app-width~='md']) & {
+  :where(html[data-app-width~='md'])
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant lg {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width >= 64rem) {
       @slot;
     }
   }
-  :where(html[data-app-width~='lg']) & {
+  :where(html[data-app-width~='lg'])
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant xl {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width >= 80rem) {
       @slot;
     }
   }
-  :where(html[data-app-width~='xl']) & {
+  :where(html[data-app-width~='xl'])
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant 2xl {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width >= 96rem) {
       @slot;
     }
   }
-  :where(html[data-app-width~='2xl']) & {
+  :where(html[data-app-width~='2xl'])
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant max-2xl {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width < 96rem) {
       @slot;
     }
   }
-  :where(html[data-app-width]:not([data-app-width~='2xl'])) & {
+  :where(html[data-app-width]:not([data-app-width~='2xl']))
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant max-xl {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width < 80rem) {
       @slot;
     }
   }
-  :where(html[data-app-width]:not([data-app-width~='xl'])) & {
+  :where(html[data-app-width]:not([data-app-width~='xl']))
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant max-lg {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width < 64rem) {
       @slot;
     }
   }
-  :where(html[data-app-width]:not([data-app-width~='lg'])) & {
+  :where(html[data-app-width]:not([data-app-width~='lg']))
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant max-md {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width < 48rem) {
       @slot;
     }
   }
-  :where(html[data-app-width]:not([data-app-width~='md'])) & {
+  :where(html[data-app-width]:not([data-app-width~='md']))
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant max-sm {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width < 40rem) {
       @slot;
     }
   }
-  :where(html[data-app-width]:not([data-app-width~='sm'])) & {
+  :where(html[data-app-width]:not([data-app-width~='sm']))
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
 @custom-variant max-xs {
-  :where(html:not([data-app-width])) & {
+  :where(html:not([data-app-width])) &,
+  :where(html[data-app-width]) :where(.ant-modal-root, .ant-drawer, .app-viewport) & {
     @media (width < 30rem) {
       @slot;
     }
   }
-  :where(html[data-app-width]:not([data-app-width~='xs'])) & {
+  :where(html[data-app-width]:not([data-app-width~='xs']))
+    &:not(:where(.ant-modal-root *, .ant-drawer *, .app-viewport *)) {
     @slot;
   }
 }
@@ -616,6 +642,39 @@
   20%,
   50% {
     opacity: 1;
+  }
+}
+
+/* The assistant's robot: what it says pops up beside it, and it hops twice when an answer is
+   ready. Still when motion is reduced. */
+@layer components {
+  .ai-robot-says {
+    transform-origin: 100% 100%;
+    animation: ai-robot-says 220ms ease-out both;
+  }
+
+  .ai-robot-hop {
+    animation: ai-robot-hop 600ms ease-in-out 2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai-robot-says,
+    .ai-robot-hop {
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes ai-robot-says {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes ai-robot-hop {
+  40% {
+    transform: translateY(-10px);
   }
 }
 

@@ -5,8 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderRoutes } from '@/test/render'
 import { server } from '@/test/server'
 import { i18n } from '@/shared/i18n'
-import type { AiAvailability, AiConversation, AiGeneration } from '../api'
-import { AiAssistantLauncher, AiAssistantProvider } from './AiAssistant'
+import type { AiAvailability, AiConversation, AiGeneration } from '@/features/ai-content'
+import type { AdvisorAvailability } from '../api'
+import { AiAdvisorProvider } from './AdvisorProvider'
+import { AssistantLauncher } from './AssistantLauncher'
 
 // The real preview is antd's, loaded lazily; a plain stand-in keeps these tests quick.
 vi.mock('@/shared/components/ant/Image', () => ({
@@ -31,7 +33,20 @@ const AVAILABLE: AiAvailability = {
   creditsTotal: null,
   creditsResetAt: '2026-12-01T00:00:00.000Z',
 }
-const CHAT_KEY = 'socialops.ai-chat.user-1.brand-1'
+const CHAT_KEY = 'socialops.advisor-chat.user-1.brand-1'
+const MODE_KEY = 'socialops.assistant-mode.user-1'
+const ADVISOR: AdvisorAvailability = {
+  enabled: true,
+  canRead: true,
+  webSearch: false,
+  creditsRemaining: null,
+  creditsTotal: null,
+  creditsResetAt: null,
+  readCredits: 1,
+  searchCredits: 1,
+  freeLeftToday: 50,
+  historyDays: 30,
+}
 
 const turn = (overrides: Partial<AiGeneration> = {}): AiGeneration => ({
   id: 'gen-1',
@@ -86,6 +101,39 @@ const chat = (turns: AiGeneration[]): AiConversation => ({
 
 function mockApi(availability: Partial<AiAvailability> = {}, conversation?: () => AiConversation) {
   server.use(
+    // The assistant's chat (`AI_UNIFIED_ASSISTANT_PLAN.md`): its list and title, with no question
+    // asked in these chats.
+    http.get('*/brands/brand-1/ai/advisor/availability', () =>
+      HttpResponse.json({ data: ADVISOR }),
+    ),
+    http.get('*/brands/brand-1/ai/advisor/conversations', () =>
+      HttpResponse.json({
+        data: [
+          {
+            id: 'conv-1',
+            title: 'New cold brew',
+            lastActivityAt: '2026-11-07T08:00:00.000Z',
+            pending: false,
+            pinnedAt: null,
+            modes: ['work'],
+          },
+        ],
+      }),
+    ),
+    http.get('*/brands/brand-1/ai/advisor/conversations/:id', ({ params }) =>
+      HttpResponse.json({
+        data: {
+          id: String(params.id),
+          title: 'New cold brew',
+          lastActivityAt: '2026-11-07T08:00:00.000Z',
+          pending: false,
+          pinnedAt: null,
+          turns: [],
+          contentTurns: [],
+          fullness: 0,
+        },
+      }),
+    ),
     http.get('*/brands/brand-1/ai/availability', () =>
       HttpResponse.json({ data: { ...AVAILABLE, ...availability } }),
     ),
@@ -120,15 +168,16 @@ function renderButton(platform: 'facebook' | 'tiktok' = 'facebook') {
     {
       path: '/',
       element: (
-        <AiAssistantProvider
+        <AiAdvisorProvider
           brandId="brand-1"
           platform={platform}
+          onAppLink={vi.fn()}
           onOpenContent={onOpenContent}
           onUseSuggestion={onUseSuggestion}
           onCreated={onCreated}
         >
-          <AiAssistantLauncher />
-        </AiAssistantProvider>
+          <AssistantLauncher />
+        </AiAdvisorProvider>
       ),
     },
   ])
@@ -137,22 +186,41 @@ function renderButton(platform: 'facebook' | 'tiktok' = 'facebook') {
 }
 
 async function openDialog(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Open AI assistant' }))
-  return screen.findByRole('dialog')
+  await user.click(await screen.findByRole('button', { name: 'AI assistant' }))
+  return screen.findByRole('region', { name: 'Advisor' })
 }
 
 /** Opens the account list over the composer and ticks a Page. */
 async function pickPage(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(
-    await screen.findByRole('button', { name: /Choose accounts to post to|Add accounts/ }),
-  )
+  // The first-post steps offer it too; the composer's own button comes last.
+  const buttons = await screen.findAllByRole('button', {
+    name: /^(Choose accounts to post to|Add accounts)$/,
+  })
+  await user.click(buttons.at(-1)!)
   await user.click(await screen.findByRole('checkbox', { name }))
 }
 
-describe('AiAssistant', () => {
+/** The header's button for a new chat; a new chat's title reads the same. */
+const newChatButton = (dialog: HTMLElement) =>
+  within(dialog)
+    .getAllByRole('button', { name: 'New chat' })
+    .find((element) => !element.hasAttribute('aria-expanded'))!
+
+/** Opens the chat list that fills the panel, from the chat's title. */
+async function openList(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
+  const title = within(dialog)
+    .getAllByTitle('Chats')
+    .find((element) => element.getAttribute('aria-expanded') === 'false')!
+  await user.click(title)
+  return within(dialog).findByRole('textbox', { name: 'Search chats…' })
+}
+
+describe('Assistant in work mode', () => {
   beforeEach(() => {
     i18n.changeLanguage('en-US')
     window.localStorage.clear()
+    // Work mode was the one last used: the chat opens in it.
+    window.localStorage.setItem(MODE_KEY, 'work')
   })
 
   it.each([
@@ -213,7 +281,7 @@ describe('AiAssistant', () => {
     )
     const { user, onUseSuggestion } = renderButton()
     const dialog = await openDialog(user)
-    expect(within(dialog).getByText('Hello! 👋')).toBeInTheDocument()
+    expect(within(dialog).getByText('Get started')).toBeInTheDocument()
     await user.type(
       within(dialog).getByLabelText('What do you want to post about?'),
       ' New cold brew ',
@@ -255,30 +323,25 @@ describe('AiAssistant', () => {
     let dialog = await openDialog(user)
     expect(await within(dialog).findByText('Cold brew is here')).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: 'New chat' }))
-    expect(within(dialog).getByText('Hello! 👋')).toBeInTheDocument()
+    await user.click(newChatButton(dialog))
+    expect(within(dialog).getByText('Get started')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: /close/i }))
     dialog = await openDialog(user)
-    expect(within(dialog).getByText('Hello! 👋')).toBeInTheDocument()
+    expect(within(dialog).getByText('Get started')).toBeInTheDocument()
     expect(window.localStorage.getItem(CHAT_KEY)).toBeNull()
 
-    // The history in the left column lists the chat and says how long chats are kept.
+    // The list fills the panel from the chat's title, and says how long chats are kept.
+    const search = await openList(user, dialog)
     expect(
-      within(dialog).getByRole('img', {
-        name: 'Chats are kept for 30 days after the last message, with their files. Pinned chats are kept until unpinned.',
-      }),
+      within(dialog).getByText(
+        'Chats are kept for 30 days after the last message. Pinned chats are kept until unpinned.',
+      ),
     ).toBeInTheDocument()
-    // The search box opens from its icon, and Escape folds it away again.
-    expect(within(dialog).queryByRole('textbox', { name: 'Search chats' })).not.toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Search chats' }))
-    const search = within(dialog).getByRole('textbox', { name: 'Search chats' })
     expect(search).toHaveFocus()
     await user.type(search, 'nothing like it')
     expect(within(dialog).getByText('No chats match.')).toBeInTheDocument()
-    await user.keyboard('{Escape}')
-    expect(within(dialog).queryByRole('textbox', { name: 'Search chats' })).not.toBeInTheDocument()
-    expect(dialog).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'New cold brew' }))
+    await user.clear(search)
+    await user.click(within(dialog).getByRole('button', { name: /^New cold brew/ }))
     expect(await within(dialog).findByText('Cold brew is here')).toBeInTheDocument()
   })
 
@@ -287,7 +350,7 @@ describe('AiAssistant', () => {
     mockApi({}, () => chat([turn()]))
     let deleted: string | null = null
     server.use(
-      http.delete('*/brands/brand-1/ai/conversations/:id', ({ params }) => {
+      http.delete('*/brands/brand-1/ai/advisor/conversations/:id', ({ params }) => {
         deleted = String(params.id)
         return new HttpResponse(null, { status: 204 })
       }),
@@ -296,15 +359,13 @@ describe('AiAssistant', () => {
     const dialog = await openDialog(user)
     expect(await within(dialog).findByText('Cold brew is here')).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Options for New cold brew' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Actions for New cold brew' }))
     await user.click(await screen.findByRole('menuitem', { name: /Delete/ }))
-    const confirm = (await screen.findByText('Delete this chat?')).closest<HTMLElement>(
-      '[role="dialog"]',
-    )!
-    await user.click(within(confirm).getByRole('button', { name: 'Delete' }))
+    expect(deleted).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Delete chat' }))
 
     await waitFor(() => expect(deleted).toBe('conv-1'))
-    expect(await within(dialog).findByText('Hello! 👋')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Get started')).toBeInTheDocument()
   })
 
   it('pins a chat above the others, and asks before unpinning one past the retention', async () => {
@@ -318,10 +379,13 @@ describe('AiAssistant', () => {
       lastActivityAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString(),
       pending: false,
       pinnedAt,
+      modes: ['work'],
     })
     server.use(
-      http.get('*/brands/brand-1/ai/conversations', () => HttpResponse.json({ data: [summary()] })),
-      http.patch('*/brands/brand-1/ai/conversations/:id', async ({ request }) => {
+      http.get('*/brands/brand-1/ai/advisor/conversations', () =>
+        HttpResponse.json({ data: [summary()] }),
+      ),
+      http.patch('*/brands/brand-1/ai/advisor/conversations/:id', async ({ request }) => {
         const body = (await request.json()) as { pinned: boolean }
         sent.push(body)
         pinnedAt = body.pinned ? '2026-12-01T08:00:00.000Z' : null
@@ -330,21 +394,19 @@ describe('AiAssistant', () => {
     )
     const { user } = renderButton()
     const dialog = await openDialog(user)
-    const options = () => within(dialog).findByRole('button', { name: 'Options for New cold brew' })
+    await openList(user, dialog)
+    const options = () => within(dialog).findByRole('button', { name: 'Actions for New cold brew' })
 
     await user.click(await options())
     await user.click(await screen.findByRole('menuitem', { name: 'Pin' }))
     await waitFor(() => expect(sent).toEqual([{ pinned: true }]))
-    const pinned = await within(dialog).findByRole('region', { name: 'Pinned' })
-    expect(within(pinned).getByText('New cold brew')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Pinned')).toBeInTheDocument()
 
     await user.click(await options())
     await user.click(await screen.findByRole('menuitem', { name: 'Unpin' }))
-    const confirm = (await screen.findByText('Unpin this chat?')).closest<HTMLElement>(
-      '[role="dialog"]',
-    )!
+    expect(await screen.findByText(/past the 30 days chats are kept/)).toBeInTheDocument()
     expect(sent).toHaveLength(1)
-    await user.click(within(confirm).getByRole('button', { name: 'Unpin' }))
+    await user.click(screen.getByRole('button', { name: 'Unpin' }))
     await waitFor(() => expect(sent).toEqual([{ pinned: true }, { pinned: false }]))
   })
 
@@ -352,7 +414,7 @@ describe('AiAssistant', () => {
     mockApi()
     let renamed: unknown
     server.use(
-      http.patch('*/brands/brand-1/ai/conversations/:id', async ({ request }) => {
+      http.patch('*/brands/brand-1/ai/advisor/conversations/:id', async ({ request }) => {
         renamed = await request.json()
         return HttpResponse.json({
           data: {
@@ -360,18 +422,20 @@ describe('AiAssistant', () => {
             title: 'Cold brew launch',
             lastActivityAt: '2026-11-07T08:00:00.000Z',
             pending: false,
+            pinnedAt: null,
           },
         })
       }),
     )
     const { user } = renderButton()
     const dialog = await openDialog(user)
+    await openList(user, dialog)
     const openMenu = async () => {
       await user.click(
-        await within(dialog).findByRole('button', { name: 'Options for New cold brew' }),
+        await within(dialog).findByRole('button', { name: 'Actions for New cold brew' }),
       )
       await user.click(await screen.findByRole('menuitem', { name: 'Rename' }))
-      return within(dialog).getByRole('textbox', { name: 'Chat name' })
+      return screen.getByRole('textbox', { name: 'Rename chat' })
     }
 
     let field = await openMenu()
@@ -390,7 +454,7 @@ describe('AiAssistant', () => {
   it('shows hopping dots instead of the menu while the AI answers a chat', async () => {
     mockApi()
     server.use(
-      http.get('*/brands/brand-1/ai/conversations', () =>
+      http.get('*/brands/brand-1/ai/advisor/conversations', () =>
         HttpResponse.json({
           data: [
             {
@@ -398,6 +462,8 @@ describe('AiAssistant', () => {
               title: 'New cold brew',
               lastActivityAt: '2026-11-07T08:00:00.000Z',
               pending: true,
+              pinnedAt: null,
+              modes: ['work'],
             },
           ],
         }),
@@ -405,11 +471,12 @@ describe('AiAssistant', () => {
     )
     const { user } = renderButton()
     const dialog = await openDialog(user)
+    await openList(user, dialog)
     expect(
       await within(dialog).findByRole('status', { name: 'The AI is answering' }),
     ).toBeInTheDocument()
     expect(
-      within(dialog).queryByRole('button', { name: 'Options for New cold brew' }),
+      within(dialog).queryByRole('button', { name: 'Actions for New cold brew' }),
     ).not.toBeInTheDocument()
   })
 
@@ -1226,7 +1293,7 @@ describe('AiAssistant', () => {
     )
     const { user } = renderButton()
     const dialog = await openDialog(user)
-    expect(await within(dialog).findByText('Hello! 👋')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Get started')).toBeInTheDocument()
     await waitFor(() => expect(window.localStorage.getItem(CHAT_KEY)).toBeNull())
   })
 
@@ -1440,23 +1507,19 @@ describe('AiAssistant', () => {
     expect(within(dialog).getByText(/Renews/)).toBeInTheDocument()
   })
 
-  it('shows the Credits left of the month in the column, and warns when few remain', async () => {
+  it('shows the Credits left of the month, and warns when few remain', async () => {
     mockApi({ creditsRemaining: 5, creditsTotal: 100 })
     const { user } = renderButton()
     const dialog = await openDialog(user)
-    const meter = within(dialog).getByRole('progressbar', { name: 'Credits left' })
-    expect(meter).toHaveAttribute('aria-valuenow', '5')
-    expect(meter.firstElementChild).toHaveClass('bg-warning-500')
-    expect(within(dialog).getByText('5')).toBeInTheDocument()
-    expect(within(dialog).getByText(/\/ 100/)).toBeInTheDocument()
+    // Under the composer, warning once a tenth or less is left.
+    expect(await within(dialog).findByText('5/100 Credits')).toHaveClass('text-warning-700')
   })
 
-  it('says there is no limit, with no meter, on a plan without one', async () => {
+  it('says there is no limit on a plan without one', async () => {
     mockApi()
     const { user } = renderButton()
     const dialog = await openDialog(user)
-    expect(within(dialog).getByText('No limit')).toBeInTheDocument()
-    expect(within(dialog).queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(await within(dialog).findByText('Unlimited Credits')).toBeInTheDocument()
   })
 
   describe('first-run screen', () => {
@@ -1551,7 +1614,7 @@ describe('AiAssistant', () => {
     })
   })
 
-  it('uses the only Page without asking, and folds the left column to icons', async () => {
+  it('uses the only Page without asking', async () => {
     mockApi({ pages: [{ id: 'page-a', name: 'Page A', platform: 'facebook' }] })
     let body: { socialAccountIds?: string[] } = {}
     server.use(
@@ -1563,22 +1626,19 @@ describe('AiAssistant', () => {
     const { user } = renderButton()
     const dialog = await openDialog(user)
     expect(screen.queryByRole('checkbox', { name: 'Page A' })).not.toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Collapse' }))
-    expect(within(dialog).queryByRole('button', { name: 'Search chats' })).not.toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('What do you want to post about?'), 'Sale')
     await user.click(within(dialog).getByRole('button', { name: /Create post/ }))
     await waitFor(() => expect(body.socialAccountIds).toEqual(['page-a']))
-    await user.click(within(dialog).getByRole('button', { name: 'Expand' }))
-    expect(within(dialog).getByRole('button', { name: 'Search chats' })).toBeInTheDocument()
   })
 
   it('guides a first-time user through three steps in place of the empty history', async () => {
     mockApi({ hasProfile: false })
-    server.use(http.get('*/brands/brand-1/ai/conversations', () => HttpResponse.json({ data: [] })))
+    server.use(
+      http.get('*/brands/brand-1/ai/advisor/conversations', () => HttpResponse.json({ data: [] })),
+    )
     const { user } = renderButton()
     const dialog = await openDialog(user)
     const steps = await within(dialog).findByRole('region', { name: 'Get started' })
-    expect(within(dialog).queryByRole('button', { name: 'Search chats' })).not.toBeInTheDocument()
     expect(within(steps).queryByText('(done)')).not.toBeInTheDocument()
 
     // The second step opens the Pages row, and picking a Page ticks it.
@@ -1597,7 +1657,7 @@ describe('AiAssistant', () => {
     const { user } = renderButton()
     const dialog = await openDialog(user)
     expect(
-      within(dialog).getByRole('button', { name: 'AI assistant settings (no Brand profile yet)' }),
+      within(dialog).getByRole('button', { name: 'AI settings: no Brand profile yet' }),
     ).toBeInTheDocument()
   })
 
@@ -2069,11 +2129,11 @@ describe('AiAssistant', () => {
       box.focus()
       await user.keyboard('{Escape}')
       await waitFor(() => expect(stopped).toEqual(['gen-1']))
-      // The dialog is still open: Escape stopped the answer instead.
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      // The assistant is still open: Escape stopped the answer instead.
+      expect(dialog).toBeInTheDocument()
 
       await user.keyboard('{Control>}k{/Control}')
-      expect(await within(dialog).findByRole('textbox', { name: 'Search chats' })).toHaveFocus()
+      expect(await within(dialog).findByRole('textbox', { name: 'Search chats…' })).toHaveFocus()
     })
 
     it('opens the last message for editing with ↑ in an empty box', async () => {
@@ -2183,13 +2243,15 @@ describe('AiAssistant', () => {
       }> = []
       const known = new Map<string, string>()
       server.use(
-        http.get('*/brands/brand-1/ai/conversations', () =>
+        http.get('*/brands/brand-1/ai/advisor/conversations', () =>
           HttpResponse.json({
             data: [['conv-1', 'New cold brew'], ...known].map(([id, title]) => ({
               id,
               title,
               lastActivityAt: new Date().toISOString(),
               pending: false,
+              pinnedAt: null,
+              modes: ['work'],
             })),
           }),
         ),
@@ -2244,9 +2306,10 @@ describe('AiAssistant', () => {
       expect(within(list).getAllByText('Hello')).toHaveLength(1)
 
       // It belongs to that chat, not to the next new one.
-      await user.click(within(dialog).getByRole('button', { name: 'New chat' }))
+      await user.click(newChatButton(dialog))
       await waitFor(() => expect(box).toHaveValue(''))
-      await user.click(within(dialog).getByRole('button', { name: 'Hello' }))
+      await openList(user, dialog)
+      await user.click(await within(dialog).findByRole('button', { name: /^Hello/ }))
       await waitFor(() => expect(box).toHaveValue('And a caption'))
     })
 
@@ -2256,12 +2319,12 @@ describe('AiAssistant', () => {
       const { user } = renderButton()
       const dialog = await openDialog(user)
       const box = within(dialog).getByLabelText(BOX)
-      await within(dialog).findByRole('button', { name: 'New cold brew' })
       await user.type(box, 'First{Enter}')
-      await user.click(within(dialog).getByRole('button', { name: 'New chat' }))
-      expect(within(dialog).getByText('Hello! 👋')).toBeInTheDocument()
+      await user.click(newChatButton(dialog))
+      expect(within(dialog).getByText('Get started')).toBeInTheDocument()
       await user.type(box, 'Second{Enter}')
-      await user.click(within(dialog).getByRole('button', { name: 'New cold brew' }))
+      await openList(user, dialog)
+      await user.click(await within(dialog).findByRole('button', { name: /^New cold brew/ }))
       await within(dialog).findByText('Cold brew is here')
       await user.type(box, 'Third{Enter}')
       await waitFor(() =>
@@ -2272,7 +2335,8 @@ describe('AiAssistant', () => {
         ]),
       )
       // A new chat still being sent can be opened from the list.
-      await user.click(within(dialog).getByRole('button', { name: 'First' }))
+      await openList(user, dialog)
+      await user.click(within(dialog).getByRole('button', { name: /^First/ }))
       const list = within(dialog).getByRole('list', { name: 'Conversation' })
       expect(within(list).getByText('First')).toBeInTheDocument()
       expect(within(list).queryByText('Second')).not.toBeInTheDocument()
@@ -2294,19 +2358,22 @@ describe('AiAssistant', () => {
       const { user } = renderButton()
       const dialog = await openDialog(user)
       const box = within(dialog).getByLabelText(BOX)
-      await within(dialog).findByRole('button', { name: 'New cold brew' })
       await user.type(box, 'First{Enter}')
       await waitFor(() => expect(sent).toHaveLength(1))
-      await user.click(within(dialog).getByRole('button', { name: 'New cold brew' }))
+      await openList(user, dialog)
+      await user.click(await within(dialog).findByRole('button', { name: /^New cold brew/ }))
       await within(dialog).findByText('Cold brew is here')
       await user.type(box, 'Mine')
       sent[0]!.answer(false)
-      await waitFor(() => expect(screen.getAllByText('First').length).toBeGreaterThan(1))
-      expect(box).toHaveValue('Mine')
-      await user.click(within(dialog).getByRole('button', { name: 'First' }))
+      await openList(user, dialog)
+      // The chat whose message could not go says so in the list.
+      expect(await within(dialog).findByText('Not sent')).toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: /^First/ }))
       await waitFor(() => expect(box).toHaveValue('First'))
+      expect(box).not.toHaveValue('Mine')
       expect(within(dialog).getByRole('button', { name: /Create post/ })).toBeEnabled()
-      await user.click(within(dialog).getByRole('button', { name: 'New cold brew' }))
+      await openList(user, dialog)
+      await user.click(within(dialog).getByRole('button', { name: /^New cold brew/ }))
       await waitFor(() => expect(box).toHaveValue('Mine'))
     })
   })

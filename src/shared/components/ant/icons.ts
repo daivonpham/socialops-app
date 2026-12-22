@@ -121,7 +121,6 @@ export {
   LuCrown as IconPlan,
   LuReceiptText as IconInvoice,
   LuLock as IconLock,
-  LuMinus as IconMinimize,
   LuPlus as IconNewChat,
   LuExternalLink as IconPopOut,
   LuPanelRight as IconDockRight,

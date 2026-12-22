@@ -1,8 +1,18 @@
 export const aiAdvisorEnUS = {
   launcher: {
     label: 'AI assistant',
-    advisor: 'Advisor',
-    content: 'Write content',
+    waiting: "Hang on, I'm on it",
+    answered: 'Your answer is ready!',
+    made: 'Your content is ready!',
+    failed: 'Something went wrong, please take a look',
+    dismiss: 'Dismiss',
+  },
+  mode: {
+    label: 'Mode',
+    chat: 'Chat',
+    work: 'Create content',
+    chatHint: 'Ask how things work, read your figures, get advice',
+    workHint: 'Write captions, make pictures and videos, schedule posts',
   },
   panel: {
     title: 'Advisor',
@@ -23,8 +33,6 @@ export const aiAdvisorEnUS = {
     popIn: 'Back to the page',
     popOutFailed: 'The browser blocked the new window. Allow pop-ups and try again.',
     poppedOut: 'The advisor is open in its own window.',
-    minimize: 'Minimize',
-    restore: 'Restore',
     close: 'Close',
     resize: 'Drag to resize',
     pin: 'Pin',
@@ -35,6 +43,14 @@ export const aiAdvisorEnUS = {
     deleteDescription: 'The chat will disappear from the list.',
     deleteError: 'Could not delete the chat.',
     saveError: 'Could not save the change.',
+    unpinConfirm: 'Unpin',
+    unpinDescription:
+      'This chat is past the {{count}} days chats are kept: unpinned, it leaves the list.',
+    answering: 'The AI is answering',
+    kept: 'Chats are kept for {{count}} days after the last message. Pinned chats are kept until unpinned.',
+    notSent: 'Not sent',
+    settings: 'AI settings',
+    settingsNeedsProfile: 'AI settings: no Brand profile yet',
   },
   empty: {
     title: 'How can I help?',

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CodedError } from '@/shared/api/errors'
-import { isPastedFile, PastedHistoryCard } from '@/features/ai-content'
+import { AiWorking, isPastedFile, PastedHistoryCard } from '@/features/ai-content'
 import { useApiErrorMessage } from '@/shared/hooks'
 import { openFile } from '@/shared/lib/openFile'
 import {
@@ -15,7 +15,6 @@ import {
   Image,
   ImagePreviewGroup,
   MarkdownText,
-  Spin,
   useToast,
 } from '@/shared/ui'
 import { useAdvisorFeedback, useAdvisorLiveText, type AdvisorTurn } from '../api'
@@ -137,10 +136,7 @@ export function AdvisorTurnView({
             {live}
           </MarkdownText>
         ) : (
-          <p className="flex items-center gap-2 text-body-sm text-text-tertiary">
-            <Spin size="sm" tone="ai" />
-            {t('turn.thinking')}
-          </p>
+          <AiWorking label={t('turn.thinking')} />
         )
       ) : turn.status === 'failed' ? (
         <div className="flex flex-wrap items-center gap-3 text-body-sm text-text-tertiary">

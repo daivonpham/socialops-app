@@ -120,10 +120,13 @@ export function AdvisorChatActions({
   chat,
   onDeleted,
   compact = false,
+  historyDays,
 }: {
   brandId: string
-  chat: { id: string; title: string; pinnedAt: string | null }
+  chat: { id: string; title: string; pinnedAt: string | null; lastActivityAt: string }
   onDeleted: () => void
+  /** How long a chat is kept after its last message: an unpinned older one leaves the list. */
+  historyDays: number
   /** The smaller button of a row in the list. */
   compact?: boolean
 }) {
@@ -132,7 +135,11 @@ export function AdvisorChatActions({
   const toast = useToast()
   const update = useUpdateAdvisorConversation(brandId)
   const remove = useDeleteAdvisorConversation(brandId)
-  const [step, setStep] = useState<'rename' | 'delete' | null>(null)
+  const [step, setStep] = useState<'rename' | 'delete' | 'unpin' | null>(null)
+  // Unpinned, a chat past the retention leaves the list: that is asked first.
+  const keptOnlyByPin =
+    Boolean(chat.pinnedAt) &&
+    Date.now() - new Date(chat.lastActivityAt).getTime() > historyDays * 24 * 60 * 60 * 1000
   const [title, setTitle] = useState(chat.title)
 
   const save = (changes: { title?: string; pinned?: boolean }, close: () => void) =>
@@ -172,7 +179,12 @@ export function AdvisorChatActions({
             type="button"
             role="menuitem"
             className={ROW}
-            onClick={() => save({ pinned: !chat.pinnedAt }, close)}
+            aria-expanded={keptOnlyByPin ? step === 'unpin' : undefined}
+            onClick={() =>
+              keptOnlyByPin
+                ? setStep(step === 'unpin' ? null : 'unpin')
+                : save({ pinned: !chat.pinnedAt }, close)
+            }
           >
             {chat.pinnedAt ? <IconPinOff aria-hidden /> : <IconPin aria-hidden />}
             {t(chat.pinnedAt ? 'panel.unpin' : 'panel.pin')}
@@ -203,7 +215,8 @@ export function AdvisorChatActions({
               className="mt-1 grid gap-2 border-t border-border-subtle px-2 pt-3 pb-2"
               onSubmit={(event) => {
                 event.preventDefault()
-                if (title.trim()) save({ title: title.trim() }, close)
+                const name = title.replace(/\s+/gu, ' ').trim()
+                if (name) save({ title: name }, close)
               }}
             >
               <input
@@ -231,6 +244,31 @@ export function AdvisorChatActions({
                 </button>
               </div>
             </form>
+          ) : null}
+
+          {step === 'unpin' ? (
+            <div className="mt-1 grid gap-2 border-t border-border-subtle px-2 pt-3 pb-2">
+              <p className="text-body-sm text-text-secondary">
+                {t('panel.unpinDescription', { count: historyDays })}
+              </p>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStep(null)}
+                  className="h-8 rounded-md px-3 text-label-sm text-text-secondary hover:bg-bg-surface-subtle focus-visible:focus-ring"
+                >
+                  {t('panel.cancel')}
+                </button>
+                <button
+                  type="button"
+                  disabled={update.isPending}
+                  onClick={() => save({ pinned: false }, close)}
+                  className="h-8 rounded-md bg-ai-600 px-3 text-label-sm text-text-inverse hover:bg-ai-700 focus-visible:focus-ring disabled:opacity-50"
+                >
+                  {t('panel.unpinConfirm')}
+                </button>
+              </div>
+            </div>
           ) : null}
 
           {step === 'delete' ? (
@@ -284,17 +322,25 @@ function useShortTime() {
   }, [i18n.language])
 }
 
+/** A chat of the list; one being sent has no id on the server yet. */
+type ListedChat = AdvisorConversationSummary & { unsent?: boolean; failed?: boolean }
+
 /** The person's advisor chats on this Brand, filling the panel: search, open, pin, rename, delete. */
 export function AdvisorChatListView({
   brandId,
   current,
   onSelect,
   onDeleted,
+  historyDays,
+  waiting = [],
 }: {
   brandId: string
   current: string | null
   onSelect: (id: string) => void
   onDeleted: (id: string) => void
+  historyDays: number
+  /** New chats whose first message is still on its way, or could not go. */
+  waiting?: Array<{ id: string; title: string; failed: boolean }>
 }) {
   const { t } = useTranslation('aiAdvisor')
   const errorMessage = useApiErrorMessage('aiAdvisor')
@@ -304,14 +350,29 @@ export function AdvisorChatListView({
 
   const groups = useMemo(() => {
     const words = query.trim().toLowerCase()
-    const found = (chats.data ?? []).filter((chat) => chat.title.toLowerCase().includes(words))
+    const now = new Date().toISOString()
+    // New chats still being sent come first; they have no menu until they are there.
+    const sending: ListedChat[] = waiting.map(({ id, title, failed }) => ({
+      id,
+      title,
+      lastActivityAt: now,
+      pending: !failed,
+      pinnedAt: null,
+      // Only posts are sent this way before their chat is there.
+      modes: ['work'],
+      unsent: true,
+      failed,
+    }))
+    const found = [...sending, ...(chats.data ?? [])].filter((chat) =>
+      chat.title.toLowerCase().includes(words),
+    )
     return [
       { key: 'pinned', items: found.filter((chat) => chat.pinnedAt) },
       { key: 'recent', items: found.filter((chat) => !chat.pinnedAt) },
     ].filter((group) => group.items.length)
-  }, [chats.data, query])
+  }, [chats.data, query, waiting])
 
-  const row = (chat: AdvisorConversationSummary) => (
+  const row = (chat: ListedChat) => (
     // The row whose menu is open sits above the rows after it, so they never cover the menu.
     <li key={chat.id} className="group relative min-w-0 has-[[role=menu]]:z-dropdown">
       <button
@@ -323,22 +384,38 @@ export function AdvisorChatListView({
       >
         <IconChat aria-hidden className="shrink-0 text-icon-sm text-text-tertiary" />
         <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-        {chat.pending ? (
-          <Spin size="sm" tone="ai" />
+        {chat.modes.map((mode) => (
+          <span
+            key={mode}
+            className={`shrink-0 rounded-pill border px-2 py-[2px] text-caption ${mode === 'work' ? 'border-ai-200 bg-ai-50 text-ai-700' : 'border-border-subtle bg-bg-surface text-text-secondary'}`}
+          >
+            {t(mode === 'work' ? 'mode.work' : 'mode.chat')}
+          </span>
+        ))}
+        {chat.failed ? (
+          <span className="shrink-0 text-caption text-error-700">{t('panel.notSent')}</span>
+        ) : chat.pending ? (
+          <span role="status" aria-label={t('panel.answering')} className="inline-flex">
+            <Spin size="sm" tone="ai" />
+          </span>
         ) : (
           <span className="shrink-0 text-caption text-text-tertiary group-focus-within:invisible group-hover:invisible group-has-[[role=menu]]:invisible">
             {shortTime(chat.lastActivityAt)}
           </span>
         )}
       </button>
-      <div className="absolute end-2 top-1/2 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 group-has-[[role=menu]]:opacity-100 [@media(hover:none)]:opacity-100">
-        <AdvisorChatActions
-          compact
-          brandId={brandId}
-          chat={chat}
-          onDeleted={() => onDeleted(chat.id)}
-        />
-      </div>
+      {/* A chat being answered cannot change until the answer is in. */}
+      {chat.pending || chat.unsent ? null : (
+        <div className="absolute end-2 top-1/2 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 group-has-[[role=menu]]:opacity-100 [@media(hover:none)]:opacity-100">
+          <AdvisorChatActions
+            compact
+            brandId={brandId}
+            chat={chat}
+            historyDays={historyDays}
+            onDeleted={() => onDeleted(chat.id)}
+          />
+        </div>
+      )}
     </li>
   )
 
@@ -383,6 +460,9 @@ export function AdvisorChatListView({
           </p>
         )}
       </div>
+      <p className="border-t border-border-subtle px-4 py-2 text-caption text-text-tertiary">
+        {t('panel.kept', { count: historyDays })}
+      </p>
     </div>
   )
 }

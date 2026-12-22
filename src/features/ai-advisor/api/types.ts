@@ -39,7 +39,8 @@ export type AdvisorTurn = {
   createdAt: string
 }
 
-export type AdvisorConversationSummary = {
+/** What a chat is, both in the list and opened. */
+type AdvisorChat = {
   id: string
   title: string
   lastActivityAt: string
@@ -47,8 +48,15 @@ export type AdvisorConversationSummary = {
   pinnedAt: string | null
 }
 
-export type AdvisorConversation = AdvisorConversationSummary & {
+export type AdvisorConversationSummary = AdvisorChat & {
+  /** The modes the chat was used in: chat for answers, work for posts made. */
+  modes: Array<'chat' | 'work'>
+}
+
+export type AdvisorConversation = AdvisorChat & {
   turns: AdvisorTurn[]
+  /** The posts made in this chat; the chat shows them from the content AI's own reading of it. */
+  contentTurns: Array<Pick<AdvisorTurn, 'id' | 'status' | 'errorCode' | 'createdAt'>>
   /** How much of what the advisor is sent the chat fills, 0 to 1. */
   fullness: number
 }

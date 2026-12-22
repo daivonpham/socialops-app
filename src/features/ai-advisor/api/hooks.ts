@@ -36,11 +36,14 @@ export function useAdvisorAvailability(brandId: string | null) {
   })
 }
 
+/** The chats; asked again every two seconds while one of them is waiting for the AI. */
 export function useAdvisorConversations(brandId: string | null, enabled = true) {
   return useQuery({
     queryKey: AI_ADVISOR_QUERY_KEYS.conversations(brandId),
     queryFn: () => getAdvisorConversations(brandId!),
     enabled: brandId !== null && enabled,
+    refetchInterval: (query) =>
+      query.state.data?.some((conversation) => conversation.pending) ? POLL_MS : false,
   })
 }
 
