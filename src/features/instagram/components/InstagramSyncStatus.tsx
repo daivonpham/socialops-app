@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { CodedError } from '@/shared/api/errors'
 import { useApiErrorMessage } from '@/shared/hooks'
 import { formatDate } from '@/shared/i18n'
-import { Alert, SyncNotice } from '@/shared/ui'
+import { NoticeAlert, SyncNotice } from '@/shared/ui'
 import type { InstagramAccountDto } from '../api'
 
 const DATA_KEYS = new Set(['dashboard', 'media', 'media-detail'])
@@ -68,8 +68,8 @@ export function InstagramSyncBanner({ accounts }: { accounts: InstagramAccountDt
         />
       ) : null}
       {blind.length ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`instagram-insights:${blind.map((item) => item.id).join()}`}
           tone="warning"
           title={t('sync.insightsMissingTitle', {
             names: blind.map((account) => `@${account.username}`).join(', '),
@@ -78,8 +78,8 @@ export function InstagramSyncBanner({ accounts }: { accounts: InstagramAccountDt
         />
       ) : null}
       {failing.length ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`instagram-sync:${failing[0]!.sync.lastErrorCode}:${failing.map((item) => item.id).join()}`}
           tone="warning"
           title={t('sync.failedTitle', { count: failing.length })}
           description={t('sync.failedDescription', {
@@ -91,8 +91,8 @@ export function InstagramSyncBanner({ accounts }: { accounts: InstagramAccountDt
         />
       ) : null}
       {recent ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`instagram-history:${history}`}
           tone="info"
           title={t('sync.historyNote', { date: formatDate(history, i18n.resolvedLanguage) })}
         />

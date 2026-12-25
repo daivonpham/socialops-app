@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { formatDate } from '@/shared/i18n'
-import { Alert, Button, IconRefresh } from '@/shared/ui'
+import { Button, IconRefresh, NoticeAlert } from '@/shared/ui'
 import type { TikTokAccountDto } from '../api'
 
 /**
@@ -39,8 +39,8 @@ export function TikTokConnectionHealthBanner({
       : t('health.bannerExpiring', { names })
 
   return (
-    <Alert
-      variant="soft"
+    <NoticeAlert
+      noticeKey={`tiktok-health:${affected[0]!.health}:${affected.map((item) => item.id).join()}`}
       tone="warning"
       title={
         !cut.length && !missing.length && deadline

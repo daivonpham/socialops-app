@@ -7,8 +7,8 @@ import { formatDate, formatDateTime, formatNumber, type AppLocale } from '@/shar
 import { formatCompact, formatDayMonth, formatPercent } from '@/shared/lib/analyticsFormat'
 import { useActiveBrand } from '@/shared/scope'
 import {
-  Alert,
   Button,
+  type ChartTone,
   DashboardCard,
   DonutChart,
   EmptyState,
@@ -19,10 +19,10 @@ import {
   IconShare,
   IconView,
   LineChart,
+  NoticeAlert,
   SectionError,
   Spin,
   Tooltip,
-  type ChartTone,
 } from '@/shared/ui'
 import { useTikTokVideo, type TikTokVideoDetailDto } from '../api'
 import { TIKTOK_ROUTES } from '../config/tiktok.routes'
@@ -85,8 +85,8 @@ export default function TikTokVideoDetailPage() {
     <div className="grid gap-6">
       {header}
       {data.removed ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`tiktok-removed:${video.id}`}
           tone="warning"
           title={t('detail.removed')}
           description={t('detail.removedDescription')}

@@ -12,8 +12,8 @@ import { formatDateTime, formatNumber, type AppLocale } from '@/shared/i18n'
 import { formatCompact, formatDayMonth, formatPercent } from '@/shared/lib/analyticsFormat'
 import { useActiveBrand } from '@/shared/scope'
 import {
-  Alert,
   Button,
+  type ChartTone,
   DashboardCard,
   DonutChart,
   EmptyState,
@@ -25,10 +25,10 @@ import {
   IconOpen,
   IconView,
   LineChart,
+  NoticeAlert,
   SectionError,
   Spin,
   Tooltip,
-  type ChartTone,
 } from '@/shared/ui'
 import {
   useInstagramMediaDetail,
@@ -134,16 +134,16 @@ export default function InstagramPostDetailPage() {
     <div className="grid gap-6">
       {header}
       {data.removed && !media.expiresAt ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`instagram-removed:${media.id}`}
           tone="warning"
           title={t('detail.removed')}
           description={t('detail.removedDescription')}
         />
       ) : null}
       {media.expiresAt ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`instagram-story:${storyLive ? 'live' : 'ended'}:${media.id}`}
           tone="info"
           title={t(storyLive ? 'detail.storyLive' : 'detail.storyEnded', {
             time: formatDateTime(media.expiresAt, locale),
@@ -151,8 +151,8 @@ export default function InstagramPostDetailPage() {
         />
       ) : null}
       {data.insightsSyncedAt ? null : (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`instagram-no-insights:${media.id}`}
           tone="info"
           title={t('detail.noInsights')}
           description={t('detail.noInsightsDescription')}

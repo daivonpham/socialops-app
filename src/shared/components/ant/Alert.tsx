@@ -1,6 +1,7 @@
 import { Alert as AntAlert } from 'antd'
+import { useTranslation } from 'react-i18next'
 import type { AlertPillAction, AlertProps } from '@/shared/ui/primitives/Alert'
-import { IconArrowRight } from './icons'
+import { IconArrowRight, IconClose } from './icons'
 
 const PILL_TONE: Record<AlertProps['tone'], { surface: string; chip: string; arrow: string }> = {
   success: {
@@ -68,6 +69,7 @@ export function Alert({
   closable,
   onClose,
 }: AlertProps) {
+  const { t } = useTranslation('common')
   if (variant === 'pill') return <PillAlert tone={tone} title={title} pillAction={pillAction} />
 
   const isSoft = variant === 'soft'
@@ -79,7 +81,9 @@ export function Alert({
       message={title}
       description={description}
       action={action}
-      closable={closable}
+      closable={
+        closable ? { closeIcon: <IconClose aria-hidden />, 'aria-label': t('alert.close') } : false
+      }
       onClose={onClose}
       showIcon
     />

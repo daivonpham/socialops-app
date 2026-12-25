@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { formatDate } from '@/shared/i18n'
-import { Alert, Button, IconRefresh } from '@/shared/ui'
+import { Button, IconRefresh, NoticeAlert } from '@/shared/ui'
 import type { FacebookPageDto } from '../api'
 
 const PAUSED = new Set<FacebookPageDto['health']>(['token_expired', 'permission_missing'])
@@ -46,16 +46,16 @@ export function FacebookConnectionHealthBanner({
   const help = canManage ? '' : ` ${t('tokenHealth.askManager')}`
 
   return paused.length ? (
-    <Alert
-      variant="soft"
+    <NoticeAlert
+      noticeKey={`facebook-paused:${paused.map((item) => item.id).join()}`}
       tone="warning"
       title={t('tokenHealth.pausedTitle', { count: paused.length })}
       description={`${t('tokenHealth.pausedDescription', { pages: names })}${help}`}
       action={action}
     />
   ) : (
-    <Alert
-      variant="soft"
+    <NoticeAlert
+      noticeKey={`facebook-expiring:${deadline}:${expiring.map((item) => item.id).join()}`}
       tone="warning"
       title={
         deadline

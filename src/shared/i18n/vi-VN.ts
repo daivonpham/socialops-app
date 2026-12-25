@@ -2,6 +2,7 @@ import type { TranslationShape } from './types'
 import type { commonEnUS } from './en-US'
 
 export const commonViVN = {
+  alert: { close: 'Đóng thông báo' },
   videoPreview: {
     unavailable: 'Không phát được video ở đây',
     play: 'Phát video',

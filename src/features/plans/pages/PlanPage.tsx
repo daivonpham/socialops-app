@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router-dom'
 import { formatDate, formatDateTime, resolveLocale } from '@/shared/i18n'
-import { Alert, Button, IconPlan, SectionError, Spin, StatusTag } from '@/shared/ui'
+import { Button, IconPlan, NoticeAlert, SectionError, Spin, StatusTag } from '@/shared/ui'
 import { useMyPlan, usePaymentOffers } from '../api'
 import { PlanCompare } from '../components/PlanCompare'
 import { PlanKeepEditor } from '../components/PlanKeepEditor'
@@ -47,9 +47,9 @@ export default function PlanPage() {
       </header>
 
       {openOrderId ? (
-        <Alert
+        <NoticeAlert
+          noticeKey={`open-order:${openOrderId}`}
           tone="info"
-          variant="soft"
           title={t('page.openOrder')}
           action={
             <Button

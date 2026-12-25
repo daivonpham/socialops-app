@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { formatDate } from '@/shared/i18n'
-import { Alert, SyncNotice } from '@/shared/ui'
+import { NoticeAlert, SyncNotice } from '@/shared/ui'
 import { useFacebookSyncStatus, type FacebookSyncStatusDto } from '../api'
 import { persistentSyncIssues } from '../model/sync-issues'
 import { syncProgress } from '../model/sync-progress'
@@ -118,8 +118,8 @@ export function FacebookSyncBanner({
         />
       ) : null}
       {failing.length ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`facebook-sync:${rateLimitedOnly ? 'limited' : 'failed'}:${failing.map((item) => item.pageId).join()}`}
           tone="warning"
           title={
             rateLimitedOnly

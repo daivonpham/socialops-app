@@ -299,6 +299,13 @@
     color: inherit;
   }
 
+  /* Level with the button beside it. */
+  .app-alert--soft .ant-alert-action + .ant-alert-close-icon {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+  }
+
   .app-alert--soft-success {
     border-color: #bbf7d0;
     background: #dcfce7;

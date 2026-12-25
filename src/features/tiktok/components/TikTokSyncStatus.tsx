@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useApiErrorMessage } from '@/shared/hooks'
 import { CodedError } from '@/shared/api/errors'
 import { formatDate } from '@/shared/i18n'
-import { Alert, SyncNotice } from '@/shared/ui'
+import { NoticeAlert, SyncNotice } from '@/shared/ui'
 import type { TikTokAccountDto } from '../api'
 
 const NON_DATA_KEYS = new Set(['integration', 'creator-info'])
@@ -69,8 +69,8 @@ export function TikTokSyncBanner({ accounts }: { accounts: TikTokAccountDto[] })
         />
       ) : null}
       {failing.length ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`tiktok-sync:${failing[0]!.sync.lastErrorCode}:${failing.map((item) => item.id).join()}`}
           tone="warning"
           title={t('sync.failedTitle', { count: failing.length })}
           description={t('sync.failedDescription', {
@@ -82,8 +82,8 @@ export function TikTokSyncBanner({ accounts }: { accounts: TikTokAccountDto[] })
         />
       ) : null}
       {recent ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`tiktok-history:${history}`}
           tone="info"
           title={t('sync.historyNote', { date: formatDate(history, i18n.resolvedLanguage) })}
         />

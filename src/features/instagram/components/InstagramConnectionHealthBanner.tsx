@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { formatDate } from '@/shared/i18n'
-import { Alert, Button, IconRefresh } from '@/shared/ui'
+import { Button, IconRefresh, NoticeAlert } from '@/shared/ui'
 import type { InstagramAccountDto } from '../api'
 import { needsProfessional } from '../model/health'
 
@@ -50,8 +50,8 @@ export function InstagramConnectionHealthBanner({
   const description = t(`health.${kind}`, { names })
 
   return (
-    <Alert
-      variant="soft"
+    <NoticeAlert
+      noticeKey={`instagram-health:${kind}:${affected.map((item) => item.id).join()}`}
       tone="warning"
       title={
         deadline

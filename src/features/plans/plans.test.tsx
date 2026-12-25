@@ -141,6 +141,14 @@ describe('PlanNotice', () => {
     expect(await screen.findByText(/locked/)).toBeInTheDocument()
   })
 
+  it('closes, leaving no empty band above the page', async () => {
+    mockApi({ state: 'locked' })
+    const { container } = renderRoutes([{ path: '/', element: <PlanNotice /> }], { scope })
+    await userEvent.click(await screen.findByRole('button', { name: 'Close notice' }))
+    expect(screen.queryByText(/locked/)).not.toBeInTheDocument()
+    expect(container.querySelector('.empty\\:hidden')).toBeEmptyDOMElement()
+  })
+
   it('tells a member that the Brand is locked', async () => {
     mockApi({}, { isOwner: false, lockedBrandIds: ['b1'] })
     renderRoutes([{ path: '/', element: <PlanNotice /> }], { scope })

@@ -981,6 +981,11 @@ Billing limit
 
 Actionable errors must not disappear too quickly.
 
+A persistent alert standing on a page can always be closed: use `NoticeAlert` with a `noticeKey`
+naming the situation. It stays closed until the situation changes, or for 3 days (warning, error)
+or 90 days (info, success). Errors of a form or a request, and text explaining why something is
+disabled, stay a plain `Alert`.
+
 ---
 
 # 33. Loading

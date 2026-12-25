@@ -18,6 +18,7 @@ import {
   Button,
   DashboardCard,
   EmptyState,
+  NoticeAlert,
   SectionError,
   SectionSkeleton,
   Spin,
@@ -195,8 +196,8 @@ function Overview({
   return (
     <>
       {issues.length ? (
-        <Alert
-          variant="soft"
+        <NoticeAlert
+          noticeKey={`overview-issues:${issues.map((item) => `${item.platform}-${item.id}-${item.health}-${item.sync}`).join()}`}
           tone="warning"
           title={t('issues.title', { count: issues.length })}
           description={t('issues.description', {
@@ -205,9 +206,9 @@ function Overview({
         />
       ) : null}
       {lateData.map((platform) => (
-        <Alert
+        <NoticeAlert
+          noticeKey={`overview-history:${platform}:${summary.dataSince[platform]}`}
           key={platform}
-          variant="soft"
           tone="info"
           title={t('dataSince', {
             platform: t(`platformNames.${platform}`),

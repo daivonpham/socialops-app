@@ -1,4 +1,5 @@
 export const commonEnUS = {
+  alert: { close: 'Close notice' },
   videoPreview: {
     unavailable: 'This video cannot play here',
     play: 'Play video',
