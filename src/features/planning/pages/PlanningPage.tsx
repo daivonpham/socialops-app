@@ -27,6 +27,7 @@ import {
   useRetryPlanningPublication,
   useRetryFailedPlanningPublications,
   useDeletePublishedPlanningPublication,
+  useRemovePublishedPlanningPublication,
   useDiscardUnknownPlanningPublication,
   useDeleteAllPlanningPublications,
   useReconcileUnknownPlanningPublications,
@@ -213,6 +214,7 @@ export default function PlanningPage() {
   const retryPublication = useRetryPlanningPublication(brandId)
   const retryFailed = useRetryFailedPlanningPublications(brandId)
   const deletePublished = useDeletePublishedPlanningPublication(brandId)
+  const removePublished = useRemovePublishedPlanningPublication(brandId)
   const discardUnknown = useDiscardUnknownPlanningPublication(brandId)
   const deleteAll = useDeleteAllPlanningPublications(brandId)
   const reconcileUnknown = useReconcileUnknownPlanningPublications(brandId)
@@ -496,6 +498,19 @@ export default function PlanningPage() {
             toast.success({ title: t('detail.deletePublishedSuccess') })
           } catch (error) {
             toast.error({ title: errorMessage(error, t('detail.deletePublishedError')) })
+            throw error
+          }
+        }}
+        onRemovePublished={async (publicationId) => {
+          if (!brandId) return
+          try {
+            const response = await removePublished.mutateAsync({ brandId, publicationId })
+            setSelectedContent(
+              ['cancelled', 'deleted'].includes(response.data.status) ? null : response.data,
+            )
+            toast.success({ title: t('instagramDelete.removed') })
+          } catch (error) {
+            toast.error({ title: errorMessage(error, t('instagramDelete.removeError')) })
             throw error
           }
         }}

@@ -2,6 +2,7 @@ import { apiClient } from '@/shared/api/client'
 import type { CommonApiResponse } from '@/shared/api/types'
 import type {
   CreatePlanningContentInput,
+  HashtagSuggestion,
   InstagramCropRatio,
   InstagramPostCheck,
   InstagramPostType,
@@ -254,6 +255,18 @@ export async function deletePublishedPlanningPublication(input: {
   ).data
 }
 
+/** Takes a published Instagram post off the calendar; it stays on Instagram. */
+export async function removePublishedPlanningPublication(input: {
+  brandId: string
+  publicationId: string
+}) {
+  return (
+    await apiClient.delete<CommonApiResponse<PlanningContent>>(
+      `/brands/${input.brandId}/planning/publications/${input.publicationId}/local`,
+    )
+  ).data
+}
+
 export async function discardUnknownPlanningPublication(input: {
   brandId: string
   publicationId: string
@@ -282,4 +295,24 @@ export async function getPlanningSummary(
       params: range,
     })
   ).data
+}
+
+/** Empty while the API has suggestions switched off. */
+export async function suggestHashtags(query: string, signal?: AbortSignal) {
+  return (
+    await apiClient.get<CommonApiResponse<HashtagSuggestion[]>>('/hashtags/suggest', {
+      params: { q: query },
+      signal,
+    })
+  ).data
+}
+
+export async function getHashtagHistory(signal?: AbortSignal) {
+  return (
+    await apiClient.get<CommonApiResponse<Array<{ name: string }>>>('/hashtags/history', { signal })
+  ).data
+}
+
+export async function pickHashtag(id: string) {
+  await apiClient.post(`/hashtags/${encodeURIComponent(id)}/pick`, {})
 }

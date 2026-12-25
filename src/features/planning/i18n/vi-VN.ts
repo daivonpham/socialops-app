@@ -347,6 +347,13 @@ export const planningViVN = {
     stepDelete: 'Bấm ⋯ trên bài rồi chọn Xóa.',
     after:
       'Sau khi bạn xóa, mục thống kê Instagram sẽ ngừng hiển thị bài này trong khoảng một ngày. Lịch đăng vẫn giữ lại bài để bạn xem lại.',
+    afterRemovable:
+      'Sau khi bạn xóa, mục thống kê Instagram sẽ ngừng hiển thị bài này trong khoảng một ngày.',
+    removeHint:
+      'Nút Xóa khỏi SocialOps chỉ gỡ bài khỏi lịch đăng. Bài trên Instagram vẫn còn cho tới khi bạn xóa ở đó.',
+    remove: 'Xóa khỏi SocialOps',
+    removed: 'Đã xóa bài khỏi SocialOps.',
+    removeError: 'Chưa xóa được bài khỏi SocialOps. Hãy thử lại.',
     open: 'Mở trên Instagram',
   },
   create: {
@@ -450,6 +457,15 @@ export const planningViVN = {
       remove: 'Xóa {{name}}',
       rejected_one: 'Đã bỏ {{count}} tệp: loại bài này không nhận tệp đó.',
       rejected_other: 'Đã bỏ {{count}} tệp: loại bài này không nhận các tệp đó.',
+    },
+    hashtag: {
+      suggestions: 'Gợi ý hashtag',
+      add: 'Hashtag',
+      history: 'Lịch sử',
+      posts: '{{posts}} bài đăng',
+      touching:
+        'TikTok có thể không nhận ra hashtag viết dính nhau hoặc dính dấu câu. Hãy để dấu cách ở hai bên.',
+      setApart: 'Tách hashtag',
     },
     tiktok: {
       title: 'Cài đặt TikTok',

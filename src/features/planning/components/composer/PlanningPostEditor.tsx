@@ -28,6 +28,7 @@ import {
   Popover,
   Tabs,
   Textarea,
+  type TextareaProps,
 } from '@/shared/ui'
 import {
   INSTAGRAM_LIMITS,
@@ -48,6 +49,7 @@ import {
   TIKTOK_LIMITS,
 } from '../../model'
 import type { InstagramPostType } from '../../api'
+import { HashtagTextarea, HashtagTouchingNote } from './HashtagTextarea'
 import { InstagramFileNotice } from './InstagramFileNotice'
 import { InstagramPostSettings } from './InstagramPostSettings'
 import { PlanningAccountMultiSelect } from './PlanningAccountMultiSelect'
@@ -118,6 +120,7 @@ export function PlanningPostEditor({
     isReelPost(draft.postType) && draft.media[0]?.type === 'video' ? draft.media[0] : null
 
   const instagram = draft.platform === 'instagram'
+  const tiktok = draft.platform === 'tiktok'
   const videoTooLarge = (file: File) =>
     instagram &&
     file.type.startsWith('video/') &&
@@ -196,6 +199,114 @@ export function PlanningPostEditor({
     }))
     onMediaAdded?.(media)
   }
+
+  /** Under the caption: files and the like, a TikTok post's hashtags, and how long it is. */
+  const captionBar = (hashtags: ReactNode) => (
+    <div className="flex items-center gap-1 border-t border-border-subtle px-2 py-1">
+      {!published ? (
+        <>
+          <input
+            ref={fileInputRef}
+            type="file"
+            hidden
+            multiple={
+              draft.postType === 'facebook_feed' ||
+              draft.postType === 'instagram_feed' ||
+              draft.postType === 'tiktok_photo'
+            }
+            accept={
+              draft.postType === 'tiktok_photo'
+                ? TIKTOK_LIMITS.photoTypes.join(',')
+                : draft.postType === 'tiktok_video'
+                  ? TIKTOK_LIMITS.videoTypes.join(',')
+                  : draft.postType === 'instagram_feed'
+                    ? 'image/jpeg,image/png,image/webp,video/mp4'
+                    : draft.postType.includes('video') || draft.postType.includes('reel')
+                      ? 'video/*'
+                      : 'image/*'
+            }
+            onChange={(event) => {
+              addMedia(event.target.files)
+              if (event.target.files?.length) setMediaPopoverOpen(false)
+              event.target.value = ''
+            }}
+          />
+          <Popover
+            placement="bottomLeft"
+            open={mediaPopoverOpen}
+            onOpenChange={setMediaPopoverOpen}
+            content={
+              <div className="grid w-56 gap-2 p-3">
+                <p className="text-label-sm text-text-primary">{t('composer.media.add')}</p>
+                <p className="text-caption text-text-tertiary">{t('composer.media.hint')}</p>
+                <Button variant="primary" onClick={() => fileInputRef.current?.click()}>
+                  {t('composer.media.chooseFiles')}
+                </Button>
+              </div>
+            }
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<FaImages aria-hidden className="text-icon-md" />}
+              aria-label={t('composer.media.add')}
+            />
+          </Popover>
+          {draft.platform === 'facebook' && draft.postType === 'facebook_feed' ? (
+            <Popover
+              placement="bottomLeft"
+              content={
+                <div className="w-72 p-3">
+                  <Input
+                    label={t('composer.content.link')}
+                    value={draft.link}
+                    placeholder="https://"
+                    onChange={(event) =>
+                      setDraft((current) => ({ ...current, link: event.target.value }))
+                    }
+                  />
+                </div>
+              }
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<FaLink aria-hidden className="text-icon-md" />}
+                aria-label={t('composer.content.link')}
+              />
+            </Popover>
+          ) : null}
+          {commentable ? (
+            <span className="relative inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<FaComment aria-hidden className="text-icon-md" />}
+                aria-label={t('composer.firstComment.toggle')}
+                aria-expanded={commentOpen}
+                onClick={() => setCommentOpen((open) => !open)}
+              />
+              {hasFirstComment ? (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-success-500 ring-2 ring-bg-surface"
+                />
+              ) : null}
+            </span>
+          ) : null}
+        </>
+      ) : null}
+      {hashtags ?? <span className="flex-1" />}
+      {perAccountCaption ? null : (
+        <CaptionCounter
+          caption={draft.caption}
+          limit={captionLimit}
+          instagram={instagram}
+          className={tiktok ? 'shrink-0 px-2' : 'px-2'}
+        />
+      )}
+    </div>
+  )
 
   return (
     <section className="overflow-hidden rounded-xl border border-border-subtle bg-bg-surface shadow-xs">
@@ -351,7 +462,9 @@ export function PlanningPostEditor({
                   {t('composer.customization.sharedCaptionHidden')}
                 </p>
               ) : (
-                <Textarea
+                <CaptionField
+                  tiktok={tiktok}
+                  bar={captionBar}
                   value={draft.caption}
                   rows={7}
                   maxLength={captionLimit}
@@ -366,116 +479,15 @@ export function PlanningPostEditor({
                   }
                 />
               )}
-              <div className="flex items-center gap-1 border-t border-border-subtle px-2 py-1.5">
-                {!published ? (
-                  <>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      hidden
-                      multiple={
-                        draft.postType === 'facebook_feed' ||
-                        draft.postType === 'instagram_feed' ||
-                        draft.postType === 'tiktok_photo'
-                      }
-                      accept={
-                        draft.postType === 'tiktok_photo'
-                          ? TIKTOK_LIMITS.photoTypes.join(',')
-                          : draft.postType === 'tiktok_video'
-                            ? TIKTOK_LIMITS.videoTypes.join(',')
-                            : draft.postType === 'instagram_feed'
-                              ? 'image/jpeg,image/png,image/webp,video/mp4'
-                              : draft.postType.includes('video') || draft.postType.includes('reel')
-                                ? 'video/*'
-                                : 'image/*'
-                      }
-                      onChange={(event) => {
-                        addMedia(event.target.files)
-                        if (event.target.files?.length) setMediaPopoverOpen(false)
-                        event.target.value = ''
-                      }}
-                    />
-                    <Popover
-                      placement="bottomLeft"
-                      open={mediaPopoverOpen}
-                      onOpenChange={setMediaPopoverOpen}
-                      content={
-                        <div className="grid w-56 gap-2 p-3">
-                          <p className="text-label-sm text-text-primary">
-                            {t('composer.media.add')}
-                          </p>
-                          <p className="text-caption text-text-tertiary">
-                            {t('composer.media.hint')}
-                          </p>
-                          <Button variant="primary" onClick={() => fileInputRef.current?.click()}>
-                            {t('composer.media.chooseFiles')}
-                          </Button>
-                        </div>
-                      }
-                    >
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={<FaImages aria-hidden className="text-icon-md" />}
-                        aria-label={t('composer.media.add')}
-                      />
-                    </Popover>
-                    {draft.platform === 'facebook' && draft.postType === 'facebook_feed' ? (
-                      <Popover
-                        placement="bottomLeft"
-                        content={
-                          <div className="w-72 p-3">
-                            <Input
-                              label={t('composer.content.link')}
-                              value={draft.link}
-                              placeholder="https://"
-                              onChange={(event) =>
-                                setDraft((current) => ({ ...current, link: event.target.value }))
-                              }
-                            />
-                          </div>
-                        }
-                      >
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon={<FaLink aria-hidden className="text-icon-md" />}
-                          aria-label={t('composer.content.link')}
-                        />
-                      </Popover>
-                    ) : null}
-                    {commentable ? (
-                      <span className="relative inline-flex">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon={<FaComment aria-hidden className="text-icon-md" />}
-                          aria-label={t('composer.firstComment.toggle')}
-                          aria-expanded={commentOpen}
-                          onClick={() => setCommentOpen((open) => !open)}
-                        />
-                        {hasFirstComment ? (
-                          <span
-                            aria-hidden
-                            className="pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-success-500 ring-2 ring-bg-surface"
-                          />
-                        ) : null}
-                      </span>
-                    ) : null}
-                  </>
-                ) : null}
-                <span className="flex-1" />
-                {perAccountCaption ? null : (
-                  <CaptionCounter
-                    caption={draft.caption}
-                    limit={captionLimit}
-                    instagram={instagram}
-                    className="px-2"
-                  />
-                )}
-              </div>
+              {perAccountCaption ? captionBar(null) : null}
             </div>
           )}
+          {tiktok && !perAccountCaption ? (
+            <HashtagTouchingNote
+              caption={draft.caption}
+              onFix={(caption) => setDraft((current) => ({ ...current, caption }))}
+            />
+          ) : null}
           {sharedCaptionMissing ? (
             <span role="alert" className="text-caption text-error-700">
               {t('composer.customization.captionRequired')}
@@ -695,7 +707,26 @@ export function PlanningPostEditor({
                             icon={<IconPenLine aria-hidden />}
                             label={t('composer.content.caption')}
                           />
-                          <Textarea
+                          <CaptionField
+                            tiktok={tiktok}
+                            bar={(hashtags) => (
+                              <div
+                                className={`flex items-center gap-2 text-caption ${tiktok ? 'mt-2' : ''}`}
+                              >
+                                {missing ? (
+                                  <span className="text-error-700">
+                                    {t('composer.customization.captionRequired')}
+                                  </span>
+                                ) : null}
+                                {hashtags}
+                                <CaptionCounter
+                                  caption={caption}
+                                  limit={captionLimit}
+                                  instagram={instagram}
+                                  className={tiktok ? 'ms-auto shrink-0' : 'ms-auto'}
+                                />
+                              </div>
+                            )}
                             value={caption}
                             rows={4}
                             maxLength={captionLimit}
@@ -711,20 +742,21 @@ export function PlanningPostEditor({
                               }))
                             }
                           />
-                          <div className="flex items-center gap-2 text-caption">
-                            {missing ? (
-                              <span className="text-error-700">
-                                {t('composer.customization.captionRequired')}
-                              </span>
-                            ) : null}
-                            <CaptionCounter
-                              caption={caption}
-                              limit={captionLimit}
-                              instagram={instagram}
-                              className="ms-auto"
-                            />
-                          </div>
                           {instagram ? <CaptionLinkNote caption={caption} /> : null}
+                          {tiktok ? (
+                            <HashtagTouchingNote
+                              caption={caption}
+                              onFix={(fixed) =>
+                                setDraft((current) => ({
+                                  ...current,
+                                  captionOverrides: {
+                                    ...current.captionOverrides,
+                                    [account.id]: fixed,
+                                  },
+                                }))
+                              }
+                            />
+                          ) : null}
                         </div>
                         {showComment ? (
                           <div className="grid gap-2 border-t border-border-subtle pt-4">
@@ -781,6 +813,25 @@ function FieldGroup({
       </span>
       {children}
     </div>
+  )
+}
+
+/** Hashtags are suggested with TikTok's figures, so only for TikTok posts. */
+function CaptionField({
+  tiktok,
+  bar,
+  ...props
+}: Omit<TextareaProps, 'defaultValue' | 'label' | 'hint'> & {
+  tiktok: boolean
+  /** What stands under the field, around the hashtags to pick from. */
+  bar: (hashtags: ReactNode) => ReactNode
+}) {
+  if (tiktok) return <HashtagTextarea {...props} bar={bar} />
+  return (
+    <>
+      <Textarea {...props} />
+      {bar(null)}
+    </>
   )
 }
 

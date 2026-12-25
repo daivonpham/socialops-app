@@ -75,6 +75,7 @@ export function PlanningPostModal({
   reconciling,
   onOpenPublishedEditor,
   onDeletePublished,
+  onRemovePublished,
   onDiscardUnknown,
   onRetryEdit,
   onDismissEdit,
@@ -93,6 +94,8 @@ export function PlanningPostModal({
   reconciling: boolean
   onOpenPublishedEditor: (publication: PlanningPublication) => void
   onDeletePublished: (publicationId: string) => Promise<void>
+  /** Takes a published Instagram post off the calendar, leaving it on Instagram. */
+  onRemovePublished: (publicationId: string) => Promise<void>
   onDiscardUnknown: (publicationId: string) => Promise<void>
   onRetryEdit: (publication: PlanningPublication) => void
   onDismissEdit: (publicationId: string) => void
@@ -474,6 +477,16 @@ export function PlanningPostModal({
         open={Boolean(deletePublication) && content?.platform === 'instagram'}
         accountName={deletePublication?.target.name}
         postUrl={deletePublication?.externalPostUrl}
+        removing={deleting === 'publication'}
+        onRemove={() => {
+          if (!deletePublication) return
+          const id = deletePublication.id
+          void submitDelete(
+            'publication',
+            () => onRemovePublished(id),
+            () => setDeletePublication(null),
+          )
+        }}
         onClose={() => setDeletePublication(null)}
       />
       <Modal

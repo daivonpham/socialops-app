@@ -64,7 +64,7 @@ export function PlanningCalendarStack({
       }}
       placement="bottomLeft"
       content={
-        <div className="grid w-[20rem] max-w-[calc(100vw-2rem)]">
+        <div className="grid w-[26rem] max-w-[calc(100vw-2rem)] grid-cols-1">
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-4 py-3">
             <p className="text-label-md text-text-primary">
               {formatLocalizedDate(firstDate, i18n.resolvedLanguage, {
@@ -79,7 +79,7 @@ export function PlanningCalendarStack({
           </div>
           <ul
             ref={listRef}
-            className="planning-calendar-stack-list grid max-h-[24rem] gap-2 overflow-y-auto p-2"
+            className="planning-calendar-stack-list grid max-h-[24rem] grid-cols-1 gap-2 overflow-y-auto p-2"
           >
             {contents.map((content) => (
               <li key={content.id}>

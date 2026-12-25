@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useMutation,
   useQueries,
   useQuery,
@@ -23,10 +24,14 @@ import {
   editPublishedPlanningCaption,
   editPublishedPlanningCaptions,
   deletePublishedPlanningPublication,
+  removePublishedPlanningPublication,
   discardUnknownPlanningPublication,
   deleteAllPlanningPublications,
   dismissUnknownPlanningEdit,
   getPlanningSummary,
+  getHashtagHistory,
+  pickHashtag,
+  suggestHashtags,
 } from './service'
 import type {
   CreatePlanningContentInput,
@@ -198,6 +203,7 @@ function usePlanningMutation<TInput, TOutput = unknown>(
   return useMutation({
     mutationFn,
     onSuccess: async () => {
+      void client.invalidateQueries({ queryKey: HASHTAG_HISTORY_KEY })
       await client.invalidateQueries({ queryKey: PLANNING_QUERY_KEYS.root(brandId) })
     },
   })
@@ -247,6 +253,10 @@ export function useDeletePublishedPlanningPublication(brandId: string | null) {
   return usePlanningMutation(brandId, deletePublishedPlanningPublication)
 }
 
+export function useRemovePublishedPlanningPublication(brandId: string | null) {
+  return usePlanningMutation(brandId, removePublishedPlanningPublication)
+}
+
 export function useDiscardUnknownPlanningPublication(brandId: string | null) {
   return usePlanningMutation(brandId, discardUnknownPlanningPublication)
 }
@@ -278,4 +288,34 @@ export function useInstagramPostCheck(
 
 export function useCropPlanningMedia() {
   return useMutation({ mutationFn: cropPlanningMedia })
+}
+
+/** Hashtags for what is being typed; the last ones stay while the next are read. */
+export function useHashtagSuggestions(query: string | null) {
+  return useQuery({
+    queryKey: ['hashtags', query] as const,
+    queryFn: ({ signal }) => suggestHashtags(query!, signal),
+    enabled: query !== null,
+    placeholderData: query === null ? undefined : keepPreviousData,
+    staleTime: 5 * 60_000,
+    // Only a help while writing: one that fails is simply not shown.
+    retry: false,
+    select: (response) => response.data,
+  })
+}
+
+const HASHTAG_HISTORY_KEY = ['hashtag-history'] as const
+
+/** Hashtags of the TikTok posts this person made, the latest first. */
+export function useHashtagHistory() {
+  return useQuery({
+    queryKey: HASHTAG_HISTORY_KEY,
+    queryFn: ({ signal }) => getHashtagHistory(signal),
+    retry: false,
+    select: (response) => response.data,
+  })
+}
+
+export function usePickHashtag() {
+  return useMutation({ mutationFn: pickHashtag })
 }

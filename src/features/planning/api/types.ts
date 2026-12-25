@@ -259,3 +259,12 @@ export type InstagramPostCheck = {
 }
 
 export type InstagramCropRatio = '4:5' | '1:1' | '1.91:1'
+
+/** A hashtag suggested while typing. */
+export type HashtagSuggestion = {
+  id: string
+  name: string
+  viewCount: number
+  /** Posts that use it. */
+  videoCount: number
+}

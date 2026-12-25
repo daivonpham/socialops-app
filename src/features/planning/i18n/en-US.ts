@@ -349,6 +349,12 @@ export const planningEnUS = {
     stepDelete: 'Press ⋯ on the post, then choose Delete.',
     after:
       'Once deleted, the post leaves the Instagram figures within about a day. The calendar keeps it for your records.',
+    afterRemovable: 'Once deleted, the post leaves the Instagram figures within about a day.',
+    removeHint:
+      'Remove from SocialOps only takes the post off the calendar. It stays on Instagram until you delete it there.',
+    remove: 'Remove from SocialOps',
+    removed: 'Post removed from SocialOps.',
+    removeError: 'The post could not be removed from SocialOps. Please try again.',
     open: 'Open on Instagram',
   },
   create: {
@@ -452,6 +458,15 @@ export const planningEnUS = {
       remove: 'Remove {{name}}',
       rejected_one: '{{count}} file was left out: this post type does not take it.',
       rejected_other: '{{count}} files were left out: this post type does not take them.',
+    },
+    hashtag: {
+      suggestions: 'Suggested hashtags',
+      add: 'Hashtag',
+      history: 'Recent',
+      posts: '{{posts}} posts',
+      touching:
+        'TikTok may not recognise hashtags that touch each other or a punctuation mark. Leave a space on both sides.',
+      setApart: 'Set hashtags apart',
     },
     tiktok: {
       title: 'TikTok settings',

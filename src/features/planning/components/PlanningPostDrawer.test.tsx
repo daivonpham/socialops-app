@@ -40,6 +40,7 @@ describe('deleting a published post [R17]', () => {
 
   function show(content: PlanningContent, initialAction?: 'delete') {
     const onDeletePublished = vi.fn(() => Promise.resolve())
+    const onRemovePublished = vi.fn(() => Promise.resolve())
     const none = () => {}
     const later = () => Promise.resolve()
     renderRoutes([
@@ -66,6 +67,7 @@ describe('deleting a published post [R17]', () => {
               reconciling={false}
               onOpenPublishedEditor={none}
               onDeletePublished={onDeletePublished}
+              onRemovePublished={onRemovePublished}
               onDiscardUnknown={later}
               onRetryEdit={none}
               onDismissEdit={none}
@@ -74,11 +76,25 @@ describe('deleting a published post [R17]', () => {
         ),
       },
     ])
-    return onDeletePublished
+    return { onDeletePublished, onRemovePublished }
   }
 
+  it('takes the chosen Instagram post off SocialOps only when asked to', async () => {
+    const { onDeletePublished, onRemovePublished } = show(
+      published('instagram', ['@cafe', '@bakery']),
+    )
+    vi.spyOn(window, 'open').mockReturnValue(null)
+    await userEvent.click((await screen.findAllByRole('button', { name: /Delete post/ }))[1]!)
+    // Still there after a look at Instagram.
+    await userEvent.click(await screen.findByRole('button', { name: /Open on Instagram/ }))
+    expect(onRemovePublished).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: /Remove from SocialOps/ }))
+    expect(onRemovePublished).toHaveBeenCalledExactlyOnceWith('publication-1')
+    expect(onDeletePublished).not.toHaveBeenCalled()
+  })
+
   it('sends people to Instagram and asks the API nothing', async () => {
-    const onDeletePublished = show(published('instagram', ['@cafe']))
+    const { onDeletePublished } = show(published('instagram', ['@cafe']))
     await userEvent.click(await screen.findByRole('button', { name: /Delete post/ }))
     expect(await screen.findByText('Delete this post in Instagram')).toBeInTheDocument()
     expect(screen.getByText('Open the post as @cafe.')).toBeInTheDocument()
@@ -86,7 +102,7 @@ describe('deleting a published post [R17]', () => {
   })
 
   it('names the account whose post was chosen when there are several', async () => {
-    const onDeletePublished = show(published('instagram', ['@cafe', '@bakery']))
+    const { onDeletePublished } = show(published('instagram', ['@cafe', '@bakery']))
     const buttons = await screen.findAllByRole('button', { name: /Delete post/ })
     expect(buttons).toHaveLength(2)
     await userEvent.click(buttons[1])
@@ -100,7 +116,7 @@ describe('deleting a published post [R17]', () => {
   })
 
   it('still deletes a Facebook post from SocialOps', async () => {
-    const onDeletePublished = show(published('facebook', ['Cafe']), 'delete')
+    const { onDeletePublished } = show(published('facebook', ['Cafe']), 'delete')
     const buttons = await screen.findAllByRole('button', { name: /Delete/ })
     expect(screen.queryByText('Delete this post in Instagram')).not.toBeInTheDocument()
     await userEvent.click(buttons[buttons.length - 1])
