@@ -1,4 +1,4 @@
-export type PlanningPlatform = 'facebook' | 'tiktok'
+export type PlanningPlatform = 'facebook' | 'instagram' | 'tiktok'
 
 export type PlanningStatus =
   | 'draft'
@@ -24,7 +24,15 @@ export type PlanningApprovalStatus = 'none' | 'pending' | 'approved' | 'rejected
 
 export type PlanningMediaType = 'image' | 'video' | 'text'
 export type PlanningPostType =
-  'facebook_feed' | 'facebook_reel' | 'facebook_story' | 'tiktok_video' | 'tiktok_photo'
+  | 'facebook_feed'
+  | 'facebook_reel'
+  | 'facebook_story'
+  | 'instagram_feed'
+  | 'instagram_reel'
+  | 'instagram_story'
+  | 'tiktok_video'
+  | 'tiktok_photo'
+export type InstagramPostType = Extract<PlanningPostType, `instagram_${string}`>
 /**
  * `approval_*` submits for approval and goes out (now or at the chosen time) once approved.
  * `publish_now`/`schedule` skip approval and need `publishing.publish_direct`.
@@ -126,8 +134,9 @@ export type PlanningPublication = {
   publishedAt?: string
   errorCode?: string
   /**
-   * TikTok only: where TikTok is with the post (`started`, `processing`, `moderation`, `inbox`,
-   * `published`, `published_without_id`).
+   * Where the network is with the post. TikTok: `started`, `processing`, `moderation`, `inbox`,
+   * `published`, `published_without_id`. Instagram: `containers`, `parent`, `ready`,
+   * `publish_sent`, `published`.
    */
   providerPhase?: string
   errorMessage?: string
@@ -221,3 +230,32 @@ export type PlanningSummary = {
   /** Scheduled posts on each of the next 14 days, today first. */
   upcoming: Array<{ date: string; scheduled: number }>
 }
+
+/** What Instagram would refuse in a post, with what it has and what is allowed. */
+export type InstagramPostProblem = {
+  /** An API error code, translated in the `errors` namespace. */
+  code: string
+  mediaId?: string
+  actual?: string | number
+  limit?: string | number
+}
+
+export type InstagramPostWarning = {
+  code: 'not_vertical' | 'cropped_to_first' | 'low_resolution' | 'caption_link'
+  mediaId?: string
+}
+
+export type InstagramPostCheck = {
+  problems: InstagramPostProblem[]
+  warnings: InstagramPostWarning[]
+  media: Array<{
+    id: string
+    width: number | null
+    height: number | null
+    durationMs: number | null
+    /** Made with AI, so Instagram labels the post. */
+    aiMade: boolean
+  }>
+}
+
+export type InstagramCropRatio = '4:5' | '1:1' | '1.91:1'

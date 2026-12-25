@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   confirmAiOnboarding,
+  convertAiGeneration,
   followUpAiGeneration,
   remakeAiPost,
   getAiAvailability,
@@ -189,6 +190,7 @@ export function useSendAiMessage() {
   })
 }
 export const useFollowUpAiGeneration = () => useTurnMutation(followUpAiGeneration)
+export const useConvertAiGeneration = () => useTurnMutation(convertAiGeneration)
 export const useRemakeAiPost = () => useTurnMutation(remakeAiPost)
 
 /** The stopped turn shows as such once its chat is read again. */

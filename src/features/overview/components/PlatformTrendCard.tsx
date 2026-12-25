@@ -3,11 +3,22 @@ import { useTranslation } from 'react-i18next'
 import type { AppLocale } from '@/shared/i18n'
 import { formatCompact, formatDayMonth } from '@/shared/lib/analyticsFormat'
 import { DashboardCard, StackedAreaChart, Tabs } from '@/shared/ui'
-import type { OverviewPlatform, OverviewSummaryDto } from '../api'
+import {
+  OVERVIEW_PLATFORMS,
+  type OverviewPlatform,
+  type OverviewPlatformSeries,
+  type OverviewSummaryDto,
+} from '../api'
 import { PLATFORM_META } from '../model/platforms'
 
 const METRICS = ['views', 'engagements'] as const
 type Metric = (typeof METRICS)[number]
+
+/** Every platform's value on one day; an API released before a platform sends no series for it. */
+const splitAt = (series: Partial<OverviewPlatformSeries>, index: number) =>
+  Object.fromEntries(
+    OVERVIEW_PLATFORMS.map((platform) => [platform, series[platform]?.[index] ?? 0]),
+  ) as Record<OverviewPlatform, number>
 
 /** Each platform's part of the daily total, so a rise or fall shows where it came from. */
 export function PlatformTrendCard({
@@ -29,8 +40,7 @@ export function PlatformTrendCard({
     () =>
       trend.labels.map((label, index) => ({
         label,
-        facebook: series.facebook[index] ?? 0,
-        tiktok: series.tiktok[index] ?? 0,
+        ...splitAt(series, index),
         previous: series.previous[index] ?? 0,
       })),
     [series, trend.labels],
@@ -38,7 +48,8 @@ export function PlatformTrendCard({
   // A platform with nothing in the period would only trace the other one's edge.
   const drawn = platforms.filter((platform) => data.some((point) => point[platform]))
   const empty = data.every(
-    (point) => !point.facebook && !point.tiktok && (!compare || !point.previous),
+    (point) =>
+      OVERVIEW_PLATFORMS.every((platform) => !point[platform]) && (!compare || !point.previous),
   )
 
   return (

@@ -4,7 +4,7 @@ import { formatAverage, formatPercent } from '@/shared/lib/analyticsFormat'
 import { DashboardCard } from '@/shared/ui'
 import type { OverviewDetailsDto } from '../api'
 import { PLATFORM_META } from '../model/platforms'
-import { PlatformIcon } from './PlatformIcon'
+import { PlatformIcon } from '@/features/social-accounts'
 
 /** What one post of each format earns on each platform, best engagement rate first. */
 export function FormatsCard({

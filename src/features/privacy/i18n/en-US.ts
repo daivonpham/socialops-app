@@ -3,7 +3,7 @@ export const privacyEnUS = {
     title: 'Facebook data deletion',
     completedTitle: 'Your Facebook data was deleted',
     completedDescription:
-      'SocialOps removed the Facebook connection, its access tokens and the Page analytics synced through it. Pages connected with it were disconnected.',
+      'SocialOps removed the Facebook connection, its access tokens and the Page and Instagram analytics synced through it. Pages and Instagram accounts connected with it were disconnected.',
     code: 'Confirmation code',
     completedAt: 'Completed',
     notFoundTitle: 'Request not found',
@@ -24,7 +24,7 @@ export const privacyEnUS = {
   privacyPolicy: {
     title: 'Privacy Policy',
     intro:
-      'This policy explains what data SocialOps collects, why, who it is shared with, how long it is kept and how you can have it deleted. It applies to the SocialOps web app and to the Facebook, TikTok and Google connections you make in it.',
+      'This policy explains what data SocialOps collects, why, who it is shared with, how long it is kept and how you can have it deleted. It applies to the SocialOps web app and to the Facebook, Instagram, TikTok and Google connections you make in it.',
     sections: {
       controller: {
         title: 'Who is responsible for your data',
@@ -51,6 +51,16 @@ export const privacyEnUS = {
 
 We store the Page name, ID and picture, an encrypted Page access token, the Page's posts and their statistics. Facebook data is used only to provide these features to the workspace that connected the Page. It is not sold, not used for advertising and not used to train AI models.`,
       },
+      instagramData: {
+        title: 'Data from Instagram',
+        body: `Instagram is connected through the Facebook login, with a professional Instagram account linked to a Page you manage. You choose which accounts SocialOps may access. Besides the Page access above, we request only:
+
+- instagram_basic: read the account's profile (name, username, picture, follower count) and its posts to show them in SocialOps.
+- instagram_content_publish: publish posts, Reels and stories to the accounts you connected, only when you or your team ask for it.
+- instagram_manage_insights: read account and post statistics for the dashboards and reports.
+
+We store the account's ID, name, username and picture, its posts and their statistics; access uses the encrypted token of the linked Page. SocialOps does not read Instagram messages or the text of comments. Instagram data is used only to provide these features to the workspace that connected the account. It is not sold, not used for advertising and not used to train AI models.`,
+      },
       otherIntegrations: {
         title: 'Data from TikTok and Google',
         body: `- TikTok: when you connect a TikTok account, we request only what the features need: user.info.basic, user.info.profile and user.info.stats (name, username, picture, bio, verified badge and follower, following, like and video counts), video.list (the account's public videos and their view, like, comment and share counts), video.publish (post the videos and photos you ask us to) and, optionally, video.upload (send drafts to your TikTok inbox). We store an encrypted access token, the profile, the public videos and a daily record of their counts to draw the statistics over time. If you remove SocialOps in TikTok, TikTok tells us and we disconnect the account.
@@ -72,7 +82,7 @@ We do not sell your data and do not use it for advertising.`,
         title: 'Who we share data with',
         body: `We share data only with the services needed to run SocialOps, and only what each one needs:
 
-- Meta (Facebook), TikTok and Google: to publish content and read data for the accounts you connected.
+- Meta (Facebook, Instagram), TikTok and Google: to publish content and read data for the accounts you connected.
 - OpenAI: the requests and content you send to the AI assistant are processed to generate a response.
 - Cloudflare R2: storage for the images and videos you upload.
 - Resend: delivery of service emails.
@@ -87,7 +97,7 @@ We may also disclose data when required by law or by a competent authority.`,
 
 - AI assistant conversations: 30 days.
 - Sign-in sessions: 30 days after they end.
-- Analytics of a disconnected Facebook or TikTok account: 90 days after it is disconnected.
+- Analytics of a disconnected Facebook, Instagram or TikTok account: 90 days after it is disconnected.
 - Publishing history, report refreshes and expired invitations: 90 days.
 - In-app notifications: 90 days.
 - Security audit trail: 365 days.`,
@@ -95,7 +105,7 @@ We may also disclose data when required by law or by a competent authority.`,
       deletion: {
         title: 'Deleting your data',
         body: `- Disconnect a Page or account in SocialOps at any time. Its access token is deleted at once and its analytics after the period above.
-- Remove SocialOps from Facebook (Settings and privacy > Settings > Business integrations). Facebook then asks us to delete your data: we delete the connection, its access tokens and the Page analytics synced through it, and give you a confirmation code to check the status.
+- Remove SocialOps from Facebook (Settings and privacy > Settings > Business integrations). Facebook then asks us to delete your data: we delete the connection, its access tokens and the Page and Instagram analytics synced through it, and give you a confirmation code to check the status.
 - To delete your whole SocialOps account and all its data, email {{email}} from the address of the account. We complete the request within 30 days.`,
       },
       rights: {
@@ -104,7 +114,7 @@ We may also disclose data when required by law or by a competent authority.`,
       },
       security: {
         title: 'Security',
-        body: 'Connections use HTTPS. Passwords are hashed, and Facebook, TikTok and Google access tokens are encrypted at rest. Access inside a workspace follows the roles its owners assign. No system is perfectly secure, but we work to protect your data and will notify you of an incident that affects it, as required by law.',
+        body: 'Connections use HTTPS. Passwords are hashed, and Facebook, Instagram, TikTok and Google access tokens are encrypted at rest. Access inside a workspace follows the roles its owners assign. No system is perfectly secure, but we work to protect your data and will notify you of an incident that affects it, as required by law.',
       },
       storage: {
         title: 'Cookies and browser storage',
@@ -141,7 +151,7 @@ We may also disclose data when required by law or by a competent authority.`,
       },
       connectedPlatforms: {
         title: 'Connected platforms',
-        body: 'When you connect Facebook, TikTok or Google, you authorize SocialOps to act on those accounts as described in the Privacy Policy. You must have the right to manage the accounts you connect, and you remain bound by those platforms’ own terms. SocialOps is not affiliated with or endorsed by Meta, TikTok or Google, and is not responsible for changes or outages on their side.',
+        body: 'When you connect Facebook, Instagram, TikTok or Google, you authorize SocialOps to act on those accounts as described in the Privacy Policy. You must have the right to manage the accounts you connect, and you remain bound by those platforms’ own terms. SocialOps is not affiliated with or endorsed by Meta, TikTok or Google, and is not responsible for changes or outages on their side.',
       },
       content: {
         title: 'Your content',

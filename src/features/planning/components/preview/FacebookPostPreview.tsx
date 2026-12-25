@@ -105,6 +105,7 @@ function FeedPreview({
   fluid: boolean
   facts?: FacebookPreviewFacts
 }) {
+  const { t } = useTranslation('planning')
   const playback = usePreviewPlayback()
   const counts = { ...SAMPLE_FACTS, ...facts }
 
@@ -117,7 +118,7 @@ function FeedPreview({
         className={`text-text-primary ${viewport === 'mobile' ? 'px-3 pb-3 text-body-sm' : 'px-5 pb-4 text-body-md'}`}
       >
         <CaptionClamp
-          caption={caption || 'Your caption will appear here.'}
+          caption={caption || t('samplePost.caption')}
           lines={4}
           renderText={renderCaption}
         />
@@ -282,7 +283,7 @@ function FacebookVerticalPreview({
               </span>
             </div>
             <div className="min-w-0 text-body-sm">
-              <CaptionClamp caption={caption || 'Your caption will appear here.'} inverse />
+              <CaptionClamp caption={caption || t('samplePost.caption')} inverse />
             </div>
           </div>
           <div className="pointer-events-none absolute bottom-8 right-3 grid gap-4 text-center text-label-md">
@@ -388,6 +389,7 @@ function FacebookIdentity({
   /** When the post went out; "Just now" while composing. */
   time?: string
 }) {
+  const { t } = useTranslation('planning')
   return (
     <div className={`flex items-start ${compact ? 'gap-3 p-3' : 'gap-3 p-5 pb-4'}`}>
       <span className="flex shrink-0 rounded-pill ring-2 ring-platform-facebook ring-offset-2 ring-offset-bg-surface">
@@ -404,7 +406,7 @@ function FacebookIdentity({
           {account?.name ?? 'Facebook Page'}
         </p>
         <p className="mt-1 flex items-center gap-1 text-caption text-text-secondary">
-          {time ?? 'Just now'} <span>·</span> <IconGlobe aria-hidden />
+          {time ?? t('samplePost.justNow')} <span>·</span> <IconGlobe aria-hidden />
         </p>
       </div>
       <span
@@ -440,6 +442,7 @@ function PreviewAction({ icon, value }: { icon: ReactNode; value: string }) {
 }
 
 function EmptyMedia({ className, dark = false }: { className: string; dark?: boolean }) {
+  const { t } = useTranslation('planning')
   return (
     <div
       className={`flex flex-col items-center justify-center gap-3 text-body-sm ${dark ? 'bg-neutral-950 text-neutral-500' : 'bg-bg-surface-subtle text-text-tertiary'} ${className}`}
@@ -449,7 +452,7 @@ function EmptyMedia({ className, dark = false }: { className: string; dark?: boo
       >
         <IconImage aria-hidden />
       </span>
-      <span>Media preview</span>
+      <span>{t('samplePost.media')}</span>
     </div>
   )
 }

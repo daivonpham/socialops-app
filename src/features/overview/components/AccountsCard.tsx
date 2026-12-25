@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui'
 import type { OverviewAccountRow } from '../api'
 import { accountPath } from '../model/platforms'
-import { PlatformIcon } from './PlatformIcon'
+import { PlatformIcon } from '@/features/social-accounts'
 
 const COLUMN_SIZE = {
   followers: 144,

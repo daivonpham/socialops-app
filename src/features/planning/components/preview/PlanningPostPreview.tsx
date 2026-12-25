@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useInstagramIntegration } from '@/features/instagram'
 import { useTikTokCreatorInfo } from '@/features/tiktok'
 import { useActiveBrand } from '@/shared/scope'
 import { useTranslation } from 'react-i18next'
@@ -7,11 +8,13 @@ import { IconDesktop, IconMobile, Select, Tabs, Tooltip } from '@/shared/ui'
 import type { PlanningAccount } from '../../model'
 import {
   composerCaptionFor,
+  isReelPost,
   readTikTokSettings,
   type PlanningComposerDraft,
   type PreviewViewport,
 } from '../../model/composer'
 import { FacebookPostPreview } from './FacebookPostPreview'
+import { InstagramPostPreview } from './InstagramPostPreview'
 import { TikTokPostPreview } from './TikTokPostPreview'
 
 export function PlanningPostPreview({
@@ -21,6 +24,7 @@ export function PlanningPostPreview({
   viewport,
   onPreviewAccountChange,
   onViewportChange,
+  aiMade = false,
 }: {
   draft: PlanningComposerDraft
   accounts: PlanningAccount[]
@@ -28,6 +32,8 @@ export function PlanningPostPreview({
   viewport: PreviewViewport
   onPreviewAccountChange: (accountId: string) => void
   onViewportChange: (viewport: PreviewViewport) => void
+  /** Instagram: a file of the post was made with AI, so the post is labelled anyway. */
+  aiMade?: boolean
 }) {
   const { t } = useTranslation('planning')
   const selectedAccounts = accounts.filter((account) => draft.targetIds.includes(account.id))
@@ -44,6 +50,9 @@ export function PlanningPostPreview({
   const creator = useTikTokCreatorInfo(
     brandId,
     draft.platform === 'tiktok' ? (account?.id ?? null) : null,
+  )
+  const instagramHandle = useInstagramHandle(
+    draft.platform === 'instagram' ? account?.id : undefined,
   )
 
   return (
@@ -118,6 +127,16 @@ export function PlanningPostPreview({
             viewport={viewport}
             postType={draft.postType}
           />
+        ) : draft.platform === 'instagram' ? (
+          <InstagramPostPreview
+            account={account}
+            caption={caption}
+            media={draft.media}
+            viewport={viewport}
+            {...instagramPreviewOptions(draft)}
+            aiLabel={aiMade || instagramPreviewOptions(draft).aiLabel}
+            handle={instagramHandle}
+          />
         ) : (
           <TikTokPostPreview
             account={account}
@@ -131,6 +150,23 @@ export function PlanningPostPreview({
       </div>
     </section>
   )
+}
+
+/** Instagram shows the @username, not the display name; read from the connected accounts. */
+export function useInstagramHandle(accountId: string | undefined): string | undefined {
+  const { brandId } = useActiveBrand()
+  const integration = useInstagramIntegration(accountId ? brandId : null)
+  return integration.data?.accounts.find((item) => item.id === accountId)?.username
+}
+
+/** The kind of post, a Reel's cover and the AI label, from the draft. */
+export function instagramPreviewOptions(draft: PlanningComposerDraft) {
+  const { aiGenerated } = draft.platformSettings
+  return {
+    postType: draft.postType,
+    coverUrl: isReelPost(draft.postType) ? draft.thumbnail?.url : undefined,
+    aiLabel: aiGenerated === true || aiGenerated === 'true',
+  }
 }
 
 /** The photo title and the labels TikTok will show, from the post's TikTok settings. */

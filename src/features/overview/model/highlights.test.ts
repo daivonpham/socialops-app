@@ -22,7 +22,7 @@ const kpi = (change: number | null) => ({
   value: 0,
   previous: 0,
   change,
-  byPlatform: { facebook: 0, tiktok: 0 },
+  byPlatform: { facebook: 0, instagram: 0, tiktok: 0 },
 })
 
 const summary = (overrides: Partial<OverviewSummaryDto> = {}): OverviewSummaryDto => ({
@@ -37,8 +37,8 @@ const summary = (overrides: Partial<OverviewSummaryDto> = {}): OverviewSummaryDt
   },
   trend: {
     labels: [],
-    views: { facebook: [], tiktok: [], previous: [] },
-    engagements: { facebook: [], tiktok: [], previous: [] },
+    views: { facebook: [], instagram: [], tiktok: [], previous: [] },
+    engagements: { facebook: [], instagram: [], tiktok: [], previous: [] },
   },
   platforms: [
     platform({
@@ -61,7 +61,7 @@ const summary = (overrides: Partial<OverviewSummaryDto> = {}): OverviewSummaryDt
   ],
   accounts: [],
   connections: [],
-  dataSince: { facebook: null, tiktok: null },
+  dataSince: { facebook: null, instagram: null, tiktok: null },
   ...overrides,
 })
 
@@ -70,7 +70,7 @@ const details: OverviewDetailsDto = {
   postingTimes: {
     cells: [],
     best: { day: 3, slot: 9 },
-    bestByPlatform: { facebook: null, tiktok: null },
+    bestByPlatform: { facebook: null, instagram: null, tiktok: null },
   },
   formats: [
     {

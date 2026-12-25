@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { Button, IconCalendar, IconImage, IconInfo, IconReports } from '../primitives'
+import { Button, IconCalendar, IconImage, IconReports } from '../primitives'
 
-type Tone = 'facebook' | 'tiktok'
+type Tone = 'facebook' | 'instagram' | 'tiktok'
 
 /** Class names per platform; written out in full so Tailwind keeps them. */
 const TONES: Record<
@@ -15,6 +15,14 @@ const TONES: Record<
     bar: 'bg-platform-facebook',
     chip: 'bg-info-50 text-platform-facebook',
     border: 'border-info-100',
+  },
+  instagram: {
+    hero: 'border-border-subtle bg-bg-surface-subtle',
+    icon: 'text-platform-instagram',
+    text: 'text-platform-instagram',
+    bar: 'bg-platform-instagram',
+    chip: 'bg-bg-surface-muted text-platform-instagram',
+    border: 'border-border-subtle',
   },
   tiktok: {
     hero: 'border-border-subtle bg-bg-surface-subtle',
@@ -30,7 +38,6 @@ export type PlatformDisconnectedText = {
   title: string
   heroTitle: string
   heroDescription: string
-  privacy: string
   connect: string
   connecting: string
   permissionReason: string
@@ -50,6 +57,8 @@ export type PlatformDisconnectedText = {
   posts: string
   scheduled: string
   draft: string
+  /** What the account needs before it can be connected. */
+  requirements?: { title: string; items: string[] }
 }
 
 /**
@@ -87,10 +96,16 @@ export function PlatformDisconnected({
             <h2 className="text-heading-2 text-text-primary">{text.heroTitle}</h2>
           </div>
           <p className="mt-3 text-body-md text-text-secondary">{text.heroDescription}</p>
-          <p className="mt-3 flex items-center gap-2 text-caption text-text-tertiary">
-            <IconInfo className="shrink-0" />
-            {text.privacy}
-          </p>
+          {text.requirements ? (
+            <div className="mt-4 grid gap-2 text-body-sm text-text-secondary">
+              <p className="text-label-md text-text-primary">{text.requirements.title}</p>
+              <ul className="grid list-disc gap-1 ps-5">
+                {text.requirements.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
         <div className="shrink-0">
           <Button

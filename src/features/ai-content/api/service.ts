@@ -11,6 +11,7 @@ import type {
   AiProfileSuggestion,
   ConfirmAiOnboardingInput,
   AiPostIntent,
+  AiPlatform,
   AiTikTokChoices,
   AiStreamMessage,
   AiTemplateOption,
@@ -110,6 +111,32 @@ export async function followUpAiGeneration({
     await apiClient.post<CommonApiResponse<AiGenerationStarted>>(
       `${base(brandId)}/generations/${generationId}/${action}`,
       instruction === undefined ? {} : { instruction },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    )
+  ).data.data
+}
+
+/** "Take it to another network": its message written again for accounts there, as a new turn. */
+export async function convertAiGeneration({
+  brandId,
+  generationId,
+  idempotencyKey,
+  platform,
+  socialAccountIds,
+  instruction,
+}: {
+  brandId: string
+  generationId: string
+  idempotencyKey: string
+  platform: AiPlatform
+  socialAccountIds: string[]
+  /** Shown in the chat as the request. */
+  instruction: string
+}) {
+  return (
+    await apiClient.post<CommonApiResponse<AiGenerationStarted>>(
+      `${base(brandId)}/generations/${generationId}/convert`,
+      { platform, socialAccountIds, instruction },
       { headers: { 'Idempotency-Key': idempotencyKey } },
     )
   ).data.data

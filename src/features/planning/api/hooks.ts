@@ -6,7 +6,9 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query'
 import {
+  checkInstagramPost,
   createPlanningContent,
+  cropPlanningMedia,
   getPlanningAccounts,
   getPlanningContent,
   getPlanningCalendarContents,
@@ -28,6 +30,7 @@ import {
 } from './service'
 import type {
   CreatePlanningContentInput,
+  InstagramPostType,
   PlanningContent,
   PlanningQuery,
   ReschedulePlanningContentInput,
@@ -254,4 +257,25 @@ export function useDismissUnknownPlanningEdit(brandId: string | null) {
 
 export function useDeleteAllPlanningPublications(brandId: string | null) {
   return usePlanningMutation(brandId, deleteAllPlanningPublications)
+}
+
+/** The API's look inside the stored files of an Instagram post being written. */
+export function useInstagramPostCheck(
+  brandId: string | null,
+  type: InstagramPostType | null,
+  mediaIds: string[],
+) {
+  return useQuery({
+    queryKey: ['planning-instagram-check', brandId, type, mediaIds],
+    queryFn: () => checkInstagramPost(brandId!, { type: type!, mediaIds, captions: [] }),
+    enabled: brandId !== null && type !== null && mediaIds.length > 0,
+    staleTime: Infinity,
+    retry: 1,
+    // The verdicts on the files already checked stay while an added one is looked at.
+    placeholderData: (previous, query) => (query?.queryKey[2] === type ? previous : undefined),
+  })
+}
+
+export function useCropPlanningMedia() {
+  return useMutation({ mutationFn: cropPlanningMedia })
 }

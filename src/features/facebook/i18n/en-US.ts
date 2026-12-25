@@ -72,7 +72,6 @@ export const facebookEnUS = {
       'Bring your Pages into one workspace to track performance, manage content, and resolve publishing issues.',
     connect: 'Connect Facebook',
     connecting: 'Connecting securely…',
-    privacy: 'SocialOps never exposes Facebook access tokens in the browser.',
     featuresLabel: 'What you can do after connecting Facebook',
     insightsTitle: 'Understand your audience',
     insightsDescription: 'Track followers and supported Page insights across every connected Page.',

@@ -1,5 +1,6 @@
 import { AUTH_ROUTES } from '@/features/auth/config/auth.routes'
 import { FACEBOOK_ROUTES } from '@/features/facebook/config/facebook.routes'
+import { INSTAGRAM_ROUTES } from '@/features/instagram/config/instagram.routes'
 import { TIKTOK_ROUTES } from '@/features/tiktok/config/tiktok.routes'
 import { PLANS_ROUTES } from '@/features/plans/config/plans.routes'
 import { WORKSPACES_ROUTES } from '@/features/workspaces/config/workspaces.routes'
@@ -15,6 +16,7 @@ export const ROUTES = {
   VERIFY_EMAIL: AUTH_ROUTES.VERIFY_EMAIL,
   GOOGLE_CALLBACK: AUTH_ROUTES.GOOGLE_CALLBACK,
   INVITATION: AUTH_ROUTES.INVITATION,
+  /** Facebook login returns here for Facebook and for Instagram (`target=instagram`). */
   FACEBOOK_CALLBACK: '/auth/facebook/callback',
   /** Meta links users here after a data deletion request; must stay public and stable. */
   FACEBOOK_DATA_DELETION: '/facebook/data-deletion',
@@ -24,6 +26,7 @@ export const ROUTES = {
   /** Printed into report PDFs by headless Chromium; public, authorized by a one-time token. */
   REPORT_PRINT: '/reports/print',
   TIKTOK_CALLBACK: '/auth/tiktok/callback',
+  INSTAGRAM_CALLBACK: '/auth/instagram/callback',
   /** Google consent for Sheets exports returns here (in a popup) via the API. */
   GOOGLE_SHEETS_CALLBACK: '/auth/google-sheets/callback',
   CHANGE_PASSWORD: AUTH_ROUTES.CHANGE_PASSWORD,
@@ -39,6 +42,8 @@ export const ROUTES = {
   PLATFORM_PLANNING_EDIT: '/platforms/:platform/planning/:contentId/edit',
   FACEBOOK_OVERVIEW: FACEBOOK_ROUTES.OVERVIEW,
   FACEBOOK_POST_DETAIL: FACEBOOK_ROUTES.POST_DETAIL,
+  INSTAGRAM_OVERVIEW: INSTAGRAM_ROUTES.OVERVIEW,
+  INSTAGRAM_POST_DETAIL: INSTAGRAM_ROUTES.POST_DETAIL,
   TIKTOK_OVERVIEW: TIKTOK_ROUTES.OVERVIEW,
   TIKTOK_VIDEO_DETAIL: TIKTOK_ROUTES.VIDEO_DETAIL,
   REPORTS: '/reports',

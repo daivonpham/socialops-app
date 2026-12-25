@@ -10,7 +10,12 @@ import {
 import { ChangePill, DashboardCard } from '@/shared/ui'
 import type { OverviewPlatformRow } from '../api'
 import { PLATFORM_META } from '../model/platforms'
-import { PlatformIcon } from './PlatformIcon'
+import {
+  availablePlatforms,
+  PlatformIcon,
+  useSocialAccountCounts,
+} from '@/features/social-accounts'
+import { useActiveBrand } from '@/shared/scope'
 
 const SHARES = ['posts', 'views', 'engagements'] as const
 
@@ -31,6 +36,8 @@ export function PlatformMixCard({
   className?: string
 }) {
   const { t } = useTranslation('overview')
+  const { brandId } = useActiveBrand()
+  const offered = availablePlatforms(useSocialAccountCounts(brandId).data)
   return (
     <DashboardCard
       className={className}
@@ -39,9 +46,12 @@ export function PlatformMixCard({
       hint={t('kpiHints.engagementRate')}
     >
       <div className="grid gap-4">
-        {platforms.map((row) => (
-          <PlatformMixRow key={row.platform} row={row} compare={compare} period={period} />
-        ))}
+        {platforms
+          // Instagram is not offered to connect until it is open to the Workspace.
+          .filter((row) => row.accounts > 0 || offered.includes(row.platform))
+          .map((row) => (
+            <PlatformMixRow key={row.platform} row={row} compare={compare} period={period} />
+          ))}
       </div>
     </DashboardCard>
   )

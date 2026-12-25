@@ -160,6 +160,7 @@ export const workspacesViVN = {
     selectedOf: 'Đã chọn {{selected}}/{{total}} Trang',
     platforms: {
       facebook: 'Facebook',
+      instagram: 'Instagram',
       tiktok: 'TikTok',
     },
   },

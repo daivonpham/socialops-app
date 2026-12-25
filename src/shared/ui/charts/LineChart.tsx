@@ -10,7 +10,7 @@ import {
 import { color, componentToken, semanticColor, space } from '@/shared/styles/tokens'
 import { CHART_TOOLTIP_STYLE } from './tooltip'
 
-export type LineChartDatum = Record<string, string | number | undefined>
+export type LineChartDatum = Record<string, string | number | null | undefined>
 
 export type LineChartSeries = {
   dataKey: string

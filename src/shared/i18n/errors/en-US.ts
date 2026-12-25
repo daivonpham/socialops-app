@@ -293,5 +293,71 @@ export const errorsEnUS = {
     TIKTOK_COMMERCIAL_CHOICE_REQUIRED: 'Choose Your brand, Branded content or both.',
     TIKTOK_BRANDED_PRIVATE: 'Branded content cannot be private on TikTok.',
     TIKTOK_PUBLISHING_DISABLED: 'TikTok posting is not turned on yet. You can still save drafts.',
+
+    // Instagram
+    INSTAGRAM_NOT_AVAILABLE: 'Instagram is not open to this Workspace yet.',
+    INSTAGRAM_NOT_CONFIGURED: 'The Instagram login is not set up on this server.',
+    INSTAGRAM_OAUTH_CANCELLED: 'The Instagram connection was cancelled.',
+    INSTAGRAM_OAUTH_FAILED: 'Instagram could not be connected. Try again.',
+    INSTAGRAM_PUBLISH_DISABLED:
+      'Posting to Instagram is turned off right now. You can still save drafts.',
+    INSTAGRAM_TOKEN_EXPIRED: 'The Instagram connection has expired. Connect it again.',
+    INSTAGRAM_PERMISSION_MISSING:
+      'Instagram permissions are missing. Reconnect and allow all of them.',
+    INSTAGRAM_PUBLISH_PERMISSION_MISSING:
+      'This Instagram account does not allow posting. Reconnect and allow content publishing.',
+    INSTAGRAM_INSIGHTS_PERMISSION_MISSING:
+      'This Instagram account does not allow reading its figures. Reconnect and allow it.',
+    INSTAGRAM_COMMENT_PERMISSION_MISSING:
+      'This Instagram account does not allow commenting. Reconnect and allow it.',
+    INSTAGRAM_ACCOUNT_NOT_SHARED:
+      'The Instagram account is no longer shared with SocialOps. Reconnect and choose this account.',
+    INSTAGRAM_ACCOUNT_NOT_PROFESSIONAL:
+      'This is now a personal Instagram account. Switch it to Business or Creator in the Instagram app.',
+    INSTAGRAM_ACCOUNT_DISCONNECTED: 'This Instagram account is disconnected. Connect it again.',
+    INVALID_INSTAGRAM_ACCOUNT_SELECTION:
+      'A chosen Instagram account is no longer available. Choose again.',
+    INSTAGRAM_ACCOUNT_RESTRICTED:
+      'Instagram restricts this account. Open the Instagram app to resolve it.',
+    INSTAGRAM_SPAM_BLOCKED: 'Instagram blocked this post as spam. Do not post it again unchanged.',
+    INSTAGRAM_DAILY_LIMIT:
+      'This account reached Instagram’s limit of posts in 24 hours. Post again later.',
+    INSTAGRAM_RATE_LIMITED: 'Instagram is limiting requests. Try again in a few minutes.',
+    INSTAGRAM_UNAVAILABLE: 'Instagram is not responding right now. Try again in a few minutes.',
+    INSTAGRAM_REQUEST_FAILED: 'Instagram refused the request.',
+    INSTAGRAM_OUTCOME_UNKNOWN:
+      'It is not known whether the post is on Instagram. Check it before posting again.',
+    INSTAGRAM_NOT_PUBLISHED: 'Instagram did not publish this post. You can try again.',
+    INSTAGRAM_PROCESSING_TIMEOUT:
+      'Instagram took too long to process the file, so the post did not go out. You can try again.',
+    INSTAGRAM_CONTAINER_MISSING: 'Instagram could not find the uploaded file. Try again.',
+    INSTAGRAM_CONTAINER_EXPIRED: 'The file uploaded to Instagram has expired. Try again.',
+    INSTAGRAM_MEDIA_FETCH_FAILED: 'Instagram could not download the file. Try again.',
+    INSTAGRAM_MEDIA_REQUIRED: 'An Instagram post needs at least one photo or video.',
+    INSTAGRAM_MEDIA_UNREADABLE: 'This file could not be read. Export it again, then upload it.',
+    INSTAGRAM_FEED_SINGLE_VIDEO:
+      'A single video is a Reel on Instagram. Switch to Reels, or add another photo or video.',
+    INSTAGRAM_REEL_VIDEO_REQUIRED: 'A Reel needs exactly one video.',
+    INSTAGRAM_STORY_SINGLE_MEDIA: 'A story needs exactly one photo or video.',
+    INSTAGRAM_CAROUSEL_SIZE: 'An Instagram carousel takes 2 to 10 items.',
+    INSTAGRAM_CAPTION_TOO_LONG: 'An Instagram caption takes up to 2,200 characters.',
+    INSTAGRAM_TOO_MANY_HASHTAGS: 'An Instagram caption takes up to 30 hashtags.',
+    INSTAGRAM_TOO_MANY_MENTIONS: 'An Instagram caption takes up to 20 @ mentions.',
+    INSTAGRAM_IMAGE_TOO_LARGE: 'The photo is over 8 MB.',
+    INSTAGRAM_IMAGE_FORMAT: 'Instagram does not accept this photo.',
+    INSTAGRAM_ASPECT_RATIO:
+      'Instagram takes feed photos from 4:5 portrait to 1.91:1 landscape. Crop the photo.',
+    INSTAGRAM_VIDEO_TOO_LARGE: 'The video is larger than Instagram allows.',
+    INSTAGRAM_VIDEO_DURATION:
+      'The video is too short or too long. Reels and videos in a carousel take 3 seconds to 15 minutes; stories take 3 to 60 seconds.',
+    INSTAGRAM_VIDEO_TOO_WIDE: 'The video is wider than 1920 pixels. Export it at 1080p.',
+    INSTAGRAM_VIDEO_FRAME_RATE: 'Instagram takes videos of 23 to 60 frames per second.',
+    INSTAGRAM_VIDEO_BITRATE: 'The video bitrate is over 25 Mbps. Export it with a lower one.',
+    INSTAGRAM_VIDEO_FORMAT: 'Instagram does not accept this video. Export it as MP4 with H.264.',
+    INSTAGRAM_AUDIO_FORMAT:
+      'Instagram does not accept this video’s audio. Export it as AAC, up to 48 kHz.',
+    INSTAGRAM_COVER_INVALID: 'Instagram does not accept this cover. Choose another.',
+    INSTAGRAM_SYNC_RECENTLY_REQUESTED: 'A refresh was just requested. Try again in a few minutes.',
+    INSTAGRAM_SYNC_FAILED: 'Instagram data could not be synced.',
   },
 } as const

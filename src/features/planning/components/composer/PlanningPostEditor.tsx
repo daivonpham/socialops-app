@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { FaComment, FaImages, FaLink } from 'react-icons/fa6'
 import { SocialAccountLabel } from '@/features/social-accounts'
 import {
+  Alert,
   Button,
   FileUploadCard,
   SortableGrid,
@@ -29,8 +30,15 @@ import {
   Textarea,
 } from '@/shared/ui'
 import {
+  INSTAGRAM_LIMITS,
+  hasCaptionLink,
   hasComposerFirstComment,
+  takesFirstComment,
+  instagramCaptionCounts,
+  instagramVideoBytes,
   isComposerCaptionMissing,
+  isReelPost,
+  isStoryPost,
   setComposerCaptionMode,
   supportsCaptionPerAccount,
   usesCaptionPerAccount,
@@ -39,9 +47,13 @@ import {
   type PlanningComposerDraft,
   TIKTOK_LIMITS,
 } from '../../model'
+import type { InstagramPostType } from '../../api'
+import { InstagramFileNotice } from './InstagramFileNotice'
+import { InstagramPostSettings } from './InstagramPostSettings'
 import { PlanningAccountMultiSelect } from './PlanningAccountMultiSelect'
 import { TikTokPostSettings } from './TikTokPostSettings'
 import { ReelCoverField } from './ReelCoverPicker'
+import type { InstagramCheck } from './useInstagramCheck'
 import { clearVideoFrames, forgetVideoFrames, prepareVideoFrames } from './videoFrames'
 import { usePreviewPlayback } from '../preview/previewPlayback'
 
@@ -58,6 +70,7 @@ export function PlanningPostEditor({
   onRetryUpload,
   onMediaAdded,
   onTikTokBlockedChange,
+  instagramCheck,
 }: {
   draft: PlanningComposerDraft
   accounts: PlanningAccount[]
@@ -72,6 +85,8 @@ export function PlanningPostEditor({
   onMediaAdded?: (media: ComposerMedia[]) => void
   /** TikTok cannot take the post right now; see `TikTokPostSettings`. */
   onTikTokBlockedChange?: (blocked: boolean) => void
+  /** What Instagram would refuse or change in the post; see `useInstagramCheck`. */
+  instagramCheck?: InstagramCheck
 }) {
   const { t } = useTranslation('planning')
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -90,9 +105,9 @@ export function PlanningPostEditor({
   const published = publishedMode
   const sharedCaptionMissing =
     showCaptionErrors && !perAccountCaption && isComposerCaptionMissing(draft)
-  // A first comment can be added on Facebook feed posts and Reels, before the post goes out.
-  const commentable =
-    !published && draft.platform === 'facebook' && draft.postType !== 'facebook_story'
+  // A first comment can be added on Facebook and Instagram posts and Reels, before the post goes out.
+  const commentable = !published && takesFirstComment(draft)
+  const commentLimit = draft.platform === 'instagram' ? INSTAGRAM_LIMITS.caption : 8000
   const hasFirstComment = hasComposerFirstComment(draft)
   // Closed until asked for, unless the post already has one.
   const [commentOpen, setCommentOpen] = useState(hasFirstComment)
@@ -100,7 +115,17 @@ export function PlanningPostEditor({
   const playback = usePreviewPlayback()
   // A Reel's video sits beside its cover, in one row.
   const reelCover =
-    draft.postType === 'facebook_reel' && draft.media[0]?.type === 'video' ? draft.media[0] : null
+    isReelPost(draft.postType) && draft.media[0]?.type === 'video' ? draft.media[0] : null
+
+  const instagram = draft.platform === 'instagram'
+  const videoTooLarge = (file: File) =>
+    instagram &&
+    file.type.startsWith('video/') &&
+    file.size > instagramVideoBytes(draft.postType as InstagramPostType)
+  const singleInstagramVideo =
+    draft.postType === 'instagram_feed' &&
+    draft.media.length === 1 &&
+    draft.media[0]?.type === 'video'
 
   useEffect(() => {
     const urls = previewUrls.current
@@ -113,16 +138,16 @@ export function PlanningPostEditor({
   const addMedia = (files: FileList | File[] | null) => {
     if (!files) return
     const allowedTypes: readonly string[] =
-      draft.postType === 'facebook_story'
+      isStoryPost(draft.postType) || draft.postType === 'instagram_feed'
         ? ['image/jpeg', 'image/png', 'image/webp', 'video/mp4']
         : draft.postType === 'tiktok_video'
           ? TIKTOK_LIMITS.videoTypes
           : draft.postType === 'tiktok_photo'
             ? TIKTOK_LIMITS.photoTypes
-            : draft.postType === 'facebook_reel'
+            : isReelPost(draft.postType)
               ? ['video/mp4']
               : ['image/jpeg', 'image/png', 'image/webp']
-    const singleMedia = draft.postType === 'facebook_story' || allowedTypes[0]!.startsWith('video/')
+    const singleMedia = isStoryPost(draft.postType) || allowedTypes[0]!.startsWith('video/')
     const maxMedia = draft.postType === 'tiktok_photo' ? TIKTOK_LIMITS.photos : 10
     const slots = singleMedia ? 1 : maxMedia - draft.media.length
     const picked = [...files]
@@ -131,6 +156,7 @@ export function PlanningPostEditor({
       picked.filter(
         (file) =>
           !allowedTypes.includes(file.type) ||
+          videoTooLarge(file) ||
           (draft.postType === 'tiktok_photo' && file.size > TIKTOK_LIMITS.photoBytes),
       ).length,
     )
@@ -138,6 +164,7 @@ export function PlanningPostEditor({
       .filter(
         (file) =>
           allowedTypes.includes(file.type) &&
+          !videoTooLarge(file) &&
           !(draft.postType === 'tiktok_photo' && file.size > TIKTOK_LIMITS.photoBytes),
       )
       .slice(0, Math.max(slots, 0))
@@ -216,22 +243,61 @@ export function PlanningPostEditor({
                       ),
                     },
                   ]
-                : [
-                    {
-                      value: 'tiktok_video',
-                      disabled: published,
-                      label: (
-                        <TabLabel icon={<IconVideo />} label={t('composer.postType.tiktokVideo')} />
-                      ),
-                    },
-                    {
-                      value: 'tiktok_photo',
-                      disabled: published,
-                      label: (
-                        <TabLabel icon={<IconImage />} label={t('composer.postType.tiktokPhoto')} />
-                      ),
-                    },
-                  ]
+                : draft.platform === 'instagram'
+                  ? [
+                      {
+                        value: 'instagram_feed',
+                        disabled: published,
+                        label: (
+                          <TabLabel
+                            icon={<IconPost />}
+                            label={t('composer.postType.instagramFeed')}
+                          />
+                        ),
+                      },
+                      {
+                        value: 'instagram_reel',
+                        disabled: published,
+                        label: (
+                          <TabLabel
+                            icon={<IconReel />}
+                            label={t('composer.postType.instagramReel')}
+                          />
+                        ),
+                      },
+                      {
+                        value: 'instagram_story',
+                        disabled: published,
+                        label: (
+                          <TabLabel
+                            icon={<IconMobile />}
+                            label={t('composer.postType.instagramStory')}
+                          />
+                        ),
+                      },
+                    ]
+                  : [
+                      {
+                        value: 'tiktok_video',
+                        disabled: published,
+                        label: (
+                          <TabLabel
+                            icon={<IconVideo />}
+                            label={t('composer.postType.tiktokVideo')}
+                          />
+                        ),
+                      },
+                      {
+                        value: 'tiktok_photo',
+                        disabled: published,
+                        label: (
+                          <TabLabel
+                            icon={<IconImage />}
+                            label={t('composer.postType.tiktokPhoto')}
+                          />
+                        ),
+                      },
+                    ]
             }
           />
         </FieldGroup>
@@ -265,12 +331,10 @@ export function PlanningPostEditor({
 
         <FieldGroup
           label={
-            draft.postType === 'facebook_story'
-              ? t('composer.media.title')
-              : t('composer.content.caption')
+            isStoryPost(draft.postType) ? t('composer.media.title') : t('composer.content.caption')
           }
         >
-          {draft.postType === 'facebook_story' && !published ? (
+          {isStoryPost(draft.postType) && !published ? (
             <MediaDropzone
               actionLabel={t('composer.media.clickToUpload')}
               description={t('composer.media.dragAndDrop')}
@@ -296,7 +360,7 @@ export function PlanningPostEditor({
                   className="border-0 shadow-none"
                   onFocus={() => setCaptionFocused(true)}
                   onBlur={() => setCaptionFocused(false)}
-                  disabled={published && draft.postType === 'facebook_story'}
+                  disabled={published && isStoryPost(draft.postType)}
                   onChange={(event) =>
                     setDraft((current) => ({ ...current, caption: event.target.value }))
                   }
@@ -310,16 +374,20 @@ export function PlanningPostEditor({
                       type="file"
                       hidden
                       multiple={
-                        draft.postType === 'facebook_feed' || draft.postType === 'tiktok_photo'
+                        draft.postType === 'facebook_feed' ||
+                        draft.postType === 'instagram_feed' ||
+                        draft.postType === 'tiktok_photo'
                       }
                       accept={
                         draft.postType === 'tiktok_photo'
                           ? TIKTOK_LIMITS.photoTypes.join(',')
                           : draft.postType === 'tiktok_video'
                             ? TIKTOK_LIMITS.videoTypes.join(',')
-                            : draft.postType.includes('video') || draft.postType.includes('reel')
-                              ? 'video/*'
-                              : 'image/*'
+                            : draft.postType === 'instagram_feed'
+                              ? 'image/jpeg,image/png,image/webp,video/mp4'
+                              : draft.postType.includes('video') || draft.postType.includes('reel')
+                                ? 'video/*'
+                                : 'image/*'
                       }
                       onChange={(event) => {
                         addMedia(event.target.files)
@@ -398,9 +466,12 @@ export function PlanningPostEditor({
                 ) : null}
                 <span className="flex-1" />
                 {perAccountCaption ? null : (
-                  <span className="px-2 text-caption tabular-nums text-text-tertiary">
-                    {draft.caption.length.toLocaleString()}/{captionLimit.toLocaleString()}
-                  </span>
+                  <CaptionCounter
+                    caption={draft.caption}
+                    limit={captionLimit}
+                    instagram={instagram}
+                    className="px-2"
+                  />
                 )}
               </div>
             </div>
@@ -410,16 +481,24 @@ export function PlanningPostEditor({
               {t('composer.customization.captionRequired')}
             </span>
           ) : null}
+          {instagram && !perAccountCaption && !isStoryPost(draft.postType) ? (
+            <CaptionLinkNote caption={draft.caption} />
+          ) : null}
           {rejectedFiles ? (
             <span role="alert" className="text-caption text-error-700">
-              {draft.platform === 'tiktok'
-                ? t(
-                    draft.postType === 'tiktok_photo'
-                      ? 'composer.tiktok.photoRejected'
-                      : 'composer.tiktok.videoRejected',
-                    { count: rejectedFiles },
-                  )
-                : t('composer.media.rejected', { count: rejectedFiles })}
+              {instagram
+                ? t('composer.instagram.rejected', {
+                    count: rejectedFiles,
+                    size: instagramVideoBytes(draft.postType as InstagramPostType) / 1024 / 1024,
+                  })
+                : draft.platform === 'tiktok'
+                  ? t(
+                      draft.postType === 'tiktok_photo'
+                        ? 'composer.tiktok.photoRejected'
+                        : 'composer.tiktok.videoRejected',
+                      { count: rejectedFiles },
+                    )
+                  : t('composer.media.rejected', { count: rejectedFiles })}
             </span>
           ) : null}
         </FieldGroup>
@@ -429,7 +508,7 @@ export function PlanningPostEditor({
             <Textarea
               value={draft.firstComment}
               autoSize={{ minRows: 2, maxRows: 6 }}
-              maxLength={8000}
+              maxLength={commentLimit}
               aria-label={t('composer.firstComment.title')}
               placeholder={t('composer.firstComment.placeholder')}
               onChange={(event) =>
@@ -453,6 +532,8 @@ export function PlanningPostEditor({
                 onReorder={(media) => setDraft((current) => ({ ...current, media }))}
                 renderItem={(item) => {
                   const upload = mediaUploads[item.id]
+                  const problem = instagramCheck?.problems[item.id]
+                  const warnings = instagramCheck?.warnings[item.id]
                   return (
                     <FileUploadCard
                       key={item.id}
@@ -469,6 +550,24 @@ export function PlanningPostEditor({
                         item.type === 'video' && playback?.available
                           ? { playing: playback.playing, onToggle: playback.toggle }
                           : undefined
+                      }
+                      invalid={Boolean(problem)}
+                      notice={
+                        problem || warnings ? (
+                          <InstagramFileNotice
+                            item={item}
+                            problem={problem}
+                            warnings={warnings}
+                            onCropped={(cropped) =>
+                              setDraft((current) => ({
+                                ...current,
+                                media: current.media.map((media) =>
+                                  media.id === item.id ? cropped : media,
+                                ),
+                              }))
+                            }
+                          />
+                        ) : undefined
                       }
                       onRetry={onRetryUpload}
                       onRemove={() => {
@@ -490,7 +589,7 @@ export function PlanningPostEditor({
                 <div className="flex shrink-0">
                   <ReelCoverField
                     // As tall as the file card beside it; on narrow screens it sits below instead.
-                    className="size-[128px] sm:aspect-square sm:size-auto sm:h-full"
+                    className="size-[128px] sm:aspect-square sm:size-auto sm:h-full sm:max-h-[128px]"
                     video={reelCover}
                     thumbnail={draft.thumbnail}
                     onChange={(thumbnail) => setDraft((current) => ({ ...current, thumbnail }))}
@@ -498,9 +597,44 @@ export function PlanningPostEditor({
                 </div>
               ) : null}
             </div>
+            {singleInstagramVideo ? (
+              <Alert
+                variant="soft"
+                tone="warning"
+                title={t('composer.instagram.singleVideo')}
+                action={
+                  <Button
+                    size="sm"
+                    // The video goes along; the feed tab is left empty.
+                    onClick={() => {
+                      mediaByPostType.current.instagram_feed = []
+                      setDraft((current) => ({ ...current, postType: 'instagram_reel' }))
+                    }}
+                  >
+                    {t('composer.instagram.switchToReel')}
+                  </Button>
+                }
+              />
+            ) : null}
           </>
         ) : null}
       </div>
+
+      {instagram ? (
+        <div className="grid gap-4 border-t border-border-subtle p-5">
+          <span className="flex items-center gap-2 text-label-md text-text-secondary">
+            <IconSettings aria-hidden className="text-icon-sm text-text-tertiary" />
+            {t('composer.instagram.title')}
+          </span>
+          <InstagramPostSettings
+            draft={draft}
+            setDraft={setDraft}
+            accounts={selectedAccounts}
+            disabled={published}
+            aiMade={instagramCheck?.aiMade ?? false}
+          />
+        </div>
+      ) : null}
 
       {draft.platform === 'tiktok' ? (
         <div className="grid gap-4 border-t border-border-subtle p-5">
@@ -583,10 +717,14 @@ export function PlanningPostEditor({
                                 {t('composer.customization.captionRequired')}
                               </span>
                             ) : null}
-                            <span className="ms-auto tabular-nums text-text-tertiary">
-                              {caption.length.toLocaleString()}/2,200
-                            </span>
+                            <CaptionCounter
+                              caption={caption}
+                              limit={captionLimit}
+                              instagram={instagram}
+                              className="ms-auto"
+                            />
                           </div>
+                          {instagram ? <CaptionLinkNote caption={caption} /> : null}
                         </div>
                         {showComment ? (
                           <div className="grid gap-2 border-t border-border-subtle pt-4">
@@ -597,7 +735,7 @@ export function PlanningPostEditor({
                             <Textarea
                               value={draft.firstCommentOverrides[account.id] ?? ''}
                               autoSize={{ minRows: 2, maxRows: 6 }}
-                              maxLength={8000}
+                              maxLength={commentLimit}
                               aria-label={t('composer.firstComment.accountLabel', {
                                 name: account.name,
                               })}
@@ -644,6 +782,58 @@ function FieldGroup({
       {children}
     </div>
   )
+}
+
+/** Characters against the platform's limit; Instagram also limits hashtags and mentions. */
+function CaptionCounter({
+  caption,
+  limit,
+  instagram,
+  className,
+}: {
+  caption: string
+  limit: number
+  instagram: boolean
+  className: string
+}) {
+  const { t } = useTranslation('planning')
+  const counts = instagram ? instagramCaptionCounts(caption) : null
+  const over = (value: number, max: number) => (value > max ? 'text-error-700' : '')
+  return (
+    <span
+      className={`flex flex-wrap justify-end gap-x-3 text-caption tabular-nums text-text-tertiary ${className}`}
+    >
+      {counts ? (
+        <>
+          <span className={over(counts.hashtags, INSTAGRAM_LIMITS.hashtags)}>
+            {t('composer.instagram.hashtags', {
+              used: counts.hashtags,
+              limit: INSTAGRAM_LIMITS.hashtags,
+            })}
+          </span>
+          <span className={over(counts.mentions, INSTAGRAM_LIMITS.mentions)}>
+            {t('composer.instagram.mentions', {
+              used: counts.mentions,
+              limit: INSTAGRAM_LIMITS.mentions,
+            })}
+          </span>
+        </>
+      ) : null}
+      <span className={over(caption.length, limit)}>
+        {caption.length.toLocaleString()}/{limit.toLocaleString()}
+      </span>
+    </span>
+  )
+}
+
+/** Instagram shows links in a caption as plain text. */
+function CaptionLinkNote({ caption }: { caption: string }) {
+  const { t } = useTranslation('planning')
+  return hasCaptionLink(caption) ? (
+    <span role="status" className="text-caption text-warning-700">
+      {t('composer.instagram.warning.caption_link')}
+    </span>
+  ) : null
 }
 
 function SectionLabel({ icon, label }: { icon: ReactNode; label: string }) {

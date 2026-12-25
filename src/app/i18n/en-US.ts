@@ -97,7 +97,7 @@ export const appEnUS = {
     platforms: {
       title: 'Each platform',
       description:
-        'Connect accounts and work on Facebook or TikTok alone. The number is how many channels are connected.',
+        'Connect accounts and work on Facebook, Instagram or TikTok alone. The number is how many channels are connected.',
     },
     manage: {
       title: 'Manage',

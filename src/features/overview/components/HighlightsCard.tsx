@@ -3,6 +3,7 @@ import type { AppLocale } from '@/shared/i18n'
 import { formatPercent, formatSlot, WEEKDAY_KEYS } from '@/shared/lib/analyticsFormat'
 import { formatNumber } from '@/shared/i18n'
 import { DashboardCard, IconArrowDown, IconSparkles, IconTrendingUp, Spin } from '@/shared/ui'
+import type { OverviewPlatform } from '../api'
 import type { Highlight } from '../model/highlights'
 
 const TONE = {
@@ -55,7 +56,7 @@ function HighlightRow({ item }: { item: Highlight }) {
   const Icon = tone.icon
   const percent = (value: string | number) => formatPercent(Number(value), locale, 1)
   const platform = (value?: string | number) =>
-    value ? t(`platformNames.${value as 'facebook' | 'tiktok'}`) : ''
+    value ? t(`platformNames.${value as OverviewPlatform}`) : ''
   const values: Record<string, string | number> = {
     ...item.values,
     platform: platform(item.platform),

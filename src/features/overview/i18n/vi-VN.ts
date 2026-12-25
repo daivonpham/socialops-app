@@ -8,15 +8,14 @@ export const overviewViVN = {
   noBrandDescription: 'Hãy chọn một thương hiệu để xem tổng quan.',
   noAccountsTitle: 'Kết nối nền tảng để bắt đầu',
   noAccountsDescription:
-    'Sau khi kết nối Trang Facebook hoặc tài khoản TikTok, kết quả và hoạt động xuất bản sẽ hiển thị tại đây.',
-  connectFacebook: 'Kết nối Facebook',
-  connectTikTok: 'Kết nối TikTok',
+    'Sau khi kết nối Trang Facebook, tài khoản Instagram hoặc TikTok, kết quả và hoạt động xuất bản sẽ hiển thị tại đây.',
+  connectPlatform: 'Kết nối {{platform}}',
   analyticsDenied: 'Bạn không có quyền xem số liệu của thương hiệu này.',
   loading: 'Đang tải',
   loadError: 'Không thể tải mục này.',
   retry: 'Thử lại',
   detailsLoading: 'Đang tải nội dung trong kỳ…',
-  platformNames: { facebook: 'Facebook', tiktok: 'TikTok' },
+  platformNames: { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' },
   dataSince:
     'Số liệu {{platform}} có từ ngày {{date}}, khi SocialOps bắt đầu đồng bộ. Những ngày trước đó được tính là 0.',
   issues: {
@@ -35,9 +34,9 @@ export const overviewViVN = {
   },
   kpiHints: {
     views:
-      'Facebook: lượt xem nội dung của các Trang. TikTok: lượt xem video tăng thêm trong kỳ. Cả hai đều đếm mỗi lần nội dung được xem nên cộng được với nhau.',
+      'Facebook: lượt xem nội dung của các Trang. Instagram: lượt xem nội dung của tài khoản. TikTok: lượt xem video tăng thêm trong kỳ. Tất cả đều đếm mỗi lần nội dung được xem nên cộng được với nhau.',
     engagements:
-      'Cảm xúc hoặc lượt thích, bình luận và chia sẻ, tính giống nhau trên mọi nền tảng. Facebook: của bài đăng trong kỳ, không gồm lượt nhấp. TikTok: phát sinh trong kỳ.',
+      'Cảm xúc hoặc lượt thích, bình luận và chia sẻ, tính giống nhau trên mọi nền tảng. Facebook: của bài đăng trong kỳ, không gồm lượt nhấp. Instagram: phát sinh trong kỳ, không gồm lượt lưu. TikTok: phát sinh trong kỳ.',
     engagementRate:
       'Tương tác ÷ lượt xem. Cùng một công thức cho mọi nền tảng nên so sánh được với nhau.',
     followers: 'Tổng người theo dõi hiện tại của mọi tài khoản.',
@@ -181,6 +180,13 @@ export const overviewViVN = {
     posts_other: '{{count}} bài',
     averages: 'Mỗi bài: {{views}} lượt xem · {{engagements}} tương tác',
     empty: 'Chưa có bài đăng trong kỳ này.',
-    names: { reel: 'Reels', video: 'Video', photo: 'Ảnh', text: 'Bài chữ', link: 'Liên kết' },
+    names: {
+      reel: 'Reels',
+      carousel: 'Nhiều ảnh, video',
+      video: 'Video',
+      photo: 'Ảnh',
+      text: 'Bài chữ',
+      link: 'Liên kết',
+    },
   },
 } satisfies TranslationShape<typeof overviewEnUS>

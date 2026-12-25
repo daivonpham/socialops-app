@@ -41,7 +41,7 @@ type PlanItemBase = {
   /** Stays open under the plan. */
   kept: boolean
 }
-export type PlanChannelItem = PlanItemBase & { provider: 'facebook' | 'tiktok' }
+export type PlanChannelItem = PlanItemBase & { provider: 'facebook' | 'instagram' | 'tiktok' }
 export type PlanBrandItem = PlanItemBase & { channels: PlanChannelItem[] }
 export type PlanWorkspaceItem = PlanItemBase & { brands: PlanBrandItem[] }
 

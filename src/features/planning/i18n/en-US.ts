@@ -1,4 +1,12 @@
 export const planningEnUS = {
+  /** What a preview shows until the post has its own. */
+  samplePost: {
+    media: 'Media preview',
+    caption: 'Your caption will appear here.',
+    justNow: 'Just now',
+    previous: 'Previous',
+    next: 'Next',
+  },
   common: {
     cancel: 'Cancel',
     close: 'Close',
@@ -24,12 +32,16 @@ export const planningEnUS = {
   },
   platform: {
     facebook: 'Facebook',
+    instagram: 'Instagram',
     tiktok: 'TikTok',
   },
   postType: {
     facebook_feed: 'Post',
     facebook_story: 'Story',
     facebook_reel: 'Reel',
+    instagram_feed: 'Instagram post',
+    instagram_reel: 'Instagram Reel',
+    instagram_story: 'Instagram story',
     tiktok_video: 'TikTok video',
     tiktok_photo: 'TikTok photo',
   },
@@ -37,6 +49,7 @@ export const planningEnUS = {
     text: 'Text',
     image: 'Photo',
     video: 'Video',
+    carousel: 'Carousel',
   },
   statusGroup: {
     draft: 'Draft',
@@ -52,7 +65,7 @@ export const planningEnUS = {
     scheduled: 'Scheduled',
     queued: 'Queued',
     publishing: 'Publishing',
-    processing: 'Facebook is processing',
+    processing: 'Processing on the platform',
     verifying: 'Verifying',
     published: 'Published',
     edit_queued: 'Waiting to update Facebook',
@@ -115,7 +128,8 @@ export const planningEnUS = {
     noBrandTitle: 'Choose a brand to start planning',
     noBrandDescription: 'Select an active brand to view and create planned content.',
     noAccountsTitle: 'No connected social accounts',
-    noAccountsDescription: 'Connect a Facebook Page or TikTok account before planning content.',
+    noAccountsDescription:
+      'Connect a Facebook Page, an Instagram or a TikTok account before planning content.',
     emptyTitle: 'No content matches these filters',
     emptyDescription: 'Change a filter or create a new post.',
   },
@@ -137,11 +151,17 @@ export const planningEnUS = {
     createFacebookFeed: 'Create post',
     createFacebookStory: 'Create story',
     createFacebookReel: 'Create reel',
+    createInstagramFeed: 'Create post',
+    createInstagramReel: 'Create Reel',
+    createInstagramStory: 'Create story',
     createTikTokVideo: 'Create video post',
     createTikTokPhoto: 'Create photo post',
     scheduleFacebookFeed: 'Schedule post',
     scheduleFacebookStory: 'Schedule story',
     scheduleFacebookReel: 'Schedule reel',
+    scheduleInstagramFeed: 'Schedule post',
+    scheduleInstagramReel: 'Schedule Reel',
+    scheduleInstagramStory: 'Schedule story',
     scheduleTikTokVideo: 'Schedule video post',
     scheduleTikTokPhoto: 'Schedule photo post',
     targetCount_one: '{{count}} account',
@@ -184,7 +204,7 @@ export const planningEnUS = {
     linkMissing:
       'This post could not be opened. It may have been deleted, or you can no longer see it.',
     retryAllFailed_one: 'Retry',
-    retryAllFailed_other: 'Retry {{count}} Pages',
+    retryAllFailed_other: 'Retry {{count}} accounts',
     deleteAll: 'Delete all',
     deleting: 'Deleting...',
     deleteAllTitle: 'Delete this post?',
@@ -194,31 +214,34 @@ export const planningEnUS = {
     deleteAllPartial: 'Deleted {{deleted}} Pages; {{failed}} Pages could not be deleted',
     deleteAllError: 'Could not delete all posts',
     retryUnknownTitle: 'Retry a post with an uncertain outcome?',
-    reconciling: 'Checking Facebook…',
+    reconciling: 'Checking {{platform}}…',
     retryUnknownDescription:
       'Facebook may have published the post. Retrying now could create a duplicate on one or more Pages.',
     retryUnknownConfirm: 'Retry anyway',
     discardUnknown: 'Remove this post',
     discardUnknownTitle: 'Remove a post with an uncertain outcome?',
     cancelUnknown: 'Cancel this post',
-    cancelUnknownTitle: 'Cancel this Page post?',
+    cancelUnknownTitle: 'Cancel the post on this account?',
     cancelUnknownDescription:
-      'Cancelled only in SocialOps because there is no post ID. It may still exist on Facebook.',
-    cancelUnknownSuccess: 'Page post cancelled',
+      'Cancelled only in SocialOps because there is no post ID. It may still exist on {{platform}}.',
+    cancelUnknownSuccess: 'Post cancelled on this account',
     discardUnknownLocalDescription:
       'Removed only from SocialOps. The post may still exist on Facebook.',
     discardUnknownFacebookDescription:
       'Delete the post on Facebook. If unconfirmed, this Page remains for review.',
     discardUnknownSuccess: 'Post removal processed',
     discardUnknownError: 'Could not remove the post',
-    retryAllResult: 'Queued {{queued}} Pages for retry',
-    retryNone: 'No Page can be retried yet. Review the reason for each Page.',
+    retryAllResult: 'Queued {{queued}} accounts for retry',
+    retryNone: 'No account can be retried yet. Review the reason for each one.',
     retrySkipped: 'Not retried: {{reason}}',
     firstComment: 'First comment',
     firstCommentFailed: {
       permission:
         'The post is published but the comment was not: the connected Facebook account cannot comment on the Page. Ask a Page admin for Community activity access, then reconnect.',
-      other: 'The post is published but the comment was not. You can comment on Facebook yourself.',
+      instagramPermission:
+        'The post is published but the comment was not: this Instagram account does not let SocialOps comment. Reconnect it and allow comments.',
+      other:
+        'The post is published but the comment was not. You can comment on {{platform}} yourself.',
     },
     tiktokPhase: {
       started: 'Sent to TikTok. TikTok is downloading the files.',
@@ -228,6 +251,15 @@ export const planningEnUS = {
       inbox:
         'Sent to the TikTok inbox. Open the notification in the TikTok app to finish and post.',
       published_without_id: 'Posted on TikTok. TikTok gives no link for posts that are not public.',
+    },
+    recheck: 'Check again',
+    recheckError: 'Could not check with {{platform}}. Try again in a few minutes.',
+    unknownNote:
+      'It is not known whether the post is on {{platform}}. Check again; do not post it anew, to avoid a duplicate.',
+    openInstagram: 'Open the Instagram page',
+    instagramPhase: {
+      processing: 'Instagram is processing the files. This can take a few minutes.',
+      publish_sent: 'The post was sent. Waiting for Instagram to confirm it.',
     },
     errorReason: {
       reconnect: 'The token is expired or missing. Reconnect this Page.',
@@ -275,7 +307,7 @@ export const planningEnUS = {
     edit: 'Edit post',
     cancelContent: 'Cancel post',
     cancelTitle: 'Cancel this scheduled post?',
-    cancelDescription: 'Stop publishing on remaining Pages; keep the history.',
+    cancelDescription: 'Stop publishing on the remaining accounts; keep the history.',
     cancelConfirm: 'Cancel post',
     cancelSuccess: 'Post cancelled',
     cancelError: 'Could not cancel post',
@@ -283,14 +315,14 @@ export const planningEnUS = {
     reconnectPages: 'Reconnect Page',
     reconnectSuccess: 'Page reconnected. You can retry now.',
     reconnectError: 'Could not reconnect the Page',
-    retrySuccess: 'Page queued for retry',
-    retryError: 'Could not retry this Page',
+    retrySuccess: 'Post queued for retry',
+    retryError: 'Could not retry on this account',
     editPublishedTitle: 'Edit post',
     publishedEditHint:
       'Published content supports caption or description edits only. Media, post type and destination Pages stay as published.',
     editUnsupported:
       'You can edit captions on text, photo and video feed posts, and Reel descriptions. Story captions cannot be edited here. Replacing published photos or videos is not supported.',
-    selectActionTarget: 'Actions beside a Page only apply to its own post.',
+    selectActionTarget: 'Actions beside an account only apply to its own post.',
     savePublishedCaption: 'Save changes',
     editPublishedSuccess: 'Saved. Facebook is updating the post.',
     editPublishedPending: 'Caption saved. Facebook is updating; you can return later.',
@@ -307,6 +339,18 @@ export const planningEnUS = {
     deletePublishedSuccess: 'Facebook post deleted',
     deletePublishedError: 'Could not confirm deletion on Facebook',
   },
+  instagramDelete: {
+    action: 'Delete post',
+    title: 'Delete this post in Instagram',
+    description:
+      'Instagram does not let SocialOps delete published posts, so delete it in the Instagram app:',
+    stepOpen: 'Open the post as {{name}}.',
+    stepOpenAny: 'Open the post with the account that published it.',
+    stepDelete: 'Press ⋯ on the post, then choose Delete.',
+    after:
+      'Once deleted, the post leaves the Instagram figures within about a day. The calendar keeps it for your records.',
+    open: 'Open on Instagram',
+  },
   create: {
     button: 'Create post',
     title: 'Create {{platform}} post',
@@ -320,14 +364,14 @@ export const planningEnUS = {
     schedule: 'Schedule post',
     error: "We couldn't create this post. Try again.",
     noPermission: 'You do not have permission to create posts.',
-    platformUnavailable: 'TikTok publishing is not available yet.',
+    platformUnavailable: 'Publishing to this platform is not available yet.',
   },
   composer: {
     cover: {
       title: 'Cover',
       edit: 'Choose the Reel cover',
       editShort: 'Edit',
-      auto: 'Chosen by Facebook',
+      auto: 'Chosen by the platform',
       uploaded: 'Uploaded picture',
       frameAt: 'Frame at {{time}}',
       modalTitle: 'Choose a thumbnail',
@@ -355,7 +399,7 @@ export const planningEnUS = {
     submitError: "We couldn't create this post. Review the fields and try again.",
     updateError: "We couldn't update this post. Review the fields and try again.",
     editLoadError: "We couldn't load this post for editing.",
-    platformUnavailable: 'TikTok publishing is not available yet. Return to planning.',
+    platformUnavailable: 'Publishing to this platform is not available yet. Return to planning.',
     platform: {
       title: 'Platform',
       selectLabel: 'Select platform',
@@ -375,6 +419,9 @@ export const planningEnUS = {
       facebookFeed: 'Feed post',
       facebookReel: 'Reel',
       facebookStory: 'Story',
+      instagramFeed: 'Post',
+      instagramReel: 'Reel',
+      instagramStory: 'Story',
       tiktokVideo: 'Video post',
       tiktokPhoto: 'Photo post',
     },
@@ -468,6 +515,45 @@ export const planningEnUS = {
         '{{count}} files were left out: TikTok takes JPEG, PNG or WebP photos up to 20 MB.',
       videoRejected_one: '{{count}} file was left out: SocialOps posts MP4 videos to TikTok.',
       videoRejected_other: '{{count}} files were left out: SocialOps posts MP4 videos to TikTok.',
+    },
+    instagram: {
+      title: 'Instagram settings',
+      chooseAccount: 'Choose the Instagram account to post to first.',
+      limit: '{{used}}/{{total}} posts used in 24 hours',
+      limitReached: 'All {{total}} posts of the last 24 hours are used. Schedule it for later.',
+      limitLoading: 'Checking the posts left…',
+      limitUnknown: 'Posts left could not be read',
+      shareToFeed: 'Also show on the feed',
+      shareToFeedHint: 'The Reel shows in both the Reels tab and the profile grid.',
+      aiGenerated: 'Made with AI',
+      aiGeneratedHint:
+        'Instagram labels the post as AI. A caption written by AI alone does not need it.',
+      aiMadeHint: 'A photo or video of this post was made with AI, so the label stays on.',
+      processing:
+        'After posting, Instagram may take a few minutes to process the files before the post appears.',
+      hashtags: '{{used}}/{{limit}} hashtags',
+      mentions: '{{used}}/{{limit}} mentions',
+      numbers: 'This file: {{actual}} · Allowed: {{limit}}',
+      rejected_one:
+        '{{count}} file was left out: only JPG, PNG and WEBP photos or MP4 videos up to {{size}} MB that fit the post type are taken.',
+      rejected_other:
+        '{{count}} files were left out: only JPG, PNG and WEBP photos or MP4 videos up to {{size}} MB that fit the post type are taken.',
+      singleVideo:
+        'A single video is a Reel on Instagram. Switch to Reel, or add another photo or video.',
+      switchToReel: 'Switch to Reel',
+      warning: {
+        not_vertical: 'Not a 9:16 portrait, so it may be cropped or show empty space.',
+        cropped_to_first: 'Its shape differs from the first item, so Instagram crops it to match.',
+        low_resolution: 'Narrower than 320 px, so it will be enlarged and look blurry.',
+        caption_link: 'Links in an Instagram caption cannot be tapped.',
+      },
+      crop: {
+        open: 'Crop photo',
+        title: 'Crop photo for Instagram',
+        description: 'The photo is cut around its middle. The original file is kept.',
+        save: 'Use the cropped photo',
+        error: 'Could not crop the photo. Try again.',
+      },
     },
     settings: {
       title: 'Platform settings',

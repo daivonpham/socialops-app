@@ -6,7 +6,7 @@ import { formatCompact, formatPercent } from '@/shared/lib/analyticsFormat'
 import { DashboardCard, IconImage, IconPost, IconReel, IconVideo, Image, Tabs } from '@/shared/ui'
 import type { OverviewContentItem, OverviewDetailsDto } from '../api'
 import { contentPath } from '../model/platforms'
-import { PlatformIcon } from './PlatformIcon'
+import { PlatformIcon } from '@/features/social-accounts'
 
 /** Below this, one reaction moves the rate too much to rank by it (as the API). */
 const MIN_RATE_VIEWS = 100
@@ -18,6 +18,7 @@ const FORMAT_ICON: Record<string, typeof IconPost> = {
   reel: IconReel,
   video: IconVideo,
   photo: IconImage,
+  carousel: IconImage,
 }
 
 /** The Brand's best content of the period, whatever platform it went out on. */

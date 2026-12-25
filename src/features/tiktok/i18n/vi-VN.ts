@@ -32,7 +32,6 @@ export const tiktokViVN = {
       'Đưa các tài khoản TikTok vào cùng một workspace để theo dõi hiệu suất video, lập kế hoạch và đăng bài.',
     connect: 'Kết nối TikTok',
     connecting: 'Đang kết nối an toàn…',
-    privacy: 'SocialOps không bao giờ hiển thị access token TikTok trên trình duyệt.',
     permissionReason: 'Vai trò của bạn không thể quản lý kết nối TikTok.',
     featuresLabel: 'Các tính năng sau khi kết nối TikTok',
     insightsTitle: 'Hiểu rõ người theo dõi',

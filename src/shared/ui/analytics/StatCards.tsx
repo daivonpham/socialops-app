@@ -6,7 +6,8 @@ import { IconArrowDown, IconArrowUp, IconInfo, Tooltip } from '../primitives'
 export type StatCardItem = {
   key: string
   label: string
-  value: number
+  /** Null is a figure the platform did not give, shown as "—", never as zero. */
+  value: number | null
   /** Percent against the previous period; null when there is nothing to compare, undefined to hide. */
   change?: number | null
   unit?: 'count' | 'percent'
@@ -57,14 +58,16 @@ export function StatCards({ items }: { items: StatCardItem[] }) {
                 ) : null}
               </div>
               <strong className="block truncate text-heading-2 tabular-nums text-text-primary sm:text-heading-1">
-                {item.unit === 'percent'
-                  ? t('analytics.percentage', {
-                      value: formatNumber(item.value, locale, { maximumFractionDigits: 1 }),
-                    })
-                  : formatNumber(item.value, locale, {
-                      notation: item.value > 9999 ? 'compact' : 'standard',
-                      maximumFractionDigits: 1,
-                    })}
+                {item.value === null
+                  ? '—'
+                  : item.unit === 'percent'
+                    ? t('analytics.percentage', {
+                        value: formatNumber(item.value, locale, { maximumFractionDigits: 1 }),
+                      })
+                    : formatNumber(item.value, locale, {
+                        notation: item.value > 9999 ? 'compact' : 'standard',
+                        maximumFractionDigits: 1,
+                      })}
               </strong>
               {item.change === undefined ? null : item.change === null ? (
                 <span className="text-label-sm text-text-tertiary sm:absolute sm:bottom-4 sm:right-4">

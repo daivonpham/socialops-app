@@ -3,6 +3,7 @@ import type { commonEnUS } from './en-US'
 
 export const commonViVN = {
   videoPreview: {
+    unavailable: 'Không phát được video ở đây',
     play: 'Phát video',
     pause: 'Tạm dừng video',
     seek: 'Tua video',

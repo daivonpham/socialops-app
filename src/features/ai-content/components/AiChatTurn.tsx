@@ -49,6 +49,7 @@ import { turnDuration } from '../model/turnTime'
 import { PageCheckList } from './PageCheckList'
 import { isPastedFile, PastedHistoryCard } from './ComposerAttachments'
 import { PlatformMark } from './ComposerTargets'
+import { ConvertPostButton } from './ConvertPostButton'
 import {
   currentPlan,
   INTENT_HINT_KEY,
@@ -86,6 +87,8 @@ export type AiTurnActions = {
   onEdit: (turn: AiGeneration) => void
   /** 👍 or 👎 on a suggestion; the same again clears it. */
   onFeedback: (turn: AiGeneration, rating: AiFeedback | null) => void
+  /** Has the message written again for accounts of another network, as a new turn beside it. */
+  onConvert: (turn: AiGeneration, platform: AiPlatform, pageIds: string[]) => void
   /** Asks the AI, in a new turn, for captions to go with the media of a turn that has none. */
   onWriteCaptions: (turn: AiGeneration) => void
   /**
@@ -721,6 +724,9 @@ function SuggestionCard({
       </div>
       {used || broken ? null : (
         <div className="grid gap-2">
+          {turn.platform === 'instagram' && turn.imageAction === 'generate' ? (
+            <p className="text-caption text-text-tertiary">{t('post.aiLabel')}</p>
+          ) : null}
           <PostOptions
             brandId={brandId}
             turn={turn}
@@ -786,6 +792,14 @@ function SuggestionCard({
               </ActionButton>
             )}
           </>
+        )}
+        {turn.captionErrorCode ? null : (
+          <ConvertPostButton
+            turn={turn}
+            pages={pages}
+            disabled={busy || editing}
+            onConvert={(platform, pageIds) => actions.onConvert(turn, platform, pageIds)}
+          />
         )}
         <div className="ms-auto flex items-center gap-2">
           <IconAction

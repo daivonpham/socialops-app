@@ -1,31 +1,16 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatNumber, resolveLocale } from '@/shared/i18n'
 import { useActiveBrand } from '@/shared/scope'
-import { Badge, Button, IconFacebook, IconTikTok, NavItem, Spin, Tooltip } from '@/shared/ui'
+import { Badge, Button, NavItem, Spin, Tooltip } from '@/shared/ui'
 import { useSocialAccountCounts } from '../api'
-import { PLATFORMS, type Platform } from '../api/types'
+import type { Platform } from '../api/types'
+import { availablePlatforms, PLATFORM_META } from '../model/platform-meta'
 
 export const PLATFORM_LABEL_KEY = {
   facebook: 'platforms.facebook',
+  instagram: 'platforms.instagram',
   tiktok: 'platforms.tiktok',
 } as const satisfies Record<Platform, string>
-
-// Platform colors are contextual identifiers only (design.md §3.6) — icon-sized, never surfaces.
-const PLATFORM_NAV: Record<Platform, { icon: ReactNode; activeIcon?: ReactNode }> = {
-  facebook: {
-    icon: (
-      <IconFacebook className="text-platform-facebook transition-colors group-hover:text-text-inverse" />
-    ),
-    activeIcon: <IconFacebook className="text-text-inverse" />,
-  },
-  tiktok: {
-    icon: (
-      <IconTikTok className="text-text-primary transition-colors group-hover:text-text-inverse" />
-    ),
-    activeIcon: <IconTikTok className="text-text-inverse" />,
-  },
-}
 
 /**
  * Data-driven nav section: the platform list with counts is Brand-scoped DATA
@@ -63,13 +48,13 @@ export function PlatformNavList({
     )
   }
 
-  const resolvedCounts = counts ?? { facebook: 0, tiktok: 0 }
-
   return (
     <>
-      {PLATFORMS.map((platform) => {
+      {availablePlatforms(counts).map((platform) => {
+        // Platform colors are contextual identifiers only (design.md §3.6): icons, never surfaces.
+        const { Icon, Logo, textClassName } = PLATFORM_META[platform]
         const platformLabel = t(PLATFORM_LABEL_KEY[platform])
-        const count = resolvedCounts[platform]
+        const count = counts?.[platform] ?? 0
         const formattedCount = formatNumber(
           count,
           resolveLocale(i18n.resolvedLanguage ?? i18n.language),
@@ -78,8 +63,13 @@ export function PlatformNavList({
           <NavItem
             key={platform}
             to={getHref(platform)}
-            icon={PLATFORM_NAV[platform].icon}
-            activeIcon={PLATFORM_NAV[platform].activeIcon}
+            icon={
+              <>
+                <Logo className={`${textClassName} group-hover:hidden`} />
+                <Icon className="hidden text-text-inverse group-hover:block" />
+              </>
+            }
+            activeIcon={<Icon className="text-text-inverse" />}
             activeClassName="bg-action-primary text-text-inverse hover:bg-action-primary-hover hover:text-text-inverse"
             collapsed={collapsed}
             tone="primary"

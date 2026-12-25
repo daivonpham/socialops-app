@@ -5,15 +5,14 @@ export const overviewEnUS = {
   noBrandDescription: 'Choose a brand to see its overview.',
   noAccountsTitle: 'Connect a platform to get started',
   noAccountsDescription:
-    'Once a Facebook Page or TikTok account is connected, its results and publishing activity appear here.',
-  connectFacebook: 'Connect Facebook',
-  connectTikTok: 'Connect TikTok',
+    'Once a Facebook Page, an Instagram or a TikTok account is connected, its results and publishing activity appear here.',
+  connectPlatform: 'Connect {{platform}}',
   analyticsDenied: 'You do not have access to analytics for this brand.',
   loading: 'Loading',
   loadError: "We couldn't load this section.",
   retry: 'Retry',
   detailsLoading: 'Loading the content of the period…',
-  platformNames: { facebook: 'Facebook', tiktok: 'TikTok' },
+  platformNames: { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' },
   dataSince:
     '{{platform}} figures start on {{date}}, when SocialOps began syncing it. Earlier days count as 0.',
   issues: {
@@ -32,9 +31,9 @@ export const overviewEnUS = {
   },
   kpiHints: {
     views:
-      'Facebook: views of the Pages’ content. TikTok: video views gained in the period. Both count every time content is seen, so they add up.',
+      'Facebook: views of the Pages’ content. Instagram: views of the accounts’ content. TikTok: video views gained in the period. All count every time content is seen, so they add up.',
     engagements:
-      'Reactions or likes, comments and shares, counted the same way on every platform. Facebook: on posts published in the period, without clicks. TikTok: gained in the period.',
+      'Reactions or likes, comments and shares, counted the same way on every platform. Facebook: on posts published in the period, without clicks. Instagram: gained in the period, without saves. TikTok: gained in the period.',
     engagementRate:
       'Engagements ÷ views. The same formula on every platform, so platforms can be compared.',
     followers: 'Followers of every account now.',
@@ -179,6 +178,13 @@ export const overviewEnUS = {
     posts_other: '{{count}} posts',
     averages: 'Per post: {{views}} views · {{engagements}} engagements',
     empty: 'Nothing was published in this period.',
-    names: { reel: 'Reels', video: 'Video', photo: 'Photo', text: 'Text', link: 'Link' },
+    names: {
+      reel: 'Reels',
+      carousel: 'Carousel',
+      video: 'Video',
+      photo: 'Photo',
+      text: 'Text',
+      link: 'Link',
+    },
   },
 }

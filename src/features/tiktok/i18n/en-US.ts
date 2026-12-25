@@ -29,7 +29,6 @@ export const tiktokEnUS = {
       'Bring your TikTok accounts into the workspace to track video performance, plan content and post.',
     connect: 'Connect TikTok',
     connecting: 'Connecting securely…',
-    privacy: 'SocialOps never shows TikTok access tokens in the browser.',
     permissionReason: 'Your role cannot manage the TikTok connection.',
     featuresLabel: 'What you get after connecting TikTok',
     insightsTitle: 'Know your followers',

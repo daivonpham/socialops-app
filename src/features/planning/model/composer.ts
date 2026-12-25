@@ -1,4 +1,5 @@
 import { toPlainCaption } from '@/shared/lib/plainCaption'
+import { INSTAGRAM_LIMITS } from './instagram-post'
 import type {
   CreatePlanningContentInput,
   PlanningCaptionMode,
@@ -13,7 +14,12 @@ import type {
 export type PreviewViewport = 'mobile' | 'desktop'
 export type ScheduleMode = 'same_time' | 'by_account'
 /** `file` is set until the picked file is stored; `size` (bytes) stays for showing it. */
-export type ComposerMedia = PlanningMedia & { file?: File; size?: number }
+export type ComposerMedia = PlanningMedia & {
+  file?: File
+  size?: number
+  /** A video's still, shown until it plays. */
+  posterUrl?: string
+}
 
 /**
  * A Reel's cover: a frame of the video (`time` in seconds) or a picture of the user's own. A frame
@@ -33,7 +39,7 @@ export type PlanningComposerDraft = {
   caption: string
   link: string
   media: ComposerMedia[]
-  /** Only Reels have one; other post types ignore it. */
+  /** Only Reels have one, on Facebook and Instagram; other post types ignore it. */
   thumbnail: ComposerThumbnail | null
   /** Posted by the Page under the post once it is out; Stories take none. */
   firstComment: string
@@ -67,7 +73,8 @@ export type ComposerAiSuggestion = {
 
 /**
  * A post filled from an AI suggestion, for Pages still in `accountIds`. On TikTok, images make a
- * photo post and their absence a video post; its audience is still chosen on the post screen. Pages with
+ * photo post and their absence a video post; its audience is still chosen on the post screen. On
+ * Instagram, one video alone makes a Reel and anything else a feed post. Pages with
  * different captions get them each; the same caption everywhere stays shared. Markdown comes off.
  */
 export function createComposerDraftFromAiSuggestion(
@@ -91,13 +98,17 @@ export function createComposerDraftFromAiSuggestion(
     ...(format
       ? { postType: format }
       : platform === 'tiktok'
-      ? {
-          postType:
-            suggestion.images.length && suggestion.images.every((item) => item.type !== 'video')
-              ? 'tiktok_photo'
-              : 'tiktok_video',
-        }
-      : {}),
+        ? {
+            postType:
+              suggestion.images.length && suggestion.images.every((item) => item.type !== 'video')
+                ? ('tiktok_photo' as const)
+                : ('tiktok_video' as const),
+          }
+        : platform === 'instagram' &&
+            suggestion.images.length === 1 &&
+            suggestion.images[0]?.type === 'video'
+          ? { postType: 'instagram_reel' as const }
+          : {}),
     targetIds,
     caption,
     captionMode: perAccount ? 'per_target' : 'shared',
@@ -116,7 +127,7 @@ export function createComposerDraftFromAiSuggestion(
 export function createComposerDraft(platform: PlanningPlatform): PlanningComposerDraft {
   return {
     platform,
-    postType: platform === 'facebook' ? 'facebook_feed' : 'tiktok_video',
+    postType: DEFAULT_POST_TYPE[platform],
     targetIds: [],
     caption: '',
     link: '',
@@ -130,11 +141,17 @@ export function createComposerDraft(platform: PlanningPlatform): PlanningCompose
     scheduleMode: 'same_time',
     scheduledAt: '',
     accountSchedules: {},
-    // TikTok's guidelines: no default audience and no interaction ticked in advance.
-    platformSettings: platform === 'facebook' ? {} : { ...TIKTOK_DEFAULT_SETTINGS },
+    platformSettings: { ...DEFAULT_SETTINGS[platform] },
   }
 }
 
+const DEFAULT_POST_TYPE: Record<PlanningPlatform, PlanningPostType> = {
+  facebook: 'facebook_feed',
+  instagram: 'instagram_feed',
+  tiktok: 'tiktok_video',
+}
+
+// TikTok's guidelines: no default audience and no interaction ticked in advance.
 export const TIKTOK_DEFAULT_SETTINGS: Record<string, boolean | string> = {
   mode: 'direct',
   privacyLevel: '',
@@ -149,6 +166,12 @@ export const TIKTOK_DEFAULT_SETTINGS: Record<string, boolean | string> = {
   coverTimestampMs: '',
   photoCoverIndex: '0',
   photoTitle: '',
+}
+
+const DEFAULT_SETTINGS: Record<PlanningPlatform, Record<string, boolean | string>> = {
+  facebook: {},
+  instagram: { shareToFeed: true, aiGenerated: false },
+  tiktok: TIKTOK_DEFAULT_SETTINGS,
 }
 
 export const TIKTOK_LIMITS = {
@@ -227,9 +250,26 @@ export function tiktokMissingChoice(
   return null
 }
 
+/** Stories show no caption, on Facebook and Instagram. */
+export const isStoryPost = (type: PlanningPostType): boolean =>
+  type === 'facebook_story' || type === 'instagram_story'
+
+/** Reels take a cover of the user's own, on Facebook and Instagram. */
+export const isReelPost = (type: PlanningPostType): boolean =>
+  type === 'facebook_reel' || type === 'instagram_reel'
+
+/** Only Facebook takes a link. */
+const takesLink = (draft: PlanningComposerDraft): boolean =>
+  draft.platform === 'facebook' && !isStoryPost(draft.postType)
+
+/** Facebook and Instagram take a first comment, except under a Story. */
+export const takesFirstComment = (
+  draft: Pick<PlanningComposerDraft, 'platform' | 'postType'>,
+): boolean => draft.platform !== 'tiktok' && !isStoryPost(draft.postType)
+
 /** Per-Page captions only apply to a post with several Pages that has a caption at all. */
 export function supportsCaptionPerAccount(draft: PlanningComposerDraft): boolean {
-  return draft.targetIds.length > 1 && draft.postType !== 'facebook_story'
+  return draft.targetIds.length > 1 && !isStoryPost(draft.postType)
 }
 
 export function usesCaptionPerAccount(draft: PlanningComposerDraft): boolean {
@@ -271,7 +311,7 @@ export function setComposerCaptionMode(
 
 /** Whether any Page of the draft posts a first comment. */
 export function hasComposerFirstComment(draft: PlanningComposerDraft): boolean {
-  if (draft.postType === 'facebook_story') return false
+  if (!takesFirstComment(draft)) return false
   return usesCaptionPerAccount(draft)
     ? draft.targetIds.some((id) => draft.firstCommentOverrides[id]?.trim())
     : draft.firstComment.trim() !== ''
@@ -417,11 +457,18 @@ function hasValidContentForPostType(draft: PlanningComposerDraft, ignoreCaption 
     if (draft.media.some((item) => item.type === 'video') && draft.media.length !== 1) return false
     return ignoreCaption || !isComposerCaptionMissing(draft)
   }
-  if (draft.postType === 'facebook_reel' || draft.postType === 'tiktok_video') {
+  if (isReelPost(draft.postType) || draft.postType === 'tiktok_video') {
     return draft.media.length === 1 && draft.media[0]?.type === 'video'
   }
-  if (draft.postType === 'facebook_story') {
+  if (isStoryPost(draft.postType)) {
     return draft.media.length === 1
+  }
+  if (draft.postType === 'instagram_feed') {
+    // One video alone is a Reel on Instagram.
+    return draft.media.length === 1
+      ? draft.media[0]?.type === 'image'
+      : draft.media.length >= INSTAGRAM_LIMITS.carousel.min &&
+          draft.media.length <= INSTAGRAM_LIMITS.carousel.max
   }
   if (draft.postType === 'tiktok_photo') {
     return (
@@ -443,12 +490,12 @@ export function toCreatePlanningContentInput(
     brandId,
     platform: draft.platform,
     type: draft.postType,
-    caption: draft.postType === 'facebook_story' ? '' : draft.caption.trim(),
+    caption: isStoryPost(draft.postType) ? '' : draft.caption.trim(),
     captionMode: perAccount ? 'per_target' : 'shared',
-    link: draft.postType === 'facebook_story' ? undefined : draft.link.trim() || undefined,
+    link: takesLink(draft) ? draft.link.trim() || undefined : undefined,
     media: draft.media.map(({ id, type, url, name }) => ({ id, type, url, name })),
     thumbnail:
-      draft.postType === 'facebook_reel' && draft.thumbnail
+      isReelPost(draft.postType) && draft.thumbnail
         ? {
             id: draft.thumbnail.id,
             type: 'image',
@@ -456,14 +503,14 @@ export function toCreatePlanningContentInput(
             name: draft.thumbnail.name,
           }
         : null,
-    firstComment: draft.postType === 'facebook_story' ? null : draft.firstComment.trim() || null,
+    firstComment: takesFirstComment(draft) ? draft.firstComment.trim() || null : null,
     intent,
     platformSettings: draft.platformSettings,
     publications: draft.targetIds.map((socialAccountId) => ({
       socialAccountId,
       captionOverride: perAccount ? composerCaptionFor(draft, socialAccountId).trim() : undefined,
       firstComment:
-        perAccount && draft.postType !== 'facebook_story'
+        perAccount && takesFirstComment(draft)
           ? (draft.firstCommentOverrides[socialAccountId] ?? '').trim()
           : undefined,
       scheduledAt: plannedAt(draft, socialAccountId, intent),
@@ -509,6 +556,9 @@ export function toUpdatePlanningContentInput(
 function inferPostType(content: PlanningContent): PlanningPostType {
   if (content.platform === 'tiktok') {
     return content.mediaType === 'image' ? 'tiktok_photo' : 'tiktok_video'
+  }
+  if (content.platform === 'instagram') {
+    return content.mediaType === 'video' ? 'instagram_reel' : 'instagram_feed'
   }
   return content.mediaType === 'video' ? 'facebook_reel' : 'facebook_feed'
 }

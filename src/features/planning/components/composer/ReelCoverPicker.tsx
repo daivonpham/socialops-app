@@ -80,8 +80,8 @@ function pickedImage(files: FileList | File[] | null | undefined): File | null {
 }
 
 /**
- * Makes a frame of a newly added video the Reel's cover, as Facebook does by default. Only for a
- * video picked on this screen: a stored one keeps whatever Facebook chose.
+ * Makes a frame of a newly added video the Reel's cover, as Facebook and Instagram do by default. Only for a
+ * video picked on this screen: a stored one keeps whatever the network chose.
  */
 export function useDefaultReelCover(
   video: ComposerMedia | undefined,
@@ -114,7 +114,7 @@ export function useDefaultReelCover(
           videoId: video.id,
         })
       } catch {
-        // Without a frame, Facebook picks the cover itself.
+        // Without a frame, the network picks the cover itself.
       }
     })()
     return () => {

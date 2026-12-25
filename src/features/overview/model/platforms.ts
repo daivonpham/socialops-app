@@ -1,33 +1,35 @@
 import { facebookPostDetailPath, FACEBOOK_ROUTES } from '@/features/facebook'
+import { instagramMediaDetailPath, INSTAGRAM_ROUTES } from '@/features/instagram'
+import { PLATFORM_META as SHARED_META } from '@/features/social-accounts'
 import { tiktokVideoDetailPath, TIKTOK_ROUTES } from '@/features/tiktok'
-import { color } from '@/shared/styles/tokens'
 import type { OverviewContentItem, OverviewPlatform } from '../api'
 
-/** How each platform is drawn and where its own screen is. */
-export const PLATFORM_META: Record<
-  OverviewPlatform,
-  {
-    color: string
-    bgClassName: string
-    textClassName: string
-    path: string
-    /** The filter of the platform screen that picks one account. */
-    accountParam: string
-  }
-> = {
+type PlatformMeta = (typeof SHARED_META)[OverviewPlatform] & {
+  path: string
+  /** The filter of the platform screen that picks one account. */
+  accountParam: string
+  contentPath: (id: string) => string
+}
+
+/** How each platform is drawn and where its own screens are. */
+export const PLATFORM_META: Record<OverviewPlatform, PlatformMeta> = {
   facebook: {
-    color: color.platform.facebook,
-    bgClassName: 'bg-platform-facebook',
-    textClassName: 'text-platform-facebook',
+    ...SHARED_META.facebook,
     path: FACEBOOK_ROUTES.OVERVIEW,
     accountParam: 'pageId',
+    contentPath: facebookPostDetailPath,
+  },
+  instagram: {
+    ...SHARED_META.instagram,
+    path: INSTAGRAM_ROUTES.OVERVIEW,
+    accountParam: 'accountId',
+    contentPath: instagramMediaDetailPath,
   },
   tiktok: {
-    color: color.platform.tiktok,
-    bgClassName: 'bg-platform-tiktok',
-    textClassName: 'text-platform-tiktok',
+    ...SHARED_META.tiktok,
     path: TIKTOK_ROUTES.OVERVIEW,
     accountParam: 'accountId',
+    contentPath: tiktokVideoDetailPath,
   },
 }
 
@@ -43,7 +45,5 @@ export function accountPath(
 }
 
 export function contentPath(item: Pick<OverviewContentItem, 'platform' | 'id'>): string {
-  return item.platform === 'facebook'
-    ? facebookPostDetailPath(item.id)
-    : tiktokVideoDetailPath(item.id)
+  return PLATFORM_META[item.platform].contentPath(item.id)
 }

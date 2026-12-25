@@ -1,6 +1,7 @@
 export const socialAccountsEnUS = {
   platforms: {
     facebook: 'Facebook',
+    instagram: 'Instagram',
     tiktok: 'TikTok',
   },
   navigation: {

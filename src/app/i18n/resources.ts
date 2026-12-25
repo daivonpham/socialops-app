@@ -3,6 +3,7 @@ import { AUTH_I18N } from '@/features/auth'
 import { SOCIAL_ACCOUNTS_I18N } from '@/features/social-accounts'
 import { WORKSPACES_I18N } from '@/features/workspaces'
 import { FACEBOOK_I18N } from '@/features/facebook'
+import { INSTAGRAM_I18N } from '@/features/instagram'
 import { PLANNING_I18N } from '@/features/planning'
 import { TIKTOK_I18N } from '@/features/tiktok'
 import { OVERVIEW_I18N } from '@/features/overview'
@@ -27,6 +28,7 @@ export const defaultResources = {
   socialAccounts: SOCIAL_ACCOUNTS_I18N['en-US'],
   facebook: FACEBOOK_I18N['en-US'],
   planning: PLANNING_I18N['en-US'],
+  instagram: INSTAGRAM_I18N['en-US'],
   tiktok: TIKTOK_I18N['en-US'],
   overview: OVERVIEW_I18N['en-US'],
   privacy: PRIVACY_I18N['en-US'],
@@ -50,6 +52,7 @@ export const resources = {
     socialAccounts: SOCIAL_ACCOUNTS_I18N['vi-VN'],
     facebook: FACEBOOK_I18N['vi-VN'],
     planning: PLANNING_I18N['vi-VN'],
+    instagram: INSTAGRAM_I18N['vi-VN'],
     tiktok: TIKTOK_I18N['vi-VN'],
     overview: OVERVIEW_I18N['vi-VN'],
     privacy: PRIVACY_I18N['vi-VN'],

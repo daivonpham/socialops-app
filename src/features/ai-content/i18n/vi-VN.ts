@@ -65,9 +65,9 @@ export const aiContentViVN = {
   noAccounts: {
     title: 'Kết nối tài khoản để bắt đầu',
     description:
-      'Trợ lý AI viết và đăng bài lên Trang Facebook hoặc tài khoản TikTok của thương hiệu.',
+      'Trợ lý AI viết và đăng bài lên Trang Facebook, tài khoản Instagram hoặc TikTok của thương hiệu.',
     member:
-      'Nhờ quản trị viên Workspace kết nối Trang Facebook hoặc tài khoản TikTok cho thương hiệu.',
+      'Nhờ quản trị viên Workspace kết nối Trang Facebook, tài khoản Instagram hoặc TikTok cho thương hiệu.',
     blockedTitle: 'Chưa đăng bài được lên {{pages}}',
     blockedDescription:
       'Tài khoản Facebook đã kết nối chỉ có quyền xem số liệu của Trang. Nhờ quản trị viên Trang cấp quyền Nội dung rồi kết nối lại.',
@@ -75,6 +75,7 @@ export const aiContentViVN = {
       'Tài khoản Facebook đã kết nối chỉ có quyền xem số liệu của Trang. Nhờ quản trị viên Workspace kết nối lại.',
     connectFacebook: 'Kết nối Facebook',
     reconnectFacebook: 'Kết nối lại Facebook',
+    connectInstagram: 'Kết nối Instagram',
     connectTikTok: 'Kết nối TikTok',
   },
   form: {
@@ -247,6 +248,14 @@ export const aiContentViVN = {
     drafted: 'Đã lưu bản nháp.',
     submittedSchedule: 'Đã gửi bài để duyệt, kèm giờ đăng.',
   },
+  convert: {
+    open: 'Chuyển nền tảng',
+    title: 'Viết lại bài cho nền tảng khác',
+    network: 'Nền tảng chuyển sang',
+    cost: 'Tính như một lượt AI. Ảnh và video được giữ nguyên, bài hiện tại vẫn còn.',
+    confirm: 'Viết cho {{platform}}',
+    request: 'Chuyển bài này sang {{platform}}',
+  },
   plan: {
     replaced: 'Kế hoạch này đã được thay bằng kế hoạch mới hơn bên dưới.',
     write_one: 'Viết 1 bài',
@@ -277,6 +286,9 @@ export const aiContentViVN = {
     facebook_feed: 'Bài viết Facebook',
     facebook_reel: 'Reel Facebook',
     facebook_story: 'Story Facebook',
+    instagram_feed: 'Bài viết Instagram',
+    instagram_reel: 'Reels Instagram',
+    instagram_story: 'Story Instagram',
     tiktok_video: 'Video TikTok',
     tiktok_photo: 'Bài ảnh TikTok',
     images_one: '1 ảnh',
@@ -315,6 +327,7 @@ export const aiContentViVN = {
     mixedHint: 'Chọn được tài khoản ở nhiều nền tảng: AI làm bài riêng cho từng nền tảng.',
     platform: {
       facebook: 'Facebook',
+      instagram: 'Instagram',
       tiktok: 'TikTok',
     },
   },

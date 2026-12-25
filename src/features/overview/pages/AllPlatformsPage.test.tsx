@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { PlanningSummary } from '@/features/planning'
 import { PermissionsContext } from '@/shared/permissions'
 import { renderRoutes, scopeValue } from '@/test/render'
+import type { SocialAccountCounts } from '@/features/social-accounts'
 import { server } from '@/test/server'
 import type { OverviewDetailsDto, OverviewKpi, OverviewSummaryDto } from '../api'
 import AllPlatformsPage from './AllPlatformsPage'
@@ -13,7 +14,7 @@ const kpi = (facebook: number, tiktok: number, change: number | null = null): Ov
   value: facebook + tiktok,
   previous: 0,
   change,
-  byPlatform: { facebook, tiktok },
+  byPlatform: { facebook, instagram: 0, tiktok },
 })
 
 const summary = (): OverviewSummaryDto => ({
@@ -25,7 +26,7 @@ const summary = (): OverviewSummaryDto => ({
       value: 7.5,
       previous: 6,
       change: 25,
-      byPlatform: { facebook: 3, tiktok: 8.63 },
+      byPlatform: { facebook: 3, instagram: 0, tiktok: 8.63 },
     },
     followers: kpi(1_200, 800),
     netFollowers: kpi(-15, 90),
@@ -33,8 +34,18 @@ const summary = (): OverviewSummaryDto => ({
   },
   trend: {
     labels: ['2026-11-29', '2026-11-30'],
-    views: { facebook: [2_000, 2_000], tiktok: [8_000, 8_000], previous: [7_000, 7_000] },
-    engagements: { facebook: [60, 60], tiktok: [690, 690], previous: [500, 500] },
+    views: {
+      facebook: [2_000, 2_000],
+      instagram: [0, 0],
+      tiktok: [8_000, 8_000],
+      previous: [7_000, 7_000],
+    },
+    engagements: {
+      facebook: [60, 60],
+      instagram: [0, 0],
+      tiktok: [690, 690],
+      previous: [500, 500],
+    },
   },
   platforms: [
     {
@@ -138,7 +149,7 @@ const summary = (): OverviewSummaryDto => ({
       errorCode: null,
     },
   ],
-  dataSince: { facebook: '2026-01-01', tiktok: '2026-01-01' },
+  dataSince: { facebook: '2026-01-01', instagram: null, tiktok: '2026-01-01' },
 })
 
 const details = (): OverviewDetailsDto => ({
@@ -175,7 +186,7 @@ const details = (): OverviewDetailsDto => ({
   postingTimes: {
     cells: [{ day: 3, slot: 9, posts: 3, engagementRate: 9 }],
     best: { day: 3, slot: 9 },
-    bestByPlatform: { facebook: { day: 0, slot: 4 }, tiktok: { day: 3, slot: 9 } },
+    bestByPlatform: { facebook: { day: 0, slot: 4 }, instagram: null, tiktok: { day: 3, slot: 9 } },
   },
   formats: [
     {
@@ -214,7 +225,7 @@ const planning = (): PlanningSummary => ({
 })
 
 describe('AllPlatformsPage', () => {
-  let counts: { facebook: number; tiktok: number }
+  let counts: SocialAccountCounts
   let summaryBody: OverviewSummaryDto
   let summaryStatus: number
   let detailsStatus: number
@@ -225,7 +236,7 @@ describe('AllPlatformsPage', () => {
   const summaryQueries: URLSearchParams[] = []
 
   beforeEach(() => {
-    counts = { facebook: 2, tiktok: 1 }
+    counts = { facebook: 2, instagram: 0, tiktok: 1, instagramAvailable: false }
     summaryBody = summary()
     summaryStatus = 200
     detailsStatus = 200
@@ -424,15 +435,31 @@ describe('AllPlatformsPage', () => {
     expect(requests).toEqual([])
   })
 
+  it('still draws with an API from before Instagram, which sends nothing for it', async () => {
+    const without = <T extends object>(value: T): T => {
+      const copy = { ...value } as Record<string, unknown>
+      delete copy.instagram
+      delete copy.instagramAvailable
+      return copy as T
+    }
+    counts = without(counts)
+    summaryBody.trend.views = without(summaryBody.trend.views)
+    summaryBody.trend.engagements = without(summaryBody.trend.engagements)
+    summaryBody.dataSince = without(summaryBody.dataSince)
+    renderPage()
+    expect(within(await kpiCard('Views')).getByText('20.0K')).toBeInTheDocument()
+    expect(await screen.findByText('Cold brew launch')).toBeInTheDocument()
+  })
+
   it('offers to connect a platform when none is', async () => {
-    counts = { facebook: 0, tiktok: 0 }
+    counts = { facebook: 0, instagram: 0, tiktok: 0, instagramAvailable: false }
     renderPage()
     expect(await screen.findByText('Connect a platform to get started')).toBeInTheDocument()
     expect(requests).toEqual([])
   })
 
   it('does not split figures or rank accounts for a Brand with one account', async () => {
-    counts = { facebook: 1, tiktok: 0 }
+    counts = { facebook: 1, instagram: 0, tiktok: 0, instagramAvailable: false }
     summaryBody.platforms[1] = { ...summaryBody.platforms[1]!, accounts: 0 }
     summaryBody.accounts = [summaryBody.accounts[0]!]
     summaryBody.connections = [summaryBody.connections[0]!]

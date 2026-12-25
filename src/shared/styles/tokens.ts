@@ -73,11 +73,22 @@ export const color = {
   /** Contextual identifiers only — never product-brand surfaces (design.md §3.6). */
   platform: {
     facebook: '#1877F2',
+    instagram: '#D62976',
     tiktok: '#111111',
     /** TikTok's own pink and cyan, only inside the TikTok post preview. */
     tiktokPink: '#FE2C55',
     tiktokCyan: '#25F4EE',
   },
+} as const
+
+/** Instagram's own logo colors, only inside `InstagramLogo`; elsewhere use `platform.instagram`. */
+export const instagramGradient = {
+  violet: '#6A1BF5',
+  magenta: '#E02FCB',
+  pink: '#EC3260',
+  orange: '#F27A28',
+  yellow: '#F7C83F',
+  glyph: color.neutral[0],
 } as const
 
 /** Semantic light-mode mapping — design.md §3.3. */

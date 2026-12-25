@@ -2,19 +2,18 @@ import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useReconnectFacebookPages } from '@/features/facebook'
+import { PLATFORM_META } from '@/features/social-accounts'
 import { useConnectTikTok } from '@/features/tiktok'
 import { PendingInvitations, useMyInvitations } from '@/features/workspaces'
 import { useApiErrorMessage } from '@/shared/hooks'
 import {
   Button,
   IconDisconnect,
-  IconFacebook,
   IconMembers,
   IconNotification,
   IconPlan,
   IconPost,
   IconSparkles,
-  IconTikTok,
   IconWarning,
   Popover,
   SectionLabel,
@@ -261,6 +260,7 @@ function NotificationRow({ item, onChoose }: { item: AppNotification; onChoose: 
 
   // Two lines: what happened and when; then which channel or post, and where. The one action
   // sits at the end of the row.
+  const PlatformLogo = view.platform ? PLATFORM_META[view.platform].Icon : null
   return (
     <li className="flex items-center gap-3 px-4 py-[10px] transition-colors hover:bg-bg-surface-subtle">
       <span
@@ -292,10 +292,8 @@ function NotificationRow({ item, onChoose }: { item: AppNotification; onChoose: 
           </span>
         </span>
         <span className="flex min-w-0 items-center gap-1 text-body-sm text-text-secondary">
-          {view.platform === 'tiktok' ? (
-            <IconTikTok aria-hidden className="shrink-0 text-text-tertiary" />
-          ) : view.platform === 'facebook' ? (
-            <IconFacebook aria-hidden className="shrink-0 text-text-tertiary" />
+          {PlatformLogo ? (
+            <PlatformLogo aria-hidden className="shrink-0 text-text-tertiary" />
           ) : null}
           <span className="truncate" title={where ? `${body} · ${where}` : body}>
             {body}
@@ -326,6 +324,13 @@ function ActionButton({
     return (
       <Button size="sm" variant="secondary" onClick={onOpen}>
         {t(action.labelKey)}
+      </Button>
+    )
+  // An Instagram account may need its Page linked or chosen again: its own screen does that.
+  if (action.platform === 'instagram')
+    return (
+      <Button size="sm" variant="secondary" onClick={onOpen}>
+        {t('actions.reconnect')}
       </Button>
     )
   return action.platform === 'tiktok' ? (

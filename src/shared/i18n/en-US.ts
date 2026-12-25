@@ -1,5 +1,6 @@
 export const commonEnUS = {
   videoPreview: {
+    unavailable: 'This video cannot play here',
     play: 'Play video',
     pause: 'Pause video',
     seek: 'Seek video',

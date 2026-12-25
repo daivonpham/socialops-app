@@ -54,7 +54,7 @@ export type AccessOptionBrandDto = {
   pages: Array<{
     id: string
     name: string
-    provider: 'facebook' | 'tiktok'
+    provider: 'facebook' | 'instagram' | 'tiktok'
     status: string
     avatarUrl?: string
   }>

@@ -1,6 +1,7 @@
+import { isPlatform, PLATFORM_META, type Platform } from '@/features/social-accounts'
 import type { AppNotification } from '../api'
 
-export type NotificationPlatform = 'facebook' | 'tiktok'
+export type NotificationPlatform = Platform
 
 /** Where a notification leads; the app turns it into a route. */
 export type NotificationTarget =
@@ -53,8 +54,7 @@ const number = (data: Record<string, unknown>, key: string): number => {
 /** Payments are always in đồng. */
 const VND = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
-const platformOf = (value: string): NotificationPlatform =>
-  value === 'tiktok' ? 'tiktok' : 'facebook'
+const platformOf = (value: string): NotificationPlatform => (isPlatform(value) ? value : 'facebook')
 
 const accountsOf = (data: Record<string, unknown>): Array<{ id: string; name: string }> =>
   (Array.isArray(data.accounts) ? (data.accounts as unknown[]) : []).flatMap((account) =>
@@ -121,7 +121,7 @@ export function notificationView(notification: AppNotification): NotificationVie
           ...common,
           channels: names,
           count: more,
-          network: platform === 'tiktok' ? 'TikTok' : 'Facebook',
+          network: PLATFORM_META[platform].name,
         },
         platform,
         target: { kind: 'channels', platform },

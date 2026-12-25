@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { SocialAccountLabel } from '@/features/social-accounts'
+import { isPlatform, SocialAccountLabel } from '@/features/social-accounts'
 import { formatDateTime, type AppLocale } from '@/shared/i18n'
 import { isApiErrorCode } from '@/shared/api/errors'
 import { useActiveBrand } from '@/shared/scope'
@@ -43,6 +43,7 @@ import { getPlanningCreatePath, getPlanningPath } from '../config/planning.route
 import { canPublishOnPlatform } from '../config/planning-capabilities'
 import { PlanningPostPreview } from '../components/preview/PlanningPostPreview'
 import { PreviewPlaybackProvider } from '../components/preview/previewPlayback'
+import { useInstagramCheck } from '../components/composer/useInstagramCheck'
 import { moveVideoFrames } from '../components/composer/videoFrames'
 import {
   allowedIntent,
@@ -55,6 +56,7 @@ import {
   createComposerDraftFromContent,
   getPlanningContentIntent,
   isComposerCaptionMissing,
+  isReelPost,
   isScheduleIntent,
   toCreatePlanningContentInput,
   toUpdatePlanningContentInput,
@@ -96,8 +98,8 @@ export default function CreatePlanningPostPage() {
     platform: string
     contentId?: string
   }>()
-  const platform: PlanningPlatform = platformParam === 'tiktok' ? 'tiktok' : 'facebook'
-  const isValidPlatform = platformParam === 'facebook' || platformParam === 'tiktok'
+  const platform: PlanningPlatform = isPlatform(platformParam) ? platformParam : 'facebook'
+  const isValidPlatform = isPlatform(platformParam)
   const isEditing = Boolean(contentId)
   const requestedDate = isEditing ? null : getRequestedDate(searchParams.get('date'))
   const requestedPostType = isEditing
@@ -439,6 +441,7 @@ function PlanningComposerWorkspace({
   // Caption errors stay hidden until the user first tries to post.
   const [captionErrorsShown, setCaptionErrorsShown] = useState(false)
   const [tiktokBlocked, setTikTokBlocked] = useState(false)
+  const instagramCheck = useInstagramCheck(brandId, draft)
   const [mediaUploads, setMediaUploads] = useState<Record<string, MediaUploadState>>({})
   const submitting = useRef(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
@@ -565,7 +568,7 @@ function PlanningComposerWorkspace({
         throw new Error('Media upload failed')
       // A Reel cover picked on this screen is uploaded like the media; other types send none.
       let thumbnail = draft.thumbnail
-      if (draft.postType === 'facebook_reel' && thumbnail?.file) {
+      if (isReelPost(draft.postType) && thumbnail?.file) {
         const uploaded = await uploadPlanningMedia(brandId, thumbnail.file)
         thumbnail = { ...thumbnail, id: uploaded.id, name: uploaded.name, file: undefined }
         const stored = thumbnail
@@ -608,7 +611,9 @@ function PlanningComposerWorkspace({
   const canSubmit =
     canSubmitComposer(draft, { ignoreCaption: true }) &&
     !tiktokMissingChoice(draft) &&
-    !blockedByTikTok
+    !blockedByTikTok &&
+    // Instagram would refuse the post; a draft can still be saved.
+    !instagramCheck.blocked
   const validateSubmit = () => {
     if (publishIntent === 'draft' || !isComposerCaptionMissing(draft)) return true
     setCaptionErrorsShown(true)
@@ -662,6 +667,7 @@ function PlanningComposerWorkspace({
               onRetryUpload={retryUploads}
               onMediaAdded={startUploads}
               onTikTokBlockedChange={setTikTokBlocked}
+              instagramCheck={instagramCheck}
             />
           </div>
           {/* Pinned past the page's bottom padding, so nothing shows beneath it. */}
@@ -697,6 +703,7 @@ function PlanningComposerWorkspace({
               viewport={previewViewport}
               onPreviewAccountChange={setPreviewAccount}
               onViewportChange={setPreviewViewport}
+              aiMade={instagramCheck.aiMade}
             />
           </aside>
         </div>
@@ -750,6 +757,7 @@ function getRequestedPostType(
 ): PlanningPostType | null {
   const allowedTypes: Record<PlanningPlatform, PlanningPostType[]> = {
     facebook: ['facebook_feed', 'facebook_story', 'facebook_reel'],
+    instagram: ['instagram_feed', 'instagram_reel', 'instagram_story'],
     tiktok: ['tiktok_video', 'tiktok_photo'],
   }
   return allowedTypes[platform].includes(value as PlanningPostType)
@@ -858,7 +866,7 @@ function PublishingActionBar({
   const usesAccountSchedule = byAccount
   const hasNoScheduledAccounts = usesAccountSchedule && selectedAccounts.length === 0
 
-  // Anything that goes to Facebook or to an approver is confirmed first; a draft just saves.
+  // Anything that goes to a network or to an approver is confirmed first; a draft just saves.
   const confirmText = (): { title: string; description: string } => {
     const pages = selectedAccounts.map((account) => account.name).join(', ')
     const count = selectedAccounts.length

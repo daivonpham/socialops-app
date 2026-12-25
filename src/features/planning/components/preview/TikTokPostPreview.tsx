@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   FaBookmark,
   FaCommentDots,
@@ -250,8 +251,9 @@ function Overlay({
   sound: string
   compact: boolean
 }) {
+  const { t } = useTranslation('planning')
   const [expanded, setExpanded] = useState(false)
-  const text = caption || 'Your caption will appear here.'
+  const text = caption || t('samplePost.caption')
   return (
     <div
       className={`absolute bottom-0 left-0 grid gap-1 p-3 text-text-inverse ${compact ? 'right-14 pb-4' : 'right-0 pb-5'}`}

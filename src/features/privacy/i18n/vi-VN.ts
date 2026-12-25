@@ -6,7 +6,7 @@ export const privacyViVN = {
     title: 'Xóa dữ liệu Facebook',
     completedTitle: 'Dữ liệu Facebook của bạn đã được xóa',
     completedDescription:
-      'SocialOps đã xóa kết nối Facebook, các mã truy cập và số liệu Trang đã đồng bộ qua kết nối đó. Các Trang dùng kết nối này đã được ngắt kết nối.',
+      'SocialOps đã xóa kết nối Facebook, các mã truy cập, số liệu Trang và số liệu Instagram đã đồng bộ qua kết nối đó. Các Trang và tài khoản Instagram dùng kết nối này đã được ngắt kết nối.',
     code: 'Mã xác nhận',
     completedAt: 'Hoàn tất lúc',
     notFoundTitle: 'Không tìm thấy yêu cầu',
@@ -27,7 +27,7 @@ export const privacyViVN = {
   privacyPolicy: {
     title: 'Chính sách quyền riêng tư',
     intro:
-      'Chính sách này giải thích SocialOps thu thập dữ liệu gì, để làm gì, chia sẻ với ai, lưu bao lâu và cách bạn yêu cầu xóa. Chính sách áp dụng cho ứng dụng web SocialOps và các kết nối Facebook, TikTok, Google mà bạn tạo trong đó.',
+      'Chính sách này giải thích SocialOps thu thập dữ liệu gì, để làm gì, chia sẻ với ai, lưu bao lâu và cách bạn yêu cầu xóa. Chính sách áp dụng cho ứng dụng web SocialOps và các kết nối Facebook, Instagram, TikTok, Google mà bạn tạo trong đó.',
     sections: {
       controller: {
         title: 'Ai chịu trách nhiệm về dữ liệu của bạn',
@@ -54,6 +54,16 @@ export const privacyViVN = {
 
 Chúng tôi lưu tên, ID và ảnh của Trang, mã truy cập Trang đã mã hóa, các bài viết của Trang và số liệu của chúng. Dữ liệu Facebook chỉ dùng để cung cấp các tính năng trên cho workspace đã kết nối Trang. Dữ liệu không được bán, không dùng cho quảng cáo và không dùng để huấn luyện mô hình AI.`,
       },
+      instagramData: {
+        title: 'Dữ liệu từ Instagram',
+        body: `Instagram được kết nối qua đăng nhập Facebook, với tài khoản Instagram chuyên nghiệp liên kết với một Trang bạn quản lý. Bạn tự chọn những tài khoản SocialOps được truy cập. Ngoài quyền xem Trang ở trên, chúng tôi chỉ xin:
+
+- instagram_basic: đọc hồ sơ (tên, username, ảnh đại diện, số người theo dõi) và các bài đã đăng của tài khoản để hiển thị trong SocialOps.
+- instagram_content_publish: đăng bài viết, Reels và Story lên tài khoản đã kết nối, chỉ khi bạn hoặc nhóm của bạn yêu cầu.
+- instagram_manage_insights: đọc số liệu thống kê của tài khoản và bài viết cho bảng điều khiển và báo cáo.
+
+Chúng tôi lưu ID, tên, username và ảnh của tài khoản, các bài đã đăng và số liệu của chúng; quyền truy cập dùng chung mã đã mã hóa của Trang liên kết. SocialOps không đọc tin nhắn và không đọc nội dung bình luận trên Instagram. Dữ liệu Instagram chỉ dùng để cung cấp các tính năng trên cho workspace đã kết nối, không được bán, không dùng cho quảng cáo và không dùng để huấn luyện mô hình AI.`,
+      },
       otherIntegrations: {
         title: 'Dữ liệu từ TikTok và Google',
         body: `- TikTok: khi bạn kết nối tài khoản TikTok, chúng tôi chỉ xin những quyền tính năng cần: user.info.basic, user.info.profile và user.info.stats (tên, username, ảnh đại diện, tiểu sử, dấu xác minh và số người theo dõi, đang theo dõi, lượt thích, số video), video.list (các video công khai cùng lượt xem, thích, bình luận, chia sẻ), video.publish (đăng video và bài ảnh bạn yêu cầu) và, không bắt buộc, video.upload (gửi bản nháp vào hộp thư TikTok của bạn). Chúng tôi lưu mã truy cập đã mã hóa, hồ sơ, các video công khai và bản ghi số liệu theo ngày để vẽ thống kê theo thời gian. Nếu bạn gỡ SocialOps trong TikTok, TikTok sẽ báo cho chúng tôi và tài khoản được ngắt kết nối.
@@ -75,7 +85,7 @@ Chúng tôi không bán dữ liệu của bạn và không dùng dữ liệu cho
         title: 'Chúng tôi chia sẻ dữ liệu với ai',
         body: `Chúng tôi chỉ chia sẻ dữ liệu với các dịch vụ cần thiết để vận hành SocialOps, và chỉ phần mỗi dịch vụ cần:
 
-- Meta (Facebook), TikTok và Google: để đăng nội dung và đọc dữ liệu của các tài khoản bạn đã kết nối.
+- Meta (Facebook, Instagram), TikTok và Google: để đăng nội dung và đọc dữ liệu của các tài khoản bạn đã kết nối.
 - OpenAI: yêu cầu và nội dung bạn gửi cho trợ lý AI được xử lý để tạo câu trả lời.
 - Cloudflare R2: lưu trữ ảnh và video bạn tải lên.
 - Resend: gửi email dịch vụ.
@@ -90,7 +100,7 @@ Chúng tôi cũng có thể cung cấp dữ liệu khi pháp luật hoặc cơ q
 
 - Cuộc trò chuyện với trợ lý AI: 30 ngày.
 - Phiên đăng nhập: 30 ngày sau khi kết thúc.
-- Số liệu của tài khoản Facebook hoặc TikTok đã ngắt kết nối: 90 ngày sau khi ngắt.
+- Số liệu của tài khoản Facebook, Instagram hoặc TikTok đã ngắt kết nối: 90 ngày sau khi ngắt.
 - Lịch sử đăng bài, lịch sử làm mới báo cáo và lời mời đã hết hạn: 90 ngày.
 - Thông báo trong ứng dụng: 90 ngày.
 - Nhật ký bảo mật: 365 ngày.`,
@@ -98,7 +108,7 @@ Chúng tôi cũng có thể cung cấp dữ liệu khi pháp luật hoặc cơ q
       deletion: {
         title: 'Xóa dữ liệu của bạn',
         body: `- Ngắt kết nối Trang hoặc tài khoản trong SocialOps bất cứ lúc nào. Mã truy cập bị xóa ngay, số liệu bị xóa sau thời hạn nêu trên.
-- Gỡ SocialOps khỏi Facebook (Cài đặt và quyền riêng tư > Cài đặt > Tiện ích tích hợp cho doanh nghiệp). Facebook sẽ gửi yêu cầu xóa cho chúng tôi: chúng tôi xóa kết nối, các mã truy cập và số liệu Trang đã đồng bộ qua kết nối đó, và cấp cho bạn mã xác nhận để kiểm tra trạng thái.
+- Gỡ SocialOps khỏi Facebook (Cài đặt và quyền riêng tư > Cài đặt > Tiện ích tích hợp cho doanh nghiệp). Facebook sẽ gửi yêu cầu xóa cho chúng tôi: chúng tôi xóa kết nối, các mã truy cập, số liệu Trang và số liệu Instagram đã đồng bộ qua kết nối đó, và cấp cho bạn mã xác nhận để kiểm tra trạng thái.
 - Để xóa toàn bộ tài khoản SocialOps và mọi dữ liệu, hãy gửi email tới {{email}} từ địa chỉ email của tài khoản. Chúng tôi hoàn tất yêu cầu trong vòng 30 ngày.`,
       },
       rights: {
@@ -107,7 +117,7 @@ Chúng tôi cũng có thể cung cấp dữ liệu khi pháp luật hoặc cơ q
       },
       security: {
         title: 'Bảo mật',
-        body: 'Kết nối dùng HTTPS. Mật khẩu được băm, mã truy cập Facebook, TikTok và Google được mã hóa khi lưu. Quyền truy cập trong workspace theo vai trò do chủ workspace phân công. Không hệ thống nào an toàn tuyệt đối, nhưng chúng tôi luôn bảo vệ dữ liệu của bạn và sẽ thông báo khi có sự cố ảnh hưởng tới dữ liệu, theo quy định pháp luật.',
+        body: 'Kết nối dùng HTTPS. Mật khẩu được băm, mã truy cập Facebook, Instagram, TikTok và Google được mã hóa khi lưu. Quyền truy cập trong workspace theo vai trò do chủ workspace phân công. Không hệ thống nào an toàn tuyệt đối, nhưng chúng tôi luôn bảo vệ dữ liệu của bạn và sẽ thông báo khi có sự cố ảnh hưởng tới dữ liệu, theo quy định pháp luật.',
       },
       storage: {
         title: 'Cookie và bộ nhớ trình duyệt',
@@ -144,7 +154,7 @@ Chúng tôi cũng có thể cung cấp dữ liệu khi pháp luật hoặc cơ q
       },
       connectedPlatforms: {
         title: 'Nền tảng được kết nối',
-        body: 'Khi kết nối Facebook, TikTok hoặc Google, bạn cho phép SocialOps thao tác trên các tài khoản đó như mô tả trong Chính sách quyền riêng tư. Bạn phải có quyền quản lý các tài khoản mình kết nối và vẫn phải tuân thủ điều khoản riêng của các nền tảng đó. SocialOps không liên kết với hay được Meta, TikTok hoặc Google bảo trợ, và không chịu trách nhiệm về thay đổi hay sự cố phía họ.',
+        body: 'Khi kết nối Facebook, Instagram, TikTok hoặc Google, bạn cho phép SocialOps thao tác trên các tài khoản đó như mô tả trong Chính sách quyền riêng tư. Bạn phải có quyền quản lý các tài khoản mình kết nối và vẫn phải tuân thủ điều khoản riêng của các nền tảng đó. SocialOps không liên kết với hay được Meta, TikTok hoặc Google bảo trợ, và không chịu trách nhiệm về thay đổi hay sự cố phía họ.',
       },
       content: {
         title: 'Nội dung của bạn',

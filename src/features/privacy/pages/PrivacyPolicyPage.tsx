@@ -6,6 +6,7 @@ const SECTIONS = [
   'controller',
   'dataCollected',
   'facebookData',
+  'instagramData',
   'otherIntegrations',
   'use',
   'sharing',

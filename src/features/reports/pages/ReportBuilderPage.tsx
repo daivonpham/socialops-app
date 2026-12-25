@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useFacebookIntegration } from '@/features/facebook'
+import { useInstagramIntegration } from '@/features/instagram'
 import { useTikTokIntegration } from '@/features/tiktok'
 import {
   connectGoogleInPopup,
@@ -100,8 +101,9 @@ export default function ReportBuilderPage() {
   const facebook = useFacebookIntegration(brandId)
   const google = useGoogleConnection()
   const preview = useReportPreview(brandId, previewConfig, postsPage, name, step === 3)
+  const instagram = useInstagramIntegration(brandId)
   const tiktok = useTikTokIntegration(brandId)
-  // Every channel the report can cover: Facebook Pages and TikTok accounts.
+  // Every channel the report can cover: Facebook Pages, Instagram and TikTok accounts.
   const pages: ReportChannel[] = [
     ...(facebook.data?.pages ?? [])
       .filter((page) => page.health !== 'disconnected')
@@ -111,6 +113,12 @@ export default function ReportBuilderPage() {
         avatarUrl: page.avatarUrl,
         platform: 'facebook' as const,
       })),
+    ...(instagram.data?.accounts ?? []).map((account) => ({
+      id: account.providerAccountId,
+      name: account.name,
+      avatarUrl: account.avatarUrl,
+      platform: 'instagram' as const,
+    })),
     ...(tiktok.data?.accounts ?? []).map((account) => ({
       id: account.providerAccountId,
       name: account.name,
@@ -469,6 +477,7 @@ export default function ReportBuilderPage() {
               />
               <ReportPagesPicker
                 pages={pages}
+                isLoading={facebook.isLoading || instagram.isLoading || tiktok.isLoading}
                 value={config.pageIds}
                 onChange={(pageIds) => patch({ pageIds })}
               />
@@ -647,7 +656,7 @@ export default function ReportBuilderPage() {
                 <ReportFreshnessBar
                   document={preview.data}
                   refresh={refresh}
-                  // Only Facebook keeps history to fetch again; TikTok channels sync on their own.
+                  // Only Facebook keeps history to fetch again; Instagram and TikTok sync on their own.
                   onRefresh={
                     pages.some(
                       (page) =>

@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
 import { useReconnectFacebookPages } from '@/features/facebook'
-import { useSocialAccountCounts } from '@/features/social-accounts'
+import { INSTAGRAM_ROUTES } from '@/features/instagram'
+import { isPlatform, totalAccounts, useSocialAccountCounts } from '@/features/social-accounts'
 import { isApiErrorCode } from '@/shared/api/errors'
 import { useApiErrorMessage, useUrlFilters } from '@/shared/hooks'
 import { hasPermission, PERMISSIONS, usePermissions } from '@/shared/permissions'
@@ -34,12 +35,12 @@ import {
   type PlanningContent,
   type PlanningRetryResult,
   type PlanningApprovalStatus,
-  type PlanningPlatform,
   type PlanningPostType,
   type PlanningQuery,
 } from '../api'
 import {
   PLANNING_FILTER_DEFAULTS,
+  PLANNING_FILTER_POST_TYPES,
   PLANNING_FILTER_STATUS_GROUPS,
   getPlanningTodayDateKey,
   type PlanningStatusGroup,
@@ -70,6 +71,16 @@ const FACEBOOK_RECONNECT_CODES = [
   'FACEBOOK_PERMISSION_MISSING',
   'FACEBOOK_PUBLISH_PERMISSION_MISSING',
   'PAGE_DISCONNECTED',
+]
+
+/** Failures fixed on the Instagram page, where the account is connected again. */
+const INSTAGRAM_CONNECTION_CODES = [
+  'INSTAGRAM_TOKEN_EXPIRED',
+  'INSTAGRAM_PERMISSION_MISSING',
+  'INSTAGRAM_PUBLISH_PERMISSION_MISSING',
+  'INSTAGRAM_ACCOUNT_NOT_SHARED',
+  'INSTAGRAM_ACCOUNT_NOT_PROFESSIONAL',
+  'INSTAGRAM_ACCOUNT_DISCONNECTED',
 ]
 
 const PLANNING_LIST_PAGE_SIZE = 12
@@ -105,9 +116,13 @@ export default function PlanningPage() {
           ),
     }
   }
+  const instagramAction = {
+    label: t('detail.openInstagram'),
+    onClick: () => navigate(INSTAGRAM_ROUTES.OVERVIEW),
+  }
   const { platform: routePlatformParam } = useParams<{ platform: string }>()
 
-  const routePlatform = isPlanningPlatform(routePlatformParam) ? routePlatformParam : 'all'
+  const routePlatform = isPlatform(routePlatformParam) ? routePlatformParam : 'all'
   const [preferredView] = useState(readPreferredPlanningView)
   const planningFilterDefaults = useMemo(
     () => ({ ...PLANNING_FILTER_DEFAULTS, view: preferredView, date: getPlanningTodayDateKey() }),
@@ -264,10 +279,7 @@ export default function PlanningPage() {
       />
     )
   }
-  const connectedAccountCount = accountCounts.data
-    ? accountCounts.data.facebook + accountCounts.data.tiktok
-    : 0
-  if (connectedAccountCount === 0) {
+  if (totalAccounts(accountCounts.data) === 0) {
     return (
       <PlanningState
         icon={<IconCalendar className="text-[35px] text-text-tertiary" aria-hidden />}
@@ -405,7 +417,9 @@ export default function PlanningPage() {
               action:
                 publication && isApiErrorCode(error, FACEBOOK_RECONNECT_CODES)
                   ? reconnectAction(selectedContent, [publication.socialAccountId])
-                  : undefined,
+                  : isApiErrorCode(error, INSTAGRAM_CONNECTION_CODES)
+                    ? instagramAction
+                    : undefined,
             })
           }
         }}
@@ -416,16 +430,33 @@ export default function PlanningPage() {
             setSelectedContent(response.data.content)
             setRetryResults(response.data.results)
             const queued = response.data.results.filter((item) => item.outcome === 'queued').length
-            const action = reconnectAction(
-              response.data.content,
-              response.data.results
-                .filter((item) => FACEBOOK_RECONNECT_CODES.includes(item.reason ?? ''))
-                .map((item) => item.socialAccountId),
+            const instagramReason = response.data.results.some((item) =>
+              INSTAGRAM_CONNECTION_CODES.includes(item.reason ?? ''),
             )
+            const action = instagramReason
+              ? instagramAction
+              : reconnectAction(
+                  response.data.content,
+                  response.data.results
+                    .filter((item) => FACEBOOK_RECONNECT_CODES.includes(item.reason ?? ''))
+                    .map((item) => item.socialAccountId),
+                )
             if (queued) toast.success({ title: t('detail.retryAllResult', { queued }), action })
             else toast.error({ title: t('detail.retryNone'), action })
           } catch (error) {
             toast.error({ title: errorMessage(error, t('detail.retryError')) })
+          }
+        }}
+        onRecheck={async (contentId) => {
+          if (!brandId || !selectedContent) return
+          const platformName = t(`platform.${selectedContent.platform}`)
+          try {
+            const response = await reconcileUnknown.mutateAsync({ brandId, contentId })
+            setSelectedContent((current) => (current?.id === contentId ? response.data : current))
+          } catch (error) {
+            toast.error({
+              title: errorMessage(error, t('detail.recheckError', { platform: platformName })),
+            })
           }
         }}
         onDeleteAll={async (contentId) => {
@@ -540,10 +571,6 @@ function PlanningState({
   )
 }
 
-function isPlanningPlatform(value: string | undefined): value is PlanningPlatform {
-  return value === 'facebook' || value === 'tiktok'
-}
-
 function isPlanningView(value: string): value is PlanningView {
   return value === 'calendar' || value === 'list'
 }
@@ -557,14 +584,7 @@ function isPlanningStatusGroup(value: string): value is 'all' | PlanningStatusGr
 }
 
 function isPlanningPostType(value: string): value is 'all' | PlanningPostType {
-  return [
-    'all',
-    'facebook_feed',
-    'facebook_story',
-    'facebook_reel',
-    'tiktok_video',
-    'tiktok_photo',
-  ].includes(value)
+  return value === 'all' || PLANNING_FILTER_POST_TYPES.includes(value as PlanningPostType)
 }
 
 function isPlanningApprovalStatus(value: string): value is 'all' | PlanningApprovalStatus {

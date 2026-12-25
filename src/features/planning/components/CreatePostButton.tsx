@@ -1,7 +1,14 @@
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import {
+  availablePlatforms,
+  PLATFORM_META,
+  PlatformIcon,
+  useSocialAccountCounts,
+} from '@/features/social-accounts'
 import { hasPermission, usePermissions } from '@/shared/permissions'
-import { Button, Dropdown, IconFacebook, IconPlusCircle, IconTikTok } from '@/shared/ui'
+import { useActiveBrand } from '@/shared/scope'
+import { Button, Dropdown, IconPlusCircle } from '@/shared/ui'
 import type { PlanningPlatform } from '../api'
 import { PLANNING_ACCESS } from '../config/planning-access'
 import { canPublishOnPlatform } from '../config/planning-capabilities'
@@ -21,6 +28,8 @@ export function CreatePostButton({
   const { t } = useTranslation('planning')
   const navigate = useNavigate()
   const { granted } = usePermissions()
+  const { brandId } = useActiveBrand()
+  const counts = useSocialAccountCounts(brandId)
   const canCreatePost = hasPermission(granted, PLANNING_ACCESS.publish[0])
 
   const openComposer = (targetPlatform: PlanningPlatform) => {
@@ -36,7 +45,7 @@ export function CreatePostButton({
       title={
         !canCreatePost
           ? t('create.noPermission')
-          : platform === 'tiktok'
+          : platform !== 'all' && !canPublishOnPlatform(platform)
             ? t('create.platformUnavailable')
             : undefined
       }
@@ -51,22 +60,13 @@ export function CreatePostButton({
   return (
     <Dropdown
       placement="bottomRight"
-      items={[
-        {
-          key: 'facebook',
-          label: t('platform.facebook'),
-          icon: <IconFacebook className="text-platform-facebook" />,
-          disabled: !accounts.some((account) => account.platform === 'facebook'),
-        },
-        {
-          key: 'tiktok',
-          label: t('platform.tiktok'),
-          icon: <IconTikTok />,
-          disabled:
-            !canPublishOnPlatform('tiktok') ||
-            !accounts.some((account) => account.platform === 'tiktok'),
-        },
-      ]}
+      items={availablePlatforms(counts.data).map((item) => ({
+        key: item,
+        label: PLATFORM_META[item].name,
+        icon: <PlatformIcon platform={item} />,
+        disabled:
+          !canPublishOnPlatform(item) || !accounts.some((account) => account.platform === item),
+      }))}
       onSelect={(key) => openComposer(key as PlanningPlatform)}
     >
       {trigger}

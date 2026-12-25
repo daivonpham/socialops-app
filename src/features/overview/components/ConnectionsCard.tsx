@@ -4,7 +4,7 @@ import { formatDateTime, type AppLocale } from '@/shared/i18n'
 import { Avatar, DashboardCard, IconCheckCircle } from '@/shared/ui'
 import type { OverviewConnection } from '../api'
 import { PLATFORM_META } from '../model/platforms'
-import { PlatformIcon } from './PlatformIcon'
+import { PlatformIcon } from '@/features/social-accounts'
 
 /** Whether an account's figures can be trusted right now. */
 export function connectionNeedsAttention(connection: OverviewConnection): boolean {

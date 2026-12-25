@@ -11,7 +11,7 @@ export function ReportFreshnessBar({
 }: {
   document: ReportDocument
   refresh: ReportRefresh | null
-  /** Absent when no selected channel can be fetched again (TikTok keeps no history). */
+  /** Absent when no selected channel can be fetched again (Instagram and TikTok sync on their own). */
   onRefresh?: () => void
 }) {
   const { t, i18n } = useTranslation('reports')

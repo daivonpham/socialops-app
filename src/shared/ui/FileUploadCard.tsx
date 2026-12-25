@@ -35,6 +35,10 @@ export type FileUploadCardProps = {
    * and shows whether it is playing; the thumbnail itself never plays.
    */
   playback?: { playing: boolean; onToggle: () => void }
+  /** Something about this file under it, e.g. why the network will not take it. */
+  notice?: ReactNode
+  /** The file cannot be used as it is: the card is outlined like a failed upload. */
+  invalid?: boolean
 }
 
 function formatSize(bytes: number, locale: string): string {
@@ -62,6 +66,8 @@ export function FileUploadCard({
   onRetry,
   disabled = false,
   playback,
+  notice,
+  invalid = false,
 }: FileUploadCardProps) {
   const { t, i18n } = useTranslation('common')
   const locale = i18n.resolvedLanguage ?? 'vi-VN'
@@ -95,62 +101,67 @@ export function FileUploadCard({
 
   return (
     <div
-      className={`flex min-w-0 items-stretch gap-3 rounded-xl border bg-bg-surface p-3 ${status === 'failed' ? 'border-error-600' : 'border-border-subtle'}`}
+      className={`min-w-0 rounded-xl border bg-bg-surface p-3 ${status === 'failed' || invalid ? 'border-error-600' : 'border-border-subtle'}`}
     >
-      <Thumbnail name={name} preview={preview} playback={playback} />
-      <div className="grid min-w-0 flex-1 gap-1">
-        <div className="flex min-w-0 items-start justify-between gap-2">
-          <span className="truncate text-body-sm font-medium text-text-primary" title={name}>
-            {name}
-          </span>
-          {onRemove && status !== 'uploading' ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={disabled}
-              icon={<IconTrash />}
-              aria-label={t('fileUpload.remove', { name })}
-              className="-me-1 -mt-1 shrink-0"
-              onClick={onRemove}
-            />
+      <div className="flex min-w-0 items-stretch gap-3">
+        <Thumbnail name={name} preview={preview} playback={playback} />
+        <div className="grid min-w-0 flex-1 gap-1">
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <span className="truncate text-body-sm font-medium text-text-primary" title={name}>
+              {name}
+            </span>
+            {onRemove && status !== 'uploading' ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={disabled}
+                icon={<IconTrash />}
+                aria-label={t('fileUpload.remove', { name })}
+                className="-me-1 -mt-1 shrink-0"
+                onClick={onRemove}
+              />
+            ) : null}
+          </div>
+          {sizeText || status ? (
+            // One line whatever the width: the square thumbnail takes its height from this column.
+            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap text-caption text-text-tertiary">
+              {sizeText ? <span className="truncate tabular-nums">{sizeText}</span> : null}
+              {sizeText && status ? (
+                <span aria-hidden className="h-3 w-px shrink-0 bg-border-subtle" />
+              ) : null}
+              {status ? (
+                <span className={`inline-flex shrink-0 items-center gap-1 ${state[status].tone}`}>
+                  {state[status].icon}
+                  {state[status].label}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
+          {status === 'uploading' || status === 'complete' ? (
+            <span className="flex items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <Progress
+                  percent={shown}
+                  ariaLabel={t('fileUpload.percent', { percent: shown, name })}
+                />
+              </span>
+              <span className="shrink-0 text-caption tabular-nums text-text-secondary">
+                {shown}%
+              </span>
+            </span>
+          ) : null}
+          {status === 'failed' && onRetry ? (
+            <button
+              type="button"
+              className="justify-self-start text-label-sm font-semibold text-error-700 hover:underline focus-visible:focus-ring"
+              onClick={onRetry}
+            >
+              {t('fileUpload.retry')}
+            </button>
           ) : null}
         </div>
-        {sizeText || status ? (
-          // One line whatever the width: the square thumbnail takes its height from this column.
-          <span className="flex min-w-0 items-center gap-2 whitespace-nowrap text-caption text-text-tertiary">
-            {sizeText ? <span className="truncate tabular-nums">{sizeText}</span> : null}
-            {sizeText && status ? (
-              <span aria-hidden className="h-3 w-px shrink-0 bg-border-subtle" />
-            ) : null}
-            {status ? (
-              <span className={`inline-flex shrink-0 items-center gap-1 ${state[status].tone}`}>
-                {state[status].icon}
-                {state[status].label}
-              </span>
-            ) : null}
-          </span>
-        ) : null}
-        {status === 'uploading' || status === 'complete' ? (
-          <span className="flex items-center gap-3">
-            <span className="min-w-0 flex-1">
-              <Progress
-                percent={shown}
-                ariaLabel={t('fileUpload.percent', { percent: shown, name })}
-              />
-            </span>
-            <span className="shrink-0 text-caption tabular-nums text-text-secondary">{shown}%</span>
-          </span>
-        ) : null}
-        {status === 'failed' && onRetry ? (
-          <button
-            type="button"
-            className="justify-self-start text-label-sm font-semibold text-error-700 hover:underline focus-visible:focus-ring"
-            onClick={onRetry}
-          >
-            {t('fileUpload.retry')}
-          </button>
-        ) : null}
       </div>
+      {notice ? <div className="mt-3 border-t border-border-subtle pt-3">{notice}</div> : null}
     </div>
   )
 }

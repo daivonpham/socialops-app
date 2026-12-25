@@ -1,5 +1,7 @@
-export const OVERVIEW_PLATFORMS = ['facebook', 'tiktok'] as const
-export type OverviewPlatform = (typeof OVERVIEW_PLATFORMS)[number]
+import { PLATFORMS, type Platform } from '@/features/social-accounts'
+
+export const OVERVIEW_PLATFORMS = PLATFORMS
+export type OverviewPlatform = Platform
 
 export type OverviewRange = '7d' | '28d' | '30d' | '60d' | '90d'
 
@@ -45,7 +47,7 @@ export type OverviewPlatformRow = {
 
 export type OverviewAccountRow = {
   platform: OverviewPlatform
-  /** The Facebook Page ID or the TikTok account ID. */
+  /** The Facebook Page ID, or the account ID on the other networks. */
   id: string
   name: string
   avatarUrl?: string
@@ -91,12 +93,15 @@ export type OverviewSummaryDto = {
 
 export type OverviewContentItem = {
   platform: OverviewPlatform
-  /** The Facebook post ID or the TikTok video ID. */
+  /** The post's own ID on its network. */
   id: string
   accountId: string
   accountName: string
   text: string
-  /** `reel`, `video`, `photo`, `text` or `link` on Facebook; `video` or `photo` on TikTok. */
+  /**
+   * `reel`, `video`, `photo`, `text` or `link` on Facebook; `video` or `photo` on TikTok;
+   * `reel`, `carousel`, `photo` or `video` on Instagram.
+   */
   format: string
   thumbnailUrl?: string
   url?: string

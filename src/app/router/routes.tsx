@@ -77,6 +77,18 @@ const layoutChildren: RouteObject[] = [
     }),
   },
   {
+    path: ROUTES.INSTAGRAM_OVERVIEW,
+    lazy: async () => ({
+      Component: (await import('@/features/instagram/pages/InstagramPage')).default,
+    }),
+  },
+  {
+    path: ROUTES.INSTAGRAM_POST_DETAIL,
+    lazy: async () => ({
+      Component: (await import('@/features/instagram/pages/InstagramPostDetailPage')).default,
+    }),
+  },
+  {
     path: ROUTES.TIKTOK_OVERVIEW,
     lazy: async () => ({ Component: (await import('@/features/tiktok/pages/TikTokPage')).default }),
   },
@@ -367,6 +379,14 @@ const routes: RouteObject[] = [
     handle: handle({ auth: 'required' }),
     lazy: async () => ({
       Component: (await import('@/features/google/pages/GoogleSheetsCallbackPage')).default,
+    }),
+    hydrateFallbackElement: bootFallback,
+  },
+  {
+    path: ROUTES.INSTAGRAM_CALLBACK,
+    handle: handle({ auth: 'required' }),
+    lazy: async () => ({
+      Component: (await import('@/features/instagram/pages/InstagramCallbackPage')).default,
     }),
     hydrateFallbackElement: bootFallback,
   },

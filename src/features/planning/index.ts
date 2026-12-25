@@ -6,8 +6,13 @@ export {
   type FacebookPreviewFacts,
 } from './components/preview/FacebookPostPreview'
 export {
+  InstagramPostPreview,
+  type InstagramPreviewFacts,
+} from './components/preview/InstagramPostPreview'
+export {
   TikTokPostPreview,
   type TikTokPreviewFacts,
   type TikTokPreviewLabels,
 } from './components/preview/TikTokPostPreview'
 export { getPlanningCreatePath, getPlanningEditPath } from './config/planning.routes'
+export { InstagramDeleteNotice } from './components/InstagramDeleteNotice'

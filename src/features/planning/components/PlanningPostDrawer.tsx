@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PlatformIcon } from '@/features/social-accounts'
 import { useTikTokCreatorInfo } from '@/features/tiktok'
 import { useActiveBrand } from '@/shared/scope'
 import { CodedError } from '@/shared/api/errors'
@@ -15,7 +16,6 @@ import {
   IconEdit,
   IconDelete,
   IconDesktop,
-  IconFacebook,
   IconComment,
   IconLink,
   IconMobile,
@@ -29,6 +29,7 @@ import {
 } from '@/shared/ui'
 import type {
   PlanningContent,
+  PlanningPlatform,
   PlanningPostType,
   PlanningPublication,
   PlanningRetryResult,
@@ -37,6 +38,9 @@ import type {
 import {
   approvalStatusLabelKey,
   approvalTransitions,
+  canDiscardPublication,
+  canRecheckPublication,
+  canRetryPublication,
   createComposerDraftFromContent,
   PLANNING_APPROVAL_STATUS_TONE,
   PLANNING_STATUS_TONE,
@@ -44,8 +48,14 @@ import {
   type PreviewViewport,
 } from '../model'
 import { FacebookPostPreview } from './preview/FacebookPostPreview'
+import { InstagramDeleteNotice } from './InstagramDeleteNotice'
+import { InstagramPostPreview } from './preview/InstagramPostPreview'
 import { TikTokPostPreview } from './preview/TikTokPostPreview'
-import { tiktokPreviewOptions } from './preview/PlanningPostPreview'
+import {
+  instagramPreviewOptions,
+  tiktokPreviewOptions,
+  useInstagramHandle,
+} from './preview/PlanningPostPreview'
 import { CaptionClamp } from './CaptionClamp'
 import { PlanningStatusTag } from './PlanningStatusTag'
 import { ApprovalButtons } from './ApprovalStatusSelect'
@@ -59,6 +69,7 @@ export function PlanningPostModal({
   onCancelContent,
   onRetryPublication,
   onRetryFailed,
+  onRecheck,
   onDeleteAll,
   retryResults,
   reconciling,
@@ -75,6 +86,8 @@ export function PlanningPostModal({
   onCancelContent: (content: PlanningContent) => Promise<void>
   onRetryPublication: (publicationId: string) => void
   onRetryFailed: (contentId: string) => void
+  /** Asks the network again whether posts with an unknown outcome went out. */
+  onRecheck: (contentId: string) => void
   onDeleteAll: (contentId: string) => Promise<void>
   retryResults: PlanningRetryResult[]
   reconciling: boolean
@@ -138,7 +151,8 @@ export function PlanningPostModal({
     content?.publications?.find((item) => item.socialAccountId === selectedAccountId) ??
     content?.publications?.[0]
   const hasMultipleAccounts = (content?.targets.length ?? 0) > 1
-  const retryableCount = content?.publications?.filter(canRetryPublication).length ?? 0
+  const retryableCount =
+    content?.publications?.filter((item) => canRetryPublication(item, content.platform)).length ?? 0
   const canDeleteAll =
     hasMultipleAccounts &&
     content?.platform === 'facebook' &&
@@ -169,11 +183,7 @@ export function PlanningPostModal({
         floatingClose
         title={
           <span className="flex items-center gap-2">
-            {content?.platform === 'tiktok' ? (
-              <IconTikTok className="shrink-0 text-icon-md text-text-primary" />
-            ) : (
-              <IconFacebook className="shrink-0 text-icon-md text-platform-facebook" />
-            )}
+            {content ? <PlatformIcon platform={content.platform} className="text-icon-md" /> : null}
             <span>{t('detail.title')}</span>
           </span>
         }
@@ -191,7 +201,11 @@ export function PlanningPostModal({
                     <Button
                       icon={<IconRefresh aria-hidden />}
                       disabled={reconciling}
-                      onClick={() => setRetryTarget('all')}
+                      onClick={() => {
+                        // Instagram's uncertain posts are never among those sent again.
+                        if (content.platform === 'instagram') onRetryFailed(content.id)
+                        else setRetryTarget('all')
+                      }}
                     >
                       {t('detail.retryAllFailed', { count: retryableCount })}
                     </Button>
@@ -206,27 +220,42 @@ export function PlanningPostModal({
                       {t('detail.deleteAll')}
                     </Button>
                   ) : null}
+                  {content.publications?.some((item) =>
+                    canRecheckPublication(item, content.platform),
+                  ) ? (
+                    <Button
+                      icon={<IconRefresh aria-hidden />}
+                      loading={reconciling}
+                      onClick={() => onRecheck(content.id)}
+                    >
+                      {t('detail.recheck')}
+                    </Button>
+                  ) : null}
                   {activePublication?.status === 'unknown' && !hasMultipleAccounts ? (
                     <>
-                      <Button
-                        icon={<IconRefresh aria-hidden />}
-                        disabled={reconciling}
-                        onClick={() => setRetryTarget(activePublication.id)}
-                      >
-                        {t('detail.retry')}
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        icon={<IconDelete aria-hidden />}
-                        disabled={reconciling}
-                        onClick={() => setDiscardPublication(activePublication)}
-                      >
-                        {t(
-                          activePublication.externalPostId
-                            ? 'detail.discardUnknown'
-                            : 'detail.cancelUnknown',
-                        )}
-                      </Button>
+                      {canRetryPublication(activePublication, content.platform) ? (
+                        <Button
+                          icon={<IconRefresh aria-hidden />}
+                          disabled={reconciling}
+                          onClick={() => setRetryTarget(activePublication.id)}
+                        >
+                          {t('detail.retry')}
+                        </Button>
+                      ) : null}
+                      {canDiscardPublication(activePublication, content.platform) ? (
+                        <Button
+                          variant="destructive"
+                          icon={<IconDelete aria-hidden />}
+                          disabled={reconciling}
+                          onClick={() => setDiscardPublication(activePublication)}
+                        >
+                          {t(
+                            activePublication.externalPostId
+                              ? 'detail.discardUnknown'
+                              : 'detail.cancelUnknown',
+                          )}
+                        </Button>
+                      ) : null}
                     </>
                   ) : null}
                   {activePublication?.status === 'delete_unknown' && !hasMultipleAccounts ? (
@@ -261,7 +290,7 @@ export function PlanningPostModal({
                   {activePublication &&
                   !hasMultipleAccounts &&
                   activePublication.status !== 'unknown' &&
-                  canRetryPublication(activePublication) ? (
+                  canRetryPublication(activePublication, content.platform) ? (
                     <Button
                       icon={<IconRefresh aria-hidden />}
                       onClick={() => void onRetryPublication(activePublication.id)}
@@ -271,13 +300,17 @@ export function PlanningPostModal({
                   ) : null}
                   {activePublication?.status === 'published' &&
                   !hasMultipleAccounts &&
-                  content.platform === 'facebook' ? (
+                  content.platform !== 'tiktok' ? (
                     <Button
                       variant="destructive"
                       icon={<IconDelete aria-hidden />}
                       onClick={() => setDeletePublication(activePublication)}
                     >
-                      {t('detail.deletePublishedConfirm')}
+                      {t(
+                        content.platform === 'instagram'
+                          ? 'instagramDelete.action'
+                          : 'detail.deletePublishedConfirm',
+                      )}
                     </Button>
                   ) : null}
                   {canEditPublished && activePublication ? (
@@ -433,11 +466,18 @@ export function PlanningPostModal({
             discardPublication?.externalPostId
               ? 'detail.discardUnknownFacebookDescription'
               : 'detail.cancelUnknownDescription',
+            { platform: content ? t(`platform.${content.platform}`) : '' },
           )}
         </DeleteWarning>
       </Modal>
+      <InstagramDeleteNotice
+        open={Boolean(deletePublication) && content?.platform === 'instagram'}
+        accountName={deletePublication?.target.name}
+        postUrl={deletePublication?.externalPostUrl}
+        onClose={() => setDeletePublication(null)}
+      />
       <Modal
-        open={Boolean(deletePublication)}
+        open={Boolean(deletePublication) && content?.platform !== 'instagram'}
         onClose={() => {
           if (!deleting) setDeletePublication(null)
         }}
@@ -556,9 +596,17 @@ function PlanningPostModalContent({
     activeBrandId,
     content.platform === 'tiktok' ? (previewAccount?.id ?? null) : null,
   )
+  const instagramHandle = useInstagramHandle(
+    content.platform === 'instagram' ? previewAccount?.id : undefined,
+  )
   const previewPublication = content.publications?.find(
     (item) => item.socialAccountId === previewAccount?.id,
   )
+  // One account's post shows when it went out; several may have gone out at different times.
+  const previewFacts =
+    content.targets.length === 1 && previewPublication?.publishedAt
+      ? { time: formatDateTime(previewPublication.publishedAt, i18n.resolvedLanguage) }
+      : undefined
   const previewCaption =
     previewPublication?.pendingCaption ?? previewPublication?.captionOverride ?? draft.caption
   const hasIndividualSchedules =
@@ -576,11 +624,7 @@ function PlanningPostModalContent({
       <div className="grid items-start gap-6 lg:grid-cols-[26rem_minmax(0,1fr)]">
         <section className="min-w-0 overflow-hidden rounded-xl border border-border-subtle bg-bg-surface lg:sticky lg:top-2">
           <header className="flex items-center gap-3 p-5">
-            {content.platform === 'facebook' ? (
-              <IconFacebook className="shrink-0 text-icon-lg text-platform-facebook" />
-            ) : (
-              <IconTikTok className="shrink-0 text-icon-lg text-text-primary" />
-            )}
+            <PlatformIcon platform={content.platform} className="text-icon-lg" />
             <div className="min-w-0">
               <p className="text-label-md text-text-primary">{t(`platform.${content.platform}`)}</p>
               <p className="mt-0.5 text-caption text-text-tertiary">
@@ -631,7 +675,9 @@ function PlanningPostModalContent({
               <div className="flex items-center gap-2">
                 {reconciling ? (
                   <span className="text-caption text-text-secondary">
-                    {t('detail.reconciling')}
+                    {t('detail.reconciling', {
+                      platform: t(`platform.${content.platform}`),
+                    })}
                   </span>
                 ) : null}
                 <span className="text-caption tabular-nums text-text-tertiary">
@@ -644,6 +690,7 @@ function PlanningPostModalContent({
                 ? content.publications.map((publication) => (
                     <AccountRow
                       key={publication.id}
+                      platform={content.platform}
                       target={publication.target}
                       publication={publication}
                       selected={previewAccount?.id === publication.socialAccountId}
@@ -664,6 +711,7 @@ function PlanningPostModalContent({
                 : content.targets.map((target) => (
                     <AccountRow
                       key={target.id}
+                      platform={content.platform}
                       target={target}
                       selected={previewAccount?.id === target.id}
                       onSelect={() => onSelectAccount(target.id)}
@@ -769,6 +817,17 @@ function PlanningPostModalContent({
                   media={draft.media}
                   viewport={viewport}
                   postType={draft.postType}
+                  facts={previewFacts}
+                />
+              ) : content.platform === 'instagram' ? (
+                <InstagramPostPreview
+                  account={previewAccount}
+                  caption={previewCaption}
+                  media={draft.media}
+                  viewport={viewport}
+                  {...instagramPreviewOptions(draft)}
+                  handle={instagramHandle}
+                  facts={previewFacts}
                 />
               ) : (
                 <TikTokPostPreview
@@ -813,6 +872,7 @@ function StatusRow({ label, children }: { label: string; children: React.ReactNo
 }
 
 function AccountRow({
+  platform,
   target,
   publication,
   selected,
@@ -827,6 +887,7 @@ function AccountRow({
   onRetryEdit,
   onDismissEdit,
 }: {
+  platform: PlanningPlatform
   target: PlanningTarget
   publication?: PlanningPublication
   selected?: boolean
@@ -843,8 +904,16 @@ function AccountRow({
 }) {
   const { t, i18n } = useTranslation('planning')
   const errorMessage = useApiErrorMessage('planning')
+  const instagramPhase =
+    platform === 'instagram' && publication?.status === 'processing'
+      ? publication.providerPhase === 'publish_sent'
+        ? 'publish_sent'
+        : 'processing'
+      : null
   const tiktokPhase =
-    publication?.providerPhase && TIKTOK_PHASES.includes(publication.providerPhase)
+    platform === 'tiktok' &&
+    publication?.providerPhase &&
+    TIKTOK_PHASES.includes(publication.providerPhase)
       ? publication.providerPhase
       : null
   return (
@@ -883,16 +952,20 @@ function AccountRow({
             {publication.status === 'published' &&
             multipleAccounts &&
             onDeletePublished &&
-            !publication.providerPhase ? (
+            platform !== 'tiktok' ? (
               <Button
                 size="sm"
                 variant="ghost"
                 icon={<IconDelete />}
-                aria-label={t('detail.deletePublishedConfirm')}
+                aria-label={t(
+                  platform === 'instagram'
+                    ? 'instagramDelete.action'
+                    : 'detail.deletePublishedConfirm',
+                )}
                 onClick={() => onDeletePublished(publication)}
               />
             ) : null}
-            {canRetryPublication(publication) && onRetryPublication ? (
+            {canRetryPublication(publication, platform) && onRetryPublication ? (
               <Button
                 variant="ghost"
                 size="sm"
@@ -925,7 +998,7 @@ function AccountRow({
                 onClick={() => onDismissEdit(publication.id)}
               />
             ) : null}
-            {['unknown', 'delete_unknown'].includes(publication.status) && onDiscardUnknown ? (
+            {canDiscardPublication(publication, platform) && onDiscardUnknown ? (
               <Button
                 variant="ghost"
                 size="sm"
@@ -1015,6 +1088,15 @@ function AccountRow({
           <p>{t(`detail.tiktokPhase.${tiktokPhase as 'processing'}`)}</p>
         </div>
       ) : null}
+      {instagramPhase ? (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-lg border border-border-subtle bg-bg-surface-subtle p-3 text-caption text-text-secondary"
+        >
+          <PlatformIcon platform="instagram" className="text-icon-md" />
+          <p>{t(`detail.instagramPhase.${instagramPhase}`)}</p>
+        </div>
+      ) : null}
       {publication?.errorCode && !['cancelled', 'deleted'].includes(publication.status) && (
         <div
           role="status"
@@ -1024,9 +1106,14 @@ function AccountRow({
           <p>
             {publication.status === 'edit_unknown'
               ? t('detail.editUnknownReason')
-              : publication.errorCode.startsWith('TIKTOK_')
-                ? errorMessage(new CodedError(publication.errorCode), t('detail.errorReason.other'))
-                : t(`detail.errorReason.${reasonKey(publication.errorCode)}`)}
+              : platform === 'instagram' && publication.status === 'unknown'
+                ? t('detail.unknownNote', { platform: t('platform.instagram') })
+                : isCatalogCode(publication.errorCode)
+                  ? errorMessage(
+                      new CodedError(publication.errorCode),
+                      t('detail.errorReason.other'),
+                    )
+                  : t(`detail.errorReason.${reasonKey(publication.errorCode)}`)}
           </p>
         </div>
       )}
@@ -1040,7 +1127,10 @@ function AccountRow({
             {t(
               publication.firstCommentError === 'FACEBOOK_COMMENT_PERMISSION_MISSING'
                 ? 'detail.firstCommentFailed.permission'
-                : 'detail.firstCommentFailed.other',
+                : publication.firstCommentError === 'INSTAGRAM_COMMENT_PERMISSION_MISSING'
+                  ? 'detail.firstCommentFailed.instagramPermission'
+                  : 'detail.firstCommentFailed.other',
+              { platform: t(`platform.${platform}`) },
             )}
           </p>
         </div>
@@ -1048,7 +1138,9 @@ function AccountRow({
       {publication?.status === 'failed' && retryResult?.outcome === 'skipped' && (
         <p className="text-caption text-text-secondary">
           {t('detail.retrySkipped', {
-            reason: t(`detail.retryReason.${reasonKey(retryResult.reason)}`),
+            reason: isCatalogCode(retryResult.reason)
+              ? errorMessage(new CodedError(retryResult.reason), t('detail.retryReason.other'))
+              : t(`detail.retryReason.${reasonKey(retryResult.reason)}`),
           })}
         </p>
       )}
@@ -1068,6 +1160,11 @@ function accountStatusClass(status: PlanningPublication['status']): string {
 
 /** Steps TikTok goes through after SocialOps hands the post over; each has its own note. */
 const TIKTOK_PHASES = ['started', 'processing', 'moderation', 'inbox', 'published_without_id']
+
+/** TikTok and Instagram codes have their own wording in the shared error list. */
+function isCatalogCode(code: string | undefined): code is string {
+  return /^(TIKTOK|INSTAGRAM)_/u.test(code ?? '')
+}
 
 function reasonKey(code: string | undefined) {
   if (
@@ -1092,45 +1189,7 @@ function reasonKey(code: string | undefined) {
   return 'other'
 }
 
-/**
- * A failed Page never reached Facebook, so it can be published again. An expired or missing
- * token included: the API checks the Page's current connection and explains if it still needs
- * reconnecting. A refused permission or rejected content must be fixed first.
- */
-function canRetryPublication(publication: PlanningPublication): boolean {
-  if (publication.status === 'unknown') return true
-  return (
-    publication.status === 'failed' &&
-    !publication.externalPostId &&
-    ![
-      'FACEBOOK_PERMISSION_MISSING',
-      'FACEBOOK_PUBLISH_PERMISSION_MISSING',
-      'FACEBOOK_REQUEST_FAILED',
-      'INVALID_MEDIA',
-      ...TIKTOK_NO_RETRY,
-    ].includes(publication.errorCode ?? '')
-  )
-}
-
-/**
- * TikTok refusals that must not be sent again as they are: TikTok says not to retry (spam flags, a
- * ban, the daily cap, a removed authorization), or the file or a setting must change first.
- */
-const TIKTOK_NO_RETRY = [
-  'TIKTOK_POST_AUTH_REMOVED',
-  'TIKTOK_POSTING_BANNED',
-  'TIKTOK_POST_SPAM_TEXT',
-  'TIKTOK_POST_SPAM',
-  'TIKTOK_DAILY_POST_LIMIT',
-  'TIKTOK_POST_FILE_FORMAT',
-  'TIKTOK_POST_DURATION',
-  'TIKTOK_POST_FRAME_RATE',
-  'TIKTOK_POST_PICTURE_SIZE',
-  'TIKTOK_PRIVACY_LEVEL_INVALID',
-  'TIKTOK_UNAUDITED_PRIVATE_ONLY',
-]
-
-/** The post may exist on Facebook for this Page, so removing it means deleting it there. */
+/** The post may be out on this account, so removing it means deleting it there. */
 function isOnFacebook(publication: PlanningPublication): boolean {
   return (
     ['published', 'delete_unknown'].includes(publication.status) ||
@@ -1169,6 +1228,9 @@ const POST_TYPE_TRANSLATION_KEY = {
   facebook_feed: 'facebookFeed',
   facebook_reel: 'facebookReel',
   facebook_story: 'facebookStory',
+  instagram_feed: 'instagramFeed',
+  instagram_reel: 'instagramReel',
+  instagram_story: 'instagramStory',
   tiktok_video: 'tiktokVideo',
   tiktok_photo: 'tiktokPhoto',
 } as const satisfies Record<PlanningPostType, string>

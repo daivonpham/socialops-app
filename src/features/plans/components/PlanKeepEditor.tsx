@@ -1,24 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PlatformIcon } from '@/features/social-accounts'
 import { useApiErrorMessage } from '@/shared/hooks'
 import { formatDateTime, formatNumber, resolveLocale } from '@/shared/i18n'
-import {
-  Button,
-  Checkbox,
-  IconFacebook,
-  IconLock,
-  IconTikTok,
-  SectionError,
-  Spin,
-  useToast,
-} from '@/shared/ui'
+import { Button, Checkbox, IconLock, SectionError, Spin, useToast } from '@/shared/ui'
 import { useKeepPlanItems, useMyPlanItems, type MyPlan, type PlanWorkspaceItem } from '../api'
 import { keepInput, keptIds, planLimit, toggleKept, type KeptIds } from '../model/plan'
-
-const CHANNEL_ICON = {
-  facebook: <IconFacebook aria-hidden className="shrink-0 text-platform-facebook" />,
-  tiktok: <IconTikTok aria-hidden className="shrink-0 text-platform-tiktok" />,
-} as const
 
 /**
  * What counts towards the plan, as a tree. Until the deadline the Owner ticks what stays open;
@@ -165,7 +152,7 @@ function ItemTree({
                           {row(
                             channel,
                             <span className="inline-flex min-w-0 items-center gap-2 text-body-sm text-text-secondary">
-                              {CHANNEL_ICON[channel.provider]}
+                              <PlatformIcon platform={channel.provider} />
                               <span className="truncate">{channel.name}</span>
                             </span>,
                           )}

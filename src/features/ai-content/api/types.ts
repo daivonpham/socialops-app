@@ -1,5 +1,5 @@
 /** Networks the AI writes for. */
-export type AiPlatform = 'facebook' | 'tiktok'
+export type AiPlatform = 'facebook' | 'instagram' | 'tiktok'
 
 export type AiAvailability = {
   /** The system switch is on and the plan includes AI. */
@@ -14,7 +14,7 @@ export type AiAvailability = {
   /** May publish without approval: sees "Publish now" rather than "Send for approval". */
   canPublishDirect: boolean
   canManageChannels: boolean
-  /** Facebook Pages and TikTok accounts; the dialog shows those of the network it was opened for. */
+  /** Facebook Pages, Instagram and TikTok accounts; the dialog shows those of the network it was opened for. */
   pages: Array<{ id: string; name: string; platform: AiPlatform; avatarUrl?: string }>
   /** Connected, but no post can go there: the Facebook user who connected them may only see insights. */
   unpostablePages: Array<{ id: string; name: string; platform: AiPlatform; avatarUrl?: string }>
@@ -235,6 +235,9 @@ export const AI_POST_FORMATS = [
   'facebook_feed',
   'facebook_reel',
   'facebook_story',
+  'instagram_feed',
+  'instagram_reel',
+  'instagram_story',
   'tiktok_video',
   'tiktok_photo',
 ] as const

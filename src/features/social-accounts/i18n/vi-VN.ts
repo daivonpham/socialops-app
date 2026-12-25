@@ -4,6 +4,7 @@ import type { socialAccountsEnUS } from './en-US'
 export const socialAccountsViVN = {
   platforms: {
     facebook: 'Facebook',
+    instagram: 'Instagram',
     tiktok: 'TikTok',
   },
   navigation: {

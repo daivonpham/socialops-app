@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Avatar, IconClose, IconFacebook, IconPlus, IconTikTok, Popover } from '@/shared/ui'
+import { PLATFORMS, PlatformIcon } from '@/features/social-accounts'
+import { Avatar, IconClose, IconPlus, Popover } from '@/shared/ui'
 import type { AiAvailability, AiPlatform } from '../api'
 import { PageCheckList } from './PageCheckList'
 
 type Pages = AiAvailability['pages']
-const PLATFORMS: AiPlatform[] = ['facebook', 'tiktok']
 
+/** The network's logo in its own color. */
 export function PlatformMark({
   platform,
   className = '',
@@ -14,17 +15,7 @@ export function PlatformMark({
   platform: AiPlatform
   className?: string
 }) {
-  const Icon = platform === 'tiktok' ? IconTikTok : IconFacebook
-  return (
-    <Icon
-      aria-hidden
-      className={
-        (platform === 'tiktok' ? 'text-text-primary ' : 'text-platform-facebook ') +
-        'shrink-0 ' +
-        className
-      }
-    />
-  )
+  return <PlatformIcon platform={platform} className={className} />
 }
 
 /**

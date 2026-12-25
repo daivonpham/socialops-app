@@ -3,7 +3,7 @@ import type { AppLocale } from '@/shared/i18n'
 import { formatPercent, formatSlot, WEEKDAY_KEYS as DAYS } from '@/shared/lib/analyticsFormat'
 import { DashboardCard, IconClock, Tooltip } from '@/shared/ui'
 import { OVERVIEW_PLATFORMS, type OverviewDetailsDto, type OverviewPlatform } from '../api'
-import { PlatformIcon } from './PlatformIcon'
+import { PlatformIcon } from '@/features/social-accounts'
 
 const SLOTS = Array.from({ length: 12 }, (_, slot) => slot)
 /** Five intensity steps, faint to strong primary green; the first also fills empty slots. */

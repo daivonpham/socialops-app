@@ -11,6 +11,7 @@ import {
   PLANNING_QUERY_KEYS,
 } from '@/features/planning'
 import { PlanNotice } from '@/features/plans'
+import { isPlatform } from '@/features/social-accounts'
 import { useActiveBrand, useActiveWorkspace } from '@/shared/scope'
 import { Drawer } from '@/shared/ui'
 import { AppTour, useAppTour } from './AppTour'
@@ -43,10 +44,8 @@ export default function AdminLayout() {
   const queryClient = useQueryClient()
   const { brandId } = useActiveBrand()
   // The AI chat starts on the network of the screen; screens of every network start on Facebook.
-  const platform =
-    matchPath(`${ROUTES.PLATFORM}/*`, location.pathname)?.params.platform === 'tiktok'
-      ? 'tiktok'
-      : 'facebook'
+  const routePlatform = matchPath(`${ROUTES.PLATFORM}/*`, location.pathname)?.params.platform
+  const platform = isPlatform(routePlatform) ? routePlatform : 'facebook'
   // Below 1280px the post screen pins its publish bar to the bottom; the robot sits above it.
   const onPostScreen = Boolean(
     matchPath(ROUTES.PLATFORM_PLANNING_CREATE, location.pathname) ||

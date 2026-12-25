@@ -100,7 +100,7 @@ export const appViVN = {
     platforms: {
       title: 'Từng nền tảng',
       description:
-        'Kết nối tài khoản và làm việc riêng với Facebook, TikTok. Số bên cạnh là số kênh đã kết nối.',
+        'Kết nối tài khoản và làm việc riêng với từng nền tảng: Facebook, Instagram, TikTok. Số bên cạnh là số kênh đã kết nối.',
     },
     manage: {
       title: 'Quản lý',

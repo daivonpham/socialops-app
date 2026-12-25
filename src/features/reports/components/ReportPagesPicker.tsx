@@ -1,21 +1,25 @@
 import { useTranslation } from 'react-i18next'
-import { Avatar, Checkbox, IconFacebook, IconTikTok } from '@/shared/ui'
+import { PlatformIcon, type Platform } from '@/features/social-accounts'
+import { Avatar, Checkbox, Spin } from '@/shared/ui'
 
 /** A channel of any platform; `id` is the platform's own account ID, as reports store it. */
 export type ReportChannel = {
   id: string
   name: string
   avatarUrl?: string
-  platform: 'facebook' | 'tiktok'
+  platform: Platform
 }
 
 /** "All Pages" or a hand-picked subset of the Pages the member can see. */
 export function ReportPagesPicker({
   pages,
+  isLoading = false,
   value,
   onChange,
 }: {
   pages: ReportChannel[]
+  /** Some platform's channels are still on their way, so the list is not complete yet. */
+  isLoading?: boolean
   value: 'all' | string[]
   onChange: (value: 'all' | string[]) => void
 }) {
@@ -31,7 +35,11 @@ export function ReportPagesPicker({
   return (
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-label-md text-text-secondary">{t('details.pages')}</legend>
-      {pages.length ? (
+      {isLoading ? (
+        <div className="flex justify-center rounded-xl border border-border-subtle px-4 py-6">
+          <Spin />
+        </div>
+      ) : pages.length ? (
         <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-subtle bg-bg-surface">
           <div className="bg-bg-surface-subtle px-4 py-3">
             <Checkbox
@@ -54,11 +62,7 @@ export function ReportPagesPicker({
                   <span className="flex items-center gap-3">
                     <Avatar name={page.name} src={page.avatarUrl} size="xs" />
                     <span className="text-body-sm text-text-primary">{page.name}</span>
-                    {page.platform === 'tiktok' ? (
-                      <IconTikTok aria-hidden className="text-platform-tiktok" />
-                    ) : (
-                      <IconFacebook aria-hidden className="text-platform-facebook" />
-                    )}
+                    <PlatformIcon platform={page.platform} />
                   </span>
                 </Checkbox>
               </div>

@@ -3,7 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { FacebookFilters, type DateRange } from '@/features/facebook'
 import { usePlanningSummary } from '@/features/planning'
-import { useSocialAccountCounts } from '@/features/social-accounts'
+import {
+  availablePlatforms,
+  totalAccounts,
+  useSocialAccountCounts,
+  type Platform,
+} from '@/features/social-accounts'
 import { useApiErrorMessage, useUrlFilters } from '@/shared/hooks'
 import { formatDate, type AppLocale } from '@/shared/i18n'
 import { hasPermission, PERMISSIONS, usePermissions } from '@/shared/permissions'
@@ -13,8 +18,6 @@ import {
   Button,
   DashboardCard,
   EmptyState,
-  IconFacebook,
-  IconTikTok,
   SectionError,
   SectionSkeleton,
   Spin,
@@ -37,6 +40,7 @@ import { PostingTimesCard } from '../components/PostingTimesCard'
 import { PublishingCard } from '../components/PublishingCard'
 import { TopContentCard } from '../components/TopContentCard'
 import { buildHighlights } from '../model/highlights'
+import { PLATFORM_META } from '../model/platforms'
 
 const DEFAULT_FILTERS = { range: '30d', since: '', until: '', compare: 'previous' }
 const RANGES: DateRange[] = ['7d', '28d', '30d', '60d', '90d']
@@ -55,7 +59,7 @@ export default function AllPlatformsPage() {
   const [filters, setFilters] = useUrlFilters(DEFAULT_FILTERS)
   const canViewAnalytics = hasPermission(granted, PERMISSIONS.ANALYTICS_VIEW.key)
   const counts = useSocialAccountCounts(brandId)
-  const connectedTotal = (counts.data?.facebook ?? 0) + (counts.data?.tiktok ?? 0)
+  const connectedTotal = totalAccounts(counts.data)
 
   const range = (RANGES.includes(filters.range as DateRange) ? filters.range : '30d') as DateRange
   const query: OverviewQuery = useMemo(
@@ -105,7 +109,7 @@ export default function AllPlatformsPage() {
         onRetry={() => void counts.refetch()}
       />
     )
-  if (connectedTotal === 0) return <NoAccountsState />
+  if (connectedTotal === 0) return <NoAccountsState platforms={availablePlatforms(counts.data)} />
 
   const compare = query.compare === 'previous'
 
@@ -310,7 +314,7 @@ function DetailsCard({
   )
 }
 
-function NoAccountsState() {
+function NoAccountsState({ platforms }: { platforms: Platform[] }) {
   const { t } = useTranslation('overview')
   const navigate = useNavigate()
   return (
@@ -320,19 +324,19 @@ function NoAccountsState() {
         description={t('noAccountsDescription')}
         action={
           <div className="flex flex-wrap justify-center gap-2">
-            <Button
-              variant="primary"
-              icon={<IconFacebook aria-hidden />}
-              onClick={() => navigate('/platforms/facebook/overview')}
-            >
-              {t('connectFacebook')}
-            </Button>
-            <Button
-              icon={<IconTikTok aria-hidden />}
-              onClick={() => navigate('/platforms/tiktok/overview')}
-            >
-              {t('connectTikTok')}
-            </Button>
+            {platforms.map((platform, index) => {
+              const { Icon, name, path } = PLATFORM_META[platform]
+              return (
+                <Button
+                  key={platform}
+                  variant={index === 0 ? 'primary' : undefined}
+                  icon={<Icon aria-hidden />}
+                  onClick={() => navigate(path)}
+                >
+                  {t('connectPlatform', { platform: name })}
+                </Button>
+              )
+            })}
           </div>
         }
       />

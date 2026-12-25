@@ -2,6 +2,9 @@ import { apiClient } from '@/shared/api/client'
 import type { CommonApiResponse } from '@/shared/api/types'
 import type {
   CreatePlanningContentInput,
+  InstagramCropRatio,
+  InstagramPostCheck,
+  InstagramPostType,
   PlanningAccountsResponse,
   PlanningCaptionMode,
   PlanningContent,
@@ -130,6 +133,32 @@ export async function uploadPlanningMedia(
     await apiClient.post<
       CommonApiResponse<{ id: string; type: 'image' | 'video'; name: string; url: string }>
     >(`/brands/${brandId}/planning/media/${started.id}/finalize`, {})
+  ).data.data
+}
+
+/** Checks stored files with the rules the post is published with. */
+export async function checkInstagramPost(
+  brandId: string,
+  input: { type: InstagramPostType; mediaIds: string[]; captions: string[] },
+) {
+  return (
+    await apiClient.post<CommonApiResponse<InstagramPostCheck>>(
+      `/brands/${brandId}/planning/instagram/check`,
+      input,
+    )
+  ).data.data
+}
+
+/** Cuts a stored picture around its middle into a new file; the original stays as it is. */
+export async function cropPlanningMedia(input: {
+  brandId: string
+  mediaId: string
+  ratio: InstagramCropRatio
+}) {
+  return (
+    await apiClient.post<
+      CommonApiResponse<{ id: string; type: 'image' | 'video'; name: string; url: string }>
+    >(`/brands/${input.brandId}/planning/media/${input.mediaId}/crop`, { ratio: input.ratio })
   ).data.data
 }
 

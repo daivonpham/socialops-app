@@ -25,7 +25,6 @@ export function FacebookDisconnected({
         title: t('title'),
         heroTitle: t('connection.disconnectedTitle'),
         heroDescription: t('connection.disconnectedDescription'),
-        privacy: t('connection.privacy'),
         connect: t('connection.connect'),
         connecting: t('connection.connecting'),
         permissionReason: t('connection.permissionReason'),

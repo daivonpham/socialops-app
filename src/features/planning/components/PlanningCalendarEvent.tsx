@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import { PlatformIcon } from '@/features/social-accounts'
 import { toPlainCaption } from '@/shared/lib/plainCaption'
-import { IconFacebook, IconTikTok, MarkdownText, Tooltip } from '@/shared/ui'
+import { MarkdownText, Tooltip } from '@/shared/ui'
 import type { PlanningContent } from '../api'
 import { pendingApprovalIntent } from '../model/approval'
 import { planningStatusGroup, type PlanningSummaryStatus } from '../model/planning-status-group'
@@ -51,20 +52,18 @@ export function PlanningCalendarEvent({
         <span className="shrink-0 text-caption tabular-nums text-text-secondary">{timeText}</span>
       </div>
       <div className="planning-calendar-event__meta mt-1 flex min-w-0 items-center gap-1 text-caption text-text-tertiary">
-        <span className="flex shrink-0 text-platform-facebook">
-          {content.platform === 'facebook' ? (
-            <IconFacebook aria-label={t('platform.facebook')} />
-          ) : (
-            <IconTikTok aria-label={t('platform.tiktok')} className="text-text-primary" />
-          )}
-        </span>
-        <span className="truncate">{statusLabel}</span>
+        <PlatformIcon
+          platform={content.platform}
+          label={t(`platform.${content.platform}`)}
+          className="text-caption"
+        />
+        <span className="shrink-0">{statusLabel}</span>
         <span aria-hidden>·</span>
         <span className="truncate">
           {t(
             content.platform === 'facebook'
               ? 'calendar.facebookTargetCount'
-              : 'calendar.tiktokTargetCount',
+              : 'calendar.targetCount',
             { count: content.targets.length },
           )}
         </span>

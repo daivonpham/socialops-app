@@ -287,5 +287,72 @@ export const errorsViVN = {
       'Hãy chọn Thương hiệu của bạn, Nội dung có thương hiệu hoặc cả hai.',
     TIKTOK_BRANDED_PRIVATE: 'Nội dung có thương hiệu không thể để riêng tư trên TikTok.',
     TIKTOK_PUBLISHING_DISABLED: 'Chức năng đăng TikTok chưa được bật. Bạn vẫn có thể lưu bản nháp.',
+
+    // Instagram
+    INSTAGRAM_NOT_AVAILABLE: 'Instagram chưa mở cho Workspace này.',
+    INSTAGRAM_NOT_CONFIGURED: 'Kết nối Instagram chưa được thiết lập trên máy chủ.',
+    INSTAGRAM_OAUTH_CANCELLED: 'Đã hủy kết nối Instagram.',
+    INSTAGRAM_OAUTH_FAILED: 'Kết nối Instagram thất bại. Hãy thử lại.',
+    INSTAGRAM_PUBLISH_DISABLED:
+      'Chức năng đăng Instagram đang tạm tắt. Bạn vẫn có thể lưu bản nháp.',
+    INSTAGRAM_TOKEN_EXPIRED: 'Kết nối Instagram đã hết hạn. Hãy kết nối lại.',
+    INSTAGRAM_PERMISSION_MISSING:
+      'Instagram đang thiếu quyền. Hãy kết nối lại và cho phép đủ các quyền.',
+    INSTAGRAM_PUBLISH_PERMISSION_MISSING:
+      'Tài khoản Instagram này chưa cho phép đăng bài. Hãy kết nối lại và cho phép quyền đăng.',
+    INSTAGRAM_INSIGHTS_PERMISSION_MISSING:
+      'Tài khoản Instagram này chưa cho phép xem số liệu. Hãy kết nối lại và cho phép quyền này.',
+    INSTAGRAM_COMMENT_PERMISSION_MISSING:
+      'Tài khoản Instagram này chưa cho phép bình luận. Hãy kết nối lại và cho phép quyền này.',
+    INSTAGRAM_ACCOUNT_NOT_SHARED:
+      'Tài khoản Instagram không còn được chia sẻ với SocialOps. Hãy kết nối lại và chọn tài khoản này.',
+    INSTAGRAM_ACCOUNT_NOT_PROFESSIONAL:
+      'Đây đang là tài khoản Instagram cá nhân. Hãy chuyển sang Doanh nghiệp hoặc Nhà sáng tạo trong ứng dụng Instagram.',
+    INSTAGRAM_ACCOUNT_DISCONNECTED: 'Tài khoản Instagram này đã ngắt kết nối. Hãy kết nối lại.',
+    INVALID_INSTAGRAM_ACCOUNT_SELECTION:
+      'Có tài khoản Instagram đã chọn không còn dùng được. Hãy chọn lại.',
+    INSTAGRAM_ACCOUNT_RESTRICTED:
+      'Instagram đang hạn chế tài khoản này. Hãy mở ứng dụng Instagram để xử lý.',
+    INSTAGRAM_SPAM_BLOCKED:
+      'Instagram chặn bài này vì đánh giá là spam. Không đăng lại nguyên bài.',
+    INSTAGRAM_DAILY_LIMIT:
+      'Tài khoản đã đạt giới hạn số bài đăng trong 24 giờ của Instagram. Hãy đăng lại sau.',
+    INSTAGRAM_RATE_LIMITED: 'Instagram đang giới hạn yêu cầu. Thử lại sau ít phút.',
+    INSTAGRAM_UNAVAILABLE: 'Instagram tạm thời không phản hồi. Thử lại sau ít phút.',
+    INSTAGRAM_REQUEST_FAILED: 'Instagram từ chối yêu cầu.',
+    INSTAGRAM_OUTCOME_UNKNOWN:
+      'Chưa rõ bài đã lên Instagram chưa. Hãy kiểm tra lại, không đăng lại ngay.',
+    INSTAGRAM_NOT_PUBLISHED: 'Instagram không đăng bài này. Bạn có thể thử lại.',
+    INSTAGRAM_PROCESSING_TIMEOUT:
+      'Instagram xử lý tệp quá lâu nên bài chưa được đăng. Bạn có thể thử lại.',
+    INSTAGRAM_CONTAINER_MISSING: 'Instagram không tìm thấy tệp đã tải lên. Hãy thử lại.',
+    INSTAGRAM_CONTAINER_EXPIRED: 'Tệp đã tải lên Instagram hết hạn. Hãy thử lại.',
+    INSTAGRAM_MEDIA_FETCH_FAILED: 'Instagram không tải được tệp. Hãy thử lại.',
+    INSTAGRAM_MEDIA_REQUIRED: 'Bài Instagram cần ít nhất một ảnh hoặc video.',
+    INSTAGRAM_MEDIA_UNREADABLE: 'Không đọc được tệp này. Hãy xuất lại rồi tải lên.',
+    INSTAGRAM_FEED_SINGLE_VIDEO:
+      'Một video đăng lẻ trên Instagram là Reels. Hãy chuyển sang Reels, hoặc thêm ảnh hay video khác.',
+    INSTAGRAM_REEL_VIDEO_REQUIRED: 'Reels cần đúng một video.',
+    INSTAGRAM_STORY_SINGLE_MEDIA: 'Story cần đúng một ảnh hoặc video.',
+    INSTAGRAM_CAROUSEL_SIZE: 'Bài nhiều ảnh, video của Instagram nhận từ 2 đến 10 mục.',
+    INSTAGRAM_CAPTION_TOO_LONG: 'Chú thích Instagram dài tối đa 2.200 ký tự.',
+    INSTAGRAM_TOO_MANY_HASHTAGS: 'Chú thích Instagram có tối đa 30 hashtag.',
+    INSTAGRAM_TOO_MANY_MENTIONS: 'Chú thích Instagram có tối đa 20 lượt nhắc @.',
+    INSTAGRAM_IMAGE_TOO_LARGE: 'Ảnh nặng quá 8 MB.',
+    INSTAGRAM_IMAGE_FORMAT: 'Instagram không nhận ảnh này.',
+    INSTAGRAM_ASPECT_RATIO:
+      'Instagram chỉ nhận ảnh bài viết từ khung dọc 4:5 đến khung ngang 1.91:1. Hãy cắt ảnh.',
+    INSTAGRAM_VIDEO_TOO_LARGE: 'Video quá nặng so với giới hạn của Instagram.',
+    INSTAGRAM_VIDEO_DURATION:
+      'Video quá ngắn hoặc quá dài. Reels và video trong bài nhiều mục nhận từ 3 giây đến 15 phút, Story từ 3 đến 60 giây.',
+    INSTAGRAM_VIDEO_TOO_WIDE: 'Video rộng hơn 1920 pixel. Hãy xuất lại ở 1080p.',
+    INSTAGRAM_VIDEO_FRAME_RATE: 'Instagram chỉ nhận video từ 23 đến 60 khung hình/giây.',
+    INSTAGRAM_VIDEO_BITRATE: 'Bitrate của video vượt 25 Mbps. Hãy xuất lại với bitrate thấp hơn.',
+    INSTAGRAM_VIDEO_FORMAT: 'Instagram không nhận định dạng video này. Hãy xuất MP4 mã hóa H.264.',
+    INSTAGRAM_AUDIO_FORMAT:
+      'Instagram không nhận âm thanh của video này. Hãy xuất âm thanh AAC, tối đa 48 kHz.',
+    INSTAGRAM_COVER_INVALID: 'Instagram không nhận ảnh bìa này. Hãy chọn ảnh khác.',
+    INSTAGRAM_SYNC_RECENTLY_REQUESTED: 'Vừa có yêu cầu làm mới. Hãy thử lại sau ít phút.',
+    INSTAGRAM_SYNC_FAILED: 'Chưa đồng bộ được dữ liệu Instagram.',
   },
 } as const satisfies TranslationShape<typeof errorsEnUS>

@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PLATFORM_META } from '@/features/social-accounts'
 import { isApiErrorCode } from '@/shared/api/errors'
 import { useAuth } from '@/shared/auth'
 import { useApiErrorMessage } from '@/shared/hooks'
@@ -28,6 +29,7 @@ import {
   AI_GENERAL_CAPTION_KEY,
   useAiConversation,
   useAiTemplates,
+  useConvertAiGeneration,
   useFollowUpAiGeneration,
   usePostAiSuggestion,
   useRefreshAiAvailability,
@@ -167,6 +169,7 @@ export function useContentWork({
   const writePlan = useWriteAiPlan()
   const post = usePostAiSuggestion()
   const stop = useStopAiGeneration()
+  const convert = useConvertAiGeneration()
   const feedback = useAiFeedback()
   const [form] = Form.useForm<ContentWorkValues>()
   const [templateKey, setTemplateKey] = useState(FREEFORM)
@@ -660,6 +663,19 @@ export function useContentWork({
       if (sending || working) return
       void sendHere(() =>
         followUp.mutateAsync({ brandId, generationId: turn.id, idempotencyKey: newKey() }),
+      )
+    },
+    onConvert: (turn, platform, socialAccountIds) => {
+      if (sending || working) return
+      void sendHere(() =>
+        convert.mutateAsync({
+          brandId,
+          generationId: turn.id,
+          idempotencyKey: newKey(),
+          platform,
+          socialAccountIds,
+          instruction: t('convert.request', { platform: PLATFORM_META[platform].name }),
+        }),
       )
     },
     onEdit: (turn) => {

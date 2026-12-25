@@ -155,6 +155,7 @@ export const workspacesEnUS = {
     selectedOf: '{{selected}}/{{total}} Pages selected',
     platforms: {
       facebook: 'Facebook',
+      instagram: 'Instagram',
       tiktok: 'TikTok',
     },
   },

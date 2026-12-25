@@ -26,6 +26,9 @@ export const PLANNING_FILTER_POST_TYPES: PlanningPostType[] = [
   'facebook_feed',
   'facebook_story',
   'facebook_reel',
+  'instagram_feed',
+  'instagram_reel',
+  'instagram_story',
   'tiktok_video',
   'tiktok_photo',
 ]

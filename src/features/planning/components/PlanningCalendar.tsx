@@ -593,18 +593,38 @@ function CalendarCreateMenu({
             icon: <IconReel aria-hidden />,
           },
         ]
-      : [
-          {
-            key: 'tiktok_video',
-            label: t(isToday ? 'calendar.createTikTokVideo' : 'calendar.scheduleTikTokVideo'),
-            icon: <IconVideo aria-hidden />,
-          },
-          {
-            key: 'tiktok_photo',
-            label: t(isToday ? 'calendar.createTikTokPhoto' : 'calendar.scheduleTikTokPhoto'),
-            icon: <IconImage aria-hidden />,
-          },
-        ]
+      : platform === 'instagram'
+        ? [
+            {
+              key: 'instagram_feed',
+              label: t(isToday ? 'calendar.createInstagramFeed' : 'calendar.scheduleInstagramFeed'),
+              icon: <IconPost aria-hidden />,
+            },
+            {
+              key: 'instagram_reel',
+              label: t(isToday ? 'calendar.createInstagramReel' : 'calendar.scheduleInstagramReel'),
+              icon: <IconReel aria-hidden />,
+            },
+            {
+              key: 'instagram_story',
+              label: t(
+                isToday ? 'calendar.createInstagramStory' : 'calendar.scheduleInstagramStory',
+              ),
+              icon: <IconMobile aria-hidden />,
+            },
+          ]
+        : [
+            {
+              key: 'tiktok_video',
+              label: t(isToday ? 'calendar.createTikTokVideo' : 'calendar.scheduleTikTokVideo'),
+              icon: <IconVideo aria-hidden />,
+            },
+            {
+              key: 'tiktok_photo',
+              label: t(isToday ? 'calendar.createTikTokPhoto' : 'calendar.scheduleTikTokPhoto'),
+              icon: <IconImage aria-hidden />,
+            },
+          ]
 
   return (
     <Dropdown

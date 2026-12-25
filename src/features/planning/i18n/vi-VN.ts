@@ -2,6 +2,14 @@ import type { TranslationShape } from '@/shared/i18n'
 import type { planningEnUS } from './en-US'
 
 export const planningViVN = {
+  /** What a preview shows until the post has its own. */
+  samplePost: {
+    media: 'Xem trước ảnh, video',
+    caption: 'Chú thích của bạn sẽ hiện ở đây.',
+    justNow: 'Vừa xong',
+    previous: 'Trước',
+    next: 'Sau',
+  },
   common: {
     cancel: 'Hủy',
     close: 'Đóng',
@@ -27,12 +35,16 @@ export const planningViVN = {
   },
   platform: {
     facebook: 'Facebook',
+    instagram: 'Instagram',
     tiktok: 'TikTok',
   },
   postType: {
     facebook_feed: 'Bài viết',
     facebook_story: 'Story',
     facebook_reel: 'Thước phim',
+    instagram_feed: 'Bài viết Instagram',
+    instagram_reel: 'Reels',
+    instagram_story: 'Story Instagram',
     tiktok_video: 'Video TikTok',
     tiktok_photo: 'Ảnh TikTok',
   },
@@ -40,6 +52,7 @@ export const planningViVN = {
     text: 'Chữ',
     image: 'Ảnh',
     video: 'Video',
+    carousel: 'Carousel',
   },
   statusGroup: {
     draft: 'Bản nháp',
@@ -55,7 +68,7 @@ export const planningViVN = {
     scheduled: 'Đã lên lịch',
     queued: 'Chờ đăng',
     publishing: 'Đang đăng',
-    processing: 'Facebook đang xử lý',
+    processing: 'Đang xử lý trên nền tảng',
     verifying: 'Đang xác minh',
     published: 'Đã đăng',
     edit_queued: 'Chờ cập nhật Facebook',
@@ -119,7 +132,7 @@ export const planningViVN = {
     noBrandDescription: 'Chọn một thương hiệu hiện tại để xem và tạo nội dung kế hoạch.',
     noAccountsTitle: 'Chưa kết nối tài khoản mạng xã hội',
     noAccountsDescription:
-      'Hãy kết nối Trang Facebook hoặc tài khoản TikTok trước khi lên kế hoạch.',
+      'Hãy kết nối Trang Facebook, tài khoản Instagram hoặc TikTok trước khi lên kế hoạch.',
     emptyTitle: 'Không có nội dung phù hợp với bộ lọc',
     emptyDescription: 'Hãy thay đổi bộ lọc hoặc tạo bài viết mới.',
   },
@@ -141,11 +154,17 @@ export const planningViVN = {
     createFacebookFeed: 'Tạo bài viết',
     createFacebookStory: 'Tạo tin',
     createFacebookReel: 'Tạo thước phim',
+    createInstagramFeed: 'Tạo bài viết',
+    createInstagramReel: 'Tạo Reels',
+    createInstagramStory: 'Tạo Story',
     createTikTokVideo: 'Tạo bài đăng video',
     createTikTokPhoto: 'Tạo bài đăng ảnh',
     scheduleFacebookFeed: 'Lên lịch đăng bài',
     scheduleFacebookStory: 'Lên lịch đăng tin',
     scheduleFacebookReel: 'Lên lịch đăng thước phim',
+    scheduleInstagramFeed: 'Lên lịch đăng bài',
+    scheduleInstagramReel: 'Lên lịch đăng Reels',
+    scheduleInstagramStory: 'Lên lịch đăng Story',
     scheduleTikTokVideo: 'Lên lịch đăng video',
     scheduleTikTokPhoto: 'Lên lịch đăng ảnh',
     targetCount_one: '{{count}} tài khoản',
@@ -187,7 +206,7 @@ export const planningViVN = {
   detail: {
     linkMissing: 'Không mở được bài này. Có thể bài đã bị xoá hoặc bạn không còn quyền xem.',
     retryAllFailed_one: 'Đăng lại',
-    retryAllFailed_other: 'Đăng lại {{count}} Trang',
+    retryAllFailed_other: 'Đăng lại {{count}} tài khoản',
     deleteAll: 'Xóa toàn bộ',
     deleting: 'Đang xóa...',
     deleteAllTitle: 'Xóa bài viết này?',
@@ -197,30 +216,32 @@ export const planningViVN = {
     deleteAllPartial: 'Đã xóa {{deleted}} Trang, còn {{failed}} Trang chưa xóa được',
     deleteAllError: 'Không thể xóa toàn bộ bài',
     retryUnknownTitle: 'Đăng lại bài có kết quả chưa rõ?',
-    reconciling: 'Đang kiểm tra Facebook…',
+    reconciling: 'Đang kiểm tra {{platform}}…',
     retryUnknownDescription:
       'Facebook có thể đã đăng bài. Đăng lại lúc này có thể tạo bài trùng trên một hoặc nhiều Fanpage.',
     retryUnknownConfirm: 'Vẫn đăng lại',
     discardUnknown: 'Xóa bài này',
     discardUnknownTitle: 'Xóa bài có kết quả chưa rõ?',
     cancelUnknown: 'Hủy bài này',
-    cancelUnknownTitle: 'Hủy bài trên Trang này?',
+    cancelUnknownTitle: 'Hủy bài trên tài khoản này?',
     cancelUnknownDescription:
-      'Chỉ hủy trong SocialOps vì chưa có ID. Bài có thể vẫn còn trên Facebook.',
-    cancelUnknownSuccess: 'Đã hủy bài trên Trang này',
+      'Chỉ hủy trong SocialOps vì chưa có ID. Bài có thể vẫn còn trên {{platform}}.',
+    cancelUnknownSuccess: 'Đã hủy bài trên tài khoản này',
     discardUnknownLocalDescription: 'Chỉ xóa trong SocialOps. Bài có thể vẫn còn trên Facebook.',
     discardUnknownFacebookDescription:
       'Xóa bài trên Facebook. Nếu chưa xác nhận được, Trang sẽ được giữ để kiểm tra.',
     discardUnknownSuccess: 'Đã xử lý xóa bài',
     discardUnknownError: 'Không thể xóa bài',
-    retryAllResult: 'Đã xếp hàng thử lại {{queued}} Trang',
-    retryNone: 'Chưa có Trang nào đủ điều kiện thử lại. Hãy xem lý do theo từng Trang.',
+    retryAllResult: 'Đã xếp hàng đăng lại {{queued}} tài khoản',
+    retryNone: 'Chưa có tài khoản nào đủ điều kiện đăng lại. Hãy xem lý do theo từng tài khoản.',
     retrySkipped: 'Chưa thử lại: {{reason}}',
     firstComment: 'Bình luận đầu tiên',
     firstCommentFailed: {
       permission:
         'Bài đã đăng nhưng chưa bình luận được: tài khoản Facebook đã kết nối chưa có quyền bình luận trên Trang. Nhờ quản trị viên Trang cấp quyền Hoạt động cộng đồng rồi kết nối lại.',
-      other: 'Bài đã đăng nhưng chưa bình luận được. Bạn có thể tự bình luận trên Facebook.',
+      instagramPermission:
+        'Bài đã đăng nhưng chưa bình luận được: tài khoản Instagram này chưa cho phép SocialOps bình luận. Hãy kết nối lại và cho phép quyền bình luận.',
+      other: 'Bài đã đăng nhưng chưa bình luận được. Bạn có thể tự bình luận trên {{platform}}.',
     },
     tiktokPhase: {
       started: 'Đã gửi tới TikTok. TikTok đang tải tệp.',
@@ -228,6 +249,15 @@ export const planningViVN = {
       moderation: 'Đã đăng. TikTok đang kiểm duyệt trước khi công khai; link bài có sau đó.',
       inbox: 'Đã gửi vào hộp nháp TikTok. Mở thông báo trong app TikTok để hoàn tất và đăng.',
       published_without_id: 'Đã đăng lên TikTok. TikTok không trả link cho bài không công khai.',
+    },
+    recheck: 'Kiểm tra lại',
+    recheckError: 'Chưa kiểm tra được với {{platform}}. Hãy thử lại sau ít phút.',
+    unknownNote:
+      'Chưa rõ bài đã lên {{platform}} chưa. Hãy kiểm tra lại; đừng đăng bài mới để tránh trùng.',
+    openInstagram: 'Mở trang Instagram',
+    instagramPhase: {
+      processing: 'Instagram đang xử lý tệp. Việc này có thể mất vài phút.',
+      publish_sent: 'Đã gửi yêu cầu đăng. Đang chờ Instagram xác nhận.',
     },
     errorReason: {
       reconnect: 'Token hết hạn hoặc thiếu token. Hãy kết nối lại Trang.',
@@ -275,7 +305,7 @@ export const planningViVN = {
     edit: 'Chỉnh sửa bài viết',
     cancelContent: 'Hủy bài viết',
     cancelTitle: 'Hủy bài viết đã lên lịch?',
-    cancelDescription: 'Ngừng đăng trên các Trang chưa đăng; vẫn giữ lịch sử.',
+    cancelDescription: 'Ngừng đăng trên các tài khoản chưa đăng; vẫn giữ lịch sử.',
     cancelConfirm: 'Xác nhận hủy',
     cancelSuccess: 'Đã hủy bài viết',
     cancelError: 'Không thể hủy bài viết',
@@ -283,14 +313,14 @@ export const planningViVN = {
     reconnectPages: 'Kết nối lại Trang',
     reconnectSuccess: 'Đã kết nối lại Trang. Bạn có thể đăng lại.',
     reconnectError: 'Không thể kết nối lại Trang',
-    retrySuccess: 'Đã đưa Trang vào hàng đợi đăng lại',
-    retryError: 'Không thể thử đăng lại Trang này',
+    retrySuccess: 'Đã đưa bài vào hàng đợi đăng lại',
+    retryError: 'Không thể đăng lại trên tài khoản này',
     editPublishedTitle: 'Sửa bài viết',
     publishedEditHint:
       'Bài đã đăng chỉ hỗ trợ sửa caption hoặc mô tả. Ảnh, video, loại bài và Trang đăng được giữ theo bài đã đăng.',
     editUnsupported:
       'Có thể sửa caption bài bảng tin có chữ, ảnh, video và mô tả thước phim. Tin không hỗ trợ sửa caption tại đây. Việc thay ảnh hoặc video của nội dung đã đăng chưa được hỗ trợ.',
-    selectActionTarget: 'Thao tác cạnh từng Trang chỉ áp dụng cho bài đăng của Trang đó.',
+    selectActionTarget: 'Thao tác cạnh từng tài khoản chỉ áp dụng cho bài đăng của tài khoản đó.',
     savePublishedCaption: 'Lưu thay đổi',
     editPublishedSuccess: 'Đã lưu. Facebook đang cập nhật bài viết.',
     editPublishedPending: 'Đã lưu caption. Facebook đang cập nhật; bạn có thể quay lại sau.',
@@ -307,6 +337,18 @@ export const planningViVN = {
     deletePublishedSuccess: 'Đã xóa bài trên Facebook',
     deletePublishedError: 'Không thể xác nhận kết quả xóa trên Facebook',
   },
+  instagramDelete: {
+    action: 'Xóa bài',
+    title: 'Xóa bài này trong Instagram',
+    description:
+      'Instagram không cấp cho SocialOps quyền xóa bài đã đăng, nên bạn cần xóa trong ứng dụng Instagram:',
+    stepOpen: 'Mở bài bằng tài khoản {{name}}.',
+    stepOpenAny: 'Mở bài bằng tài khoản đã đăng.',
+    stepDelete: 'Bấm ⋯ trên bài rồi chọn Xóa.',
+    after:
+      'Sau khi bạn xóa, mục thống kê Instagram sẽ ngừng hiển thị bài này trong khoảng một ngày. Lịch đăng vẫn giữ lại bài để bạn xem lại.',
+    open: 'Mở trên Instagram',
+  },
   create: {
     button: 'Tạo bài viết',
     title: 'Tạo bài viết {{platform}}',
@@ -320,14 +362,14 @@ export const planningViVN = {
     schedule: 'Lên lịch bài viết',
     error: 'Không thể tạo bài viết. Hãy thử lại.',
     noPermission: 'Bạn không có quyền tạo bài viết.',
-    platformUnavailable: 'Chức năng đăng TikTok chưa khả dụng.',
+    platformUnavailable: 'Chức năng đăng lên nền tảng này chưa khả dụng.',
   },
   composer: {
     cover: {
       title: 'Ảnh bìa',
       edit: 'Chọn ảnh bìa cho thước phim',
       editShort: 'Sửa',
-      auto: 'Facebook tự chọn',
+      auto: 'Nền tảng tự chọn',
       uploaded: 'Ảnh tải lên',
       frameAt: 'Khung hình {{time}}',
       modalTitle: 'Chọn hình thu nhỏ',
@@ -355,7 +397,7 @@ export const planningViVN = {
     submitError: 'Không thể tạo bài viết. Hãy kiểm tra các trường và thử lại.',
     updateError: 'Không thể cập nhật bài viết. Hãy kiểm tra các trường và thử lại.',
     editLoadError: 'Không thể tải bài viết để chỉnh sửa.',
-    platformUnavailable: 'Chức năng đăng TikTok chưa khả dụng. Quay lại kế hoạch.',
+    platformUnavailable: 'Chức năng đăng lên nền tảng này chưa khả dụng. Quay lại kế hoạch.',
     platform: {
       title: 'Nền tảng',
       selectLabel: 'Chọn nền tảng',
@@ -375,6 +417,9 @@ export const planningViVN = {
       facebookFeed: 'Bài viết bảng tin',
       facebookReel: 'Thước phim',
       facebookStory: 'Tin',
+      instagramFeed: 'Bài viết',
+      instagramReel: 'Reels',
+      instagramStory: 'Story',
       tiktokVideo: 'Bài đăng video',
       tiktokPhoto: 'Bài đăng ảnh',
     },
@@ -466,6 +511,44 @@ export const planningViVN = {
         'Đã bỏ {{count}} tệp: TikTok chỉ nhận ảnh JPEG, PNG hoặc WebP tối đa 20 MB.',
       videoRejected_one: 'Đã bỏ {{count}} tệp: SocialOps chỉ đăng video MP4 lên TikTok.',
       videoRejected_other: 'Đã bỏ {{count}} tệp: SocialOps chỉ đăng video MP4 lên TikTok.',
+    },
+    instagram: {
+      title: 'Cài đặt Instagram',
+      chooseAccount: 'Hãy chọn tài khoản Instagram sẽ đăng trước.',
+      limit: 'Đã dùng {{used}}/{{total}} bài trong 24 giờ',
+      limitReached: 'Đã hết {{total}} bài trong 24 giờ. Hãy lên lịch sang lúc khác.',
+      limitLoading: 'Đang xem số bài còn lại…',
+      limitUnknown: 'Chưa xem được số bài còn lại',
+      shareToFeed: 'Hiện cả trên bảng tin',
+      shareToFeedHint: 'Reels hiện ở cả tab Reels và lưới bài viết trên hồ sơ.',
+      aiGenerated: 'Nội dung tạo bằng AI',
+      aiGeneratedHint: 'Instagram gắn nhãn AI cho bài. Chỉ caption do AI viết thì không cần bật.',
+      aiMadeHint: 'Bài có ảnh hoặc video tạo bằng AI nên nhãn này luôn bật.',
+      processing:
+        'Sau khi đăng, Instagram có thể cần vài phút để xử lý tệp trước khi bài hiện lên.',
+      hashtags: '{{used}}/{{limit}} hashtag',
+      mentions: '{{used}}/{{limit}} lượt @',
+      numbers: 'Đang có: {{actual}} · Cho phép: {{limit}}',
+      rejected_one:
+        'Đã bỏ {{count}} tệp: chỉ nhận ảnh JPG, PNG, WEBP hoặc video MP4 tối đa {{size}} MB, đúng loại bài.',
+      rejected_other:
+        'Đã bỏ {{count}} tệp: chỉ nhận ảnh JPG, PNG, WEBP hoặc video MP4 tối đa {{size}} MB, đúng loại bài.',
+      singleVideo:
+        'Một video đăng lẻ trên Instagram là Reels. Hãy chuyển sang Reels hoặc thêm ảnh, video khác.',
+      switchToReel: 'Chuyển sang Reels',
+      warning: {
+        not_vertical: 'Không phải khung dọc 9:16 nên có thể bị cắt hoặc có khoảng trống.',
+        cropped_to_first: 'Khác tỉ lệ mục đầu tiên nên Instagram sẽ cắt theo mục đầu.',
+        low_resolution: 'Ảnh hẹp hơn 320 px nên sẽ bị phóng to và mờ.',
+        caption_link: 'Link trong caption Instagram không bấm được.',
+      },
+      crop: {
+        open: 'Cắt ảnh',
+        title: 'Cắt ảnh cho Instagram',
+        description: 'Ảnh được cắt từ giữa. Tệp gốc vẫn được giữ nguyên.',
+        save: 'Dùng ảnh đã cắt',
+        error: 'Không cắt được ảnh. Hãy thử lại.',
+      },
     },
     settings: {
       title: 'Cài đặt nền tảng',

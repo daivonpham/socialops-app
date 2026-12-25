@@ -12,7 +12,8 @@ import { componentToken, semanticColor, space } from '@/shared/styles/tokens'
 import { CHART_TOOLTIP_STYLE } from './tooltip'
 import { CHART_TONE } from './palette'
 
-export type AreaTrendDatum = { label: string; current: number; previous?: number }
+/** A null day has no figure: the line breaks there instead of dropping to zero. */
+export type AreaTrendDatum = { label: string; current: number | null; previous?: number | null }
 
 export type AreaTrendChartProps = {
   data: readonly AreaTrendDatum[]

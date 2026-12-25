@@ -2,8 +2,11 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import assistantRobot from '@/assets/ai/assistant-robot.svg'
 import { FACEBOOK_ROUTES } from '@/features/facebook'
+import { INSTAGRAM_ROUTES } from '@/features/instagram'
+import { availablePlatforms, useSocialAccountCounts } from '@/features/social-accounts'
 import { TIKTOK_ROUTES } from '@/features/tiktok'
-import { Button, IconFacebook, IconTikTok } from '@/shared/ui'
+import { useActiveBrand } from '@/shared/scope'
+import { Button, IconFacebook, IconInstagram, IconTikTok } from '@/shared/ui'
 import type { AiAvailability } from '../api'
 
 /**
@@ -21,6 +24,9 @@ export function AiNoAccounts({
 }) {
   const { t, i18n } = useTranslation('aiContent')
   const navigate = useNavigate()
+  const { brandId } = useActiveBrand()
+  const counts = useSocialAccountCounts(brandId)
+  const instagramOpen = availablePlatforms(counts.data).includes('instagram')
   const blocked = availability.unpostablePages
   const manages = availability.canManageChannels
   const names = new Intl.ListFormat(i18n.resolvedLanguage, { type: 'conjunction' }).format(
@@ -53,6 +59,14 @@ export function AiNoAccounts({
           >
             {blocked.length ? t('noAccounts.reconnectFacebook') : t('noAccounts.connectFacebook')}
           </Button>
+          {instagramOpen ? (
+            <Button
+              icon={<IconInstagram aria-hidden />}
+              onClick={() => go(INSTAGRAM_ROUTES.OVERVIEW)}
+            >
+              {t('noAccounts.connectInstagram')}
+            </Button>
+          ) : null}
           <Button icon={<IconTikTok aria-hidden />} onClick={() => go(TIKTOK_ROUTES.OVERVIEW)}>
             {t('noAccounts.connectTikTok')}
           </Button>

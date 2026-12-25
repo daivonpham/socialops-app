@@ -60,8 +60,9 @@ function SortableItem({
         // Keys pressed on a button inside, such as Space on "remove", must not pick the item up.
         setActivatorNodeRef(node)
       }}
-      {...attributes}
-      {...listeners}
+      // With nothing to put in order this is a plain box: marked as a disabled button, it would
+      // make assistive technology call the working buttons inside it disabled too.
+      {...(disabled ? {} : { ...attributes, ...listeners })}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`min-w-0 rounded-xl focus-visible:focus-ring ${
         disabled ? '' : 'cursor-grab touch-manipulation active:cursor-grabbing'

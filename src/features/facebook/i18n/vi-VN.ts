@@ -75,7 +75,6 @@ export const facebookViVN = {
       'Đưa các Trang vào cùng một workspace để theo dõi hiệu suất, quản lý nội dung và xử lý lỗi xuất bản.',
     connect: 'Kết nối Facebook',
     connecting: 'Đang kết nối an toàn…',
-    privacy: 'SocialOps không bao giờ hiển thị access token Facebook trên trình duyệt.',
     featuresLabel: 'Các tính năng sau khi kết nối Facebook',
     insightsTitle: 'Hiểu rõ đối tượng của bạn',
     insightsDescription:

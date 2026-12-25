@@ -86,8 +86,8 @@ export function PlanningList({
                 </span>
                 <span className="mt-1 block text-caption text-text-tertiary">
                   {t(`postType.${getPostType(row)}`)}
-                  {getPostType(row) === 'facebook_feed'
-                    ? ` · ${t(`mediaKind.${row.mediaType}`)}`
+                  {['facebook_feed', 'instagram_feed'].includes(getPostType(row))
+                    ? ` · ${t(`mediaKind.${isCarousel(row) ? 'carousel' : row.mediaType}`)}`
                     : ''}
                   {pendingPublication ? ` · ${t(`status.${pendingPublication.status}`)}` : ''}
                 </span>
@@ -336,8 +336,14 @@ export function PlanningList({
   )
 }
 
+/** Instagram shows several files as one carousel, which may mix photos and videos. */
+const isCarousel = (row: PlanningContent) =>
+  getPostType(row) === 'instagram_feed' && (row.media?.length ?? 0) > 1
+
 function getPostType(row: PlanningContent): PlanningPostType {
   if (row.type) return row.type
   if (row.platform === 'facebook') return 'facebook_feed'
+  if (row.platform === 'instagram')
+    return row.mediaType === 'video' ? 'instagram_reel' : 'instagram_feed'
   return row.mediaType === 'image' ? 'tiktok_photo' : 'tiktok_video'
 }

@@ -62,8 +62,9 @@ export const aiContentEnUS = {
   noAccounts: {
     title: 'Connect an account to start',
     description:
-      "The AI assistant writes and posts to the Brand's Facebook Pages and TikTok accounts.",
-    member: 'Ask a Workspace admin to connect a Facebook Page or TikTok account for the Brand.',
+      "The AI assistant writes and posts to the Brand's Facebook Pages, Instagram and TikTok accounts.",
+    member:
+      'Ask a Workspace admin to connect a Facebook Page, an Instagram or a TikTok account for the Brand.',
     blockedTitle: 'Cannot post to {{pages}} yet',
     blockedDescription:
       'The connected Facebook account can only see the Page insights. Ask a Page admin for Content access, then connect again.',
@@ -71,6 +72,7 @@ export const aiContentEnUS = {
       'The connected Facebook account can only see the Page insights. Ask a Workspace admin to connect it again.',
     connectFacebook: 'Connect Facebook',
     reconnectFacebook: 'Reconnect Facebook',
+    connectInstagram: 'Connect Instagram',
     connectTikTok: 'Connect TikTok',
   },
   form: {
@@ -245,6 +247,14 @@ export const aiContentEnUS = {
     drafted: 'Draft saved.',
     submittedSchedule: 'Post sent for approval with its time.',
   },
+  convert: {
+    open: 'Another platform',
+    title: 'Rewrite this post for another platform',
+    network: 'Platform to rewrite for',
+    cost: 'Counts as one AI turn. Photos and videos are kept, and so is this post.',
+    confirm: 'Write for {{platform}}',
+    request: 'Take this post to {{platform}}',
+  },
   plan: {
     replaced: 'A newer plan below replaced this one.',
     write_one: 'Write 1 post',
@@ -275,6 +285,9 @@ export const aiContentEnUS = {
     facebook_feed: 'Facebook post',
     facebook_reel: 'Facebook Reel',
     facebook_story: 'Facebook Story',
+    instagram_feed: 'Instagram post',
+    instagram_reel: 'Instagram Reel',
+    instagram_story: 'Instagram story',
     tiktok_video: 'TikTok video',
     tiktok_photo: 'TikTok photo post',
     images_one: '1 image',
@@ -313,6 +326,7 @@ export const aiContentEnUS = {
     mixedHint: 'Accounts on several networks are fine: AI makes a post for each network.',
     platform: {
       facebook: 'Facebook',
+      instagram: 'Instagram',
       tiktok: 'TikTok',
     },
   },
